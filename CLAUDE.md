@@ -5,6 +5,10 @@ Personlig PWA för kost, matlagning, träning och hälsa.
 - Vision och krav: `PRODUKTBRIEF.md`
 - Byggordning: `FASER.md`
 - Beslutslogg: `docs/BESLUT.md`
+- Analys och avgränsning: `docs/ANALYS.md`, `docs/AVGRANSNING.md`
+- Koncept (navigation, design, flöden): `docs/KONCEPT.md`
+- Datamodell: `docs/DATAMODELL.md`
+- Importformat och AI-instruktion: `docs/IMPORTFORMAT.md`, `docs/AI-INSTRUKTION.md`
 
 ## Om användaren
 
