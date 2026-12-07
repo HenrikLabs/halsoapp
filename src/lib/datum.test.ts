@@ -101,6 +101,7 @@ describe('svensk datumtext', () => {
     expect(formateraDatum('2027-01-11', 'lang')).toBe('Måndag 11 januari')
     expect(formateraDatum('2027-01-10', 'kort')).toBe('sön 10 jan')
     expect(formateraDatum('2027-05-01', 'medAr')).toBe('1 maj 2027')
+    expect(formateraDatum('2027-01-09', 'kortMedAr')).toBe('9 jan 2027')
   })
 })
 

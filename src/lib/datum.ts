@@ -108,8 +108,9 @@ function versal(text: string): string {
  * - `lang`: ”Måndag 11 januari”
  * - `kort`: ”mån 11 jan”
  * - `medAr`: ”11 januari 2027”
+ * - `kortMedAr`: ”11 jan 2027”
  */
-export function formateraDatum(datum: Datum, stil: 'lang' | 'kort' | 'medAr' = 'kort'): string {
+export function formateraDatum(datum: Datum, stil: 'lang' | 'kort' | 'medAr' | 'kortMedAr' = 'kort'): string {
   const { ar, manad, dag } = kravDelar(datum)
   const veckodagsnamn = VECKODAGAR[veckodag(datum) - 1] ?? ''
   const manadsnamn = MANADER[manad - 1] ?? ''
@@ -118,6 +119,8 @@ export function formateraDatum(datum: Datum, stil: 'lang' | 'kort' | 'medAr' = '
       return `${versal(veckodagsnamn)} ${dag} ${manadsnamn}`
     case 'medAr':
       return `${dag} ${manadsnamn} ${ar}`
+    case 'kortMedAr':
+      return `${dag} ${manadsnamn.slice(0, 3)} ${ar}`
     case 'kort':
       return `${veckodagsnamn.slice(0, 3)} ${dag} ${manadsnamn.slice(0, 3)}`
   }

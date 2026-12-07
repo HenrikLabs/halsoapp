@@ -1,0 +1,38 @@
+import { useEffect, useState } from 'react'
+import { hamtaDatabas, type StadigDatabas } from '../db/databas'
+import { idag, type Datum } from '../lib/datum'
+
+export type Databasladdning =
+  | { status: 'laddar' }
+  | { status: 'klar'; db: StadigDatabas }
+  | { status: 'fel'; fel: string }
+
+export function useDatabas(): Databasladdning {
+  const [laddning, setLaddning] = useState<Databasladdning>({ status: 'laddar' })
+  useEffect(() => {
+    let aktiv = true
+    hamtaDatabas().then(
+      (db) => aktiv && setLaddning({ status: 'klar', db }),
+      (e: unknown) => aktiv && setLaddning({ status: 'fel', fel: e instanceof Error ? e.message : String(e) }),
+    )
+    return () => {
+      aktiv = false
+    }
+  }, [])
+  return laddning
+}
+
+/** Dagens datum, som uppdateras när appen kommer tillbaka efter midnatt. */
+export function useIdag(): Datum {
+  const [datum, setDatum] = useState(() => idag())
+  useEffect(() => {
+    const uppdatera = () => setDatum(idag())
+    const timer = window.setInterval(uppdatera, 60_000)
+    document.addEventListener('visibilitychange', uppdatera)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', uppdatera)
+    }
+  }, [])
+  return datum
+}

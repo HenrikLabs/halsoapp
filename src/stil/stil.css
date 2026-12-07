@@ -1,0 +1,440 @@
+/* Stadig – grundstil. Lugn, typografidriven, en accentfärg. Se docs/KONCEPT.md. */
+
+:root {
+  --bakgrund: #f7f5f1;
+  --yta: #ffffff;
+  --text: #1c1d1b;
+  --text-svag: #5e625c;
+  --linje: #e3e0d8;
+  --accent: #2e6b57;
+  --accent-text: #ffffff;
+  --accent-svag: #e3eee9;
+  --varning: #8a5a0f;
+  --varning-bakgrund: #fbf1de;
+  --fel: #b3261e;
+
+  --typsnitt: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --radie: 12px;
+  --tryckyta: 48px;
+  --meny-hojd: 64px;
+  --sidmarginal: 20px;
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bakgrund: #121413;
+    --yta: #1b1e1c;
+    --text: #ecedea;
+    --text-svag: #a3a8a1;
+    --linje: #2c302d;
+    --accent: #7fb8a2;
+    --accent-text: #0e1a15;
+    --accent-svag: #1f3029;
+    --varning: #e0a64b;
+    --varning-bakgrund: #2d2414;
+    --fel: #f2b8b5;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bakgrund);
+  color: var(--text);
+  font-family: var(--typsnitt);
+  font-size: 17px;
+  line-height: 1.45;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+.siffror {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Skal */
+
+.skal {
+  min-height: 100dvh;
+  padding-bottom: calc(var(--meny-hojd) + env(safe-area-inset-bottom));
+}
+
+.sida {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 16px) var(--sidmarginal) 32px;
+}
+
+.sidhuvud {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.sidhuvud h1 {
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.underrubrik {
+  color: var(--text-svag);
+  font-size: 15px;
+  margin-top: 2px;
+}
+
+.ikonknapp {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--tryckyta);
+  min-height: var(--tryckyta);
+  margin: -8px -12px 0 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-svag);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ikonknapp:active {
+  background: var(--linje);
+}
+
+.tillbaka {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--tryckyta);
+  margin: -8px 0 4px -4px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* Sektioner: tunna linjer och luft i stället för kort */
+
+.sektion {
+  padding: 20px 0;
+  border-top: 1px solid var(--linje);
+}
+
+.sektion:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.sektionsrubrik {
+  margin-bottom: 12px;
+  color: var(--text-svag);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.brodtext {
+  color: var(--text-svag);
+  font-size: 15px;
+}
+
+.brodtext + .brodtext {
+  margin-top: 8px;
+}
+
+.rad {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 6px 0;
+}
+
+.rad > :last-child {
+  text-align: right;
+}
+
+.etikett {
+  color: var(--text-svag);
+}
+
+/* Tomt läge */
+
+.tomt {
+  padding: 48px 8px;
+  text-align: center;
+}
+
+.tomt h2 {
+  font-size: 19px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.tomt p {
+  color: var(--text-svag);
+  max-width: 32ch;
+  margin: 0 auto;
+}
+
+/* Knappar */
+
+.knapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tryckyta);
+  padding: 0 20px;
+  border: 1px solid var(--linje);
+  border-radius: var(--radie);
+  background: var(--yta);
+  color: var(--text);
+  font-weight: 550;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.knapp:active {
+  filter: brightness(0.95);
+}
+
+.knapp:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.knapp-primar {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.knapp-fara {
+  border-color: var(--fel);
+  background: var(--fel);
+  color: var(--bakgrund);
+}
+
+.knapp-text {
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent);
+}
+
+.knapp-bred {
+  width: 100%;
+}
+
+.knapprad {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+/* Formulär */
+
+.falt {
+  display: block;
+  margin-bottom: 20px;
+}
+
+.falt-etikett {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 550;
+}
+
+.falt-hjalp {
+  display: block;
+  margin-top: 6px;
+  color: var(--text-svag);
+  font-size: 14px;
+}
+
+.inmatning {
+  width: 100%;
+  min-height: var(--tryckyta);
+  padding: 10px 14px;
+  border: 1px solid var(--linje);
+  border-radius: var(--radie);
+  background: var(--yta);
+  font-size: 18px;
+}
+
+.inmatning:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.felmeddelande {
+  margin: 12px 0;
+  color: var(--fel);
+  font-size: 15px;
+}
+
+.ruta {
+  padding: 14px 16px;
+  border-radius: var(--radie);
+  background: var(--varning-bakgrund);
+  color: var(--text);
+  font-size: 15px;
+}
+
+.ruta-info {
+  background: var(--accent-svag);
+}
+
+/* Bottenmeny */
+
+.bottenmeny {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  height: calc(var(--meny-hojd) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--linje);
+  background: var(--bakgrund);
+}
+
+.flik {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  color: var(--text-svag);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.flik[aria-current='page'] {
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.flik svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* Banner för ny version */
+
+.banner {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--meny-hojd) + env(safe-area-inset-bottom) + 12px);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 616px;
+  margin: 0 auto;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--radie);
+  background: var(--text);
+  color: var(--bakgrund);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+}
+
+.banner .knapp {
+  border: 0;
+  background: transparent;
+  color: var(--bakgrund);
+  font-weight: 650;
+}
+
+/* Första start */
+
+.onboarding {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 24px) var(--sidmarginal) calc(env(safe-area-inset-bottom) + 24px);
+}
+
+.onboarding-innehall {
+  flex: 1;
+}
+
+.onboarding h1 {
+  font-size: 28px;
+  font-weight: 650;
+  margin-bottom: 16px;
+}
+
+.onboarding .brodtext {
+  font-size: 17px;
+}
+
+.steg {
+  margin-bottom: 24px;
+  color: var(--text-svag);
+  font-size: 14px;
+}
+
+.logga {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 24px;
+  border-radius: 16px;
+}
+
+.punktlista {
+  margin: 16px 0 0;
+  padding-left: 20px;
+  color: var(--text-svag);
+}
+
+.punktlista li + li {
+  margin-top: 8px;
+}
+
+.dold {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
