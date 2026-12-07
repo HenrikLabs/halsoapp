@@ -116,7 +116,7 @@ Resonemangsnivå: medium.
 **Leverans:**
 
 - Veckorapport i Markdown enligt briefen, kopiera eller dela med ett tryck.
-- Söndagsflödet: veckan som gått → planera nästa → inköpslista → rapport → säkerhetskopia.
+- Söndagsflödet: veckan som gått → rapport till coachen → planera nästa vecka (kopiera, importera coachens svar eller planera själv) → inköpslista → säkerhetskopia. Flödet kan pausas och återupptas. Se `docs/BESLUT.md`.
 - Indikator för senaste säkerhetskopia.
 - Export av historik som CSV.
 

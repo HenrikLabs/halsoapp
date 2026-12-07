@@ -2,13 +2,9 @@
 
 > Fas 1. Namn, design, navigation och de fyra huvudflödena. Skisserna är textskisser – de visar innehåll och ordning, inte exakt utseende. Alla siffror i skisserna är påhittade.
 
-## 1. Namn
+## 1. Namn: Stadig
 
-| Förslag | Tanke |
-|---|---|
-| **Stadig** *(rekommenderas)* | Stadig takt, stadig vikt, stadiga vanor. Fungerar lika bra vid viktnedgång som vid viktstabilitet och träning. Lugnt och vuxet, inte låst till bantning. |
-| Rytm | Vardagens rytm: morgon, vecka, söndag. Kort och mjukt, men lite vagt. |
-| Kurs | Att hålla kursen. Tydligt, men kan läsas som ”utbildning”. |
+**Stadig** – stadig takt, stadig vikt, stadiga vanor. Fungerar lika bra vid viktnedgång som vid viktstabilitet och träning. Lugnt och vuxet, inte låst till bantning. (Alternativen var Rytm och Kurs.)
 
 Det tekniska namnet i koden och importformatet är `halsoapp` oavsett vilket namn som visas, så namnet kan ändras utan att något går sönder.
 
@@ -45,7 +41,7 @@ Bottenmeny med fem flikar. Inställningar via kugghjulet uppe till höger på Id
 | **Recept** | Vad kan jag laga? | Sök, filter, favoriter. Detaljvy, portionsskalning, kokläge. Nytt recept och import. |
 | **Utveckling** | Hur går det? | Flikar högst upp: *Vikt · Aktivitet · Vanor · Mått · Program*. |
 
-**Inställningar (kugghjulet):** profil, standardmåltider, matsalsvärden, återkommande varor, basvaror, butikens kategoriordning, säkerhetskopia och återställning, lagringsstatus, import, AI-instruktion, exempeldata, version.
+**Inställningar (kugghjulet):** profil, standardmåltider, matsalsvärden (kcal och protein för lätt / normal / stor), återkommande varor, basvaror, butikens kategoriordning, säkerhetskopia och återställning, lagringsstatus, import, AI-instruktion, exempeldata, version.
 
 ### Var träning och vanor hamnar
 
@@ -87,10 +83,10 @@ ATT GÖRA
 ------------------------------
 MAT I DAG
 Frukost  Standardfrukost
-Lunch    Matsal
+Lunch    Matsal, normal
 Middag   Kycklinggratäng
-≈ 1 150 kcal planerat
-  lunch saknas
+≈ 1 850 kcal · ≈ 110 g protein
+  planerat
 ------------------------------
 AKTIVITET
 Promenad 30 min     [ Klar ]

@@ -27,7 +27,8 @@ Statusen följer av var värdet kommer ifrån, så den lagras bara där den kan 
 | Vikt, kroppsmått, testresultat | Alltid *uppmätt* |
 | Steg | *uppmätt* som standard, kan sättas till *uppskattat* (`stegStatus`) |
 | Näring i recept och standardmåltider | Alltid *uppskattat* |
-| Matsal och äts ute | *uppskattat* om användaren angett kcal, annars saknas |
+| Matsal | Alltid *uppskattat* (värden från inställningarna). Tomt värde = saknas. |
+| Äts ute | *uppskattat* om kcal angetts, annars saknas |
 | Måltid eller pass som inte bekräftats | *planerat* |
 | Trendlinje framåt | *prognos* (räknas fram, sparas inte) |
 
@@ -40,7 +41,7 @@ Statusen följer av var värdet kommer ifrån, så den lagras bara där den kan 
 | `id` | `'profil'` | |
 | `langdCm` | number \| null | |
 | `fodelsear` | number \| null | |
-| `matsalKcal` | `{ latt, normal, stor }` med number \| null | Egna uppskattningar. `null` = saknas. |
+| `matsal` | `{ latt, normal, stor }`, var och en `{ kcal, protein }` med number \| null | Egna uppskattningar, ändras i inställningarna. Startvärden: lätt 500 kcal / 30 g, normal 700 / 40, stor 900 / 50. `null` = saknas. |
 | `sondagsdag` | 1–7 | Dag för söndagsgenomgången, ISO (7 = söndag). |
 | `kylHallbarhetDagar` | number | Förval 3. Ger påminnelse om kylportioner. |
 
@@ -156,7 +157,7 @@ En portion är kopplad till högst en måltid (via `Maltid.portionId`). Portione
 
 - `{ sort: 'portion', portionId }`
 - `{ sort: 'standard', standardmaltidId }`
-- `{ sort: 'matsal', storlek: 'latt' | 'normal' | 'stor', beskrivning: string | null }`
+- `{ sort: 'matsal', storlek: 'latt' | 'normal' | 'stor', beskrivning: string | null, kcal: number | null, protein: number | null }` – kcal och protein kopieras från inställningarna när måltiden skapas och låses när den är genomförd. Beskrivningen följer med i veckorapporten.
 - `{ sort: 'ute', beskrivning: string | null, kcal: number | null }`
 - `{ sort: 'okant' }`
 
@@ -227,7 +228,7 @@ Alla är rena funktioner med tester.
 - **7-dagarsmedel och veckomedel:** medel av uppmätta vikter, alltid med antal mätningar (”80,1 kg, 5 mätningar”).
 - **Näring per dag och vecka** – varje genomförd måltid hamnar i en grupp:
   - *Känt:* portion eller standardmåltid med näringsvärden. Vi vet vad som åts; värdena är receptets uppskattning.
-  - *Uppskattat:* matsal eller äts ute med kcal angivet.
+  - *Uppskattat:* matsal (värden från inställningarna) eller äts ute med kcal angivet.
   - *Saknas:* okänt innehåll, eller näring saknas.
   - Planerade måltider som inte bekräftats visas separat som *planerat*.
 - **Inköpslista:**
@@ -243,6 +244,7 @@ Alla är rena funktioner med tester.
 
 - Program, mål och vanor har datum. Ett nytt program påverkar inte gamla dagsloggar.
 - Tillagningar kopierar receptets namn och näring, så gamla veckor ser likadana ut även om receptet ändras eller arkiveras.
+- Matsalsmåltider kopierar sina värden på samma sätt, så att ändrade matsalsvärden i inställningarna inte skriver om gamla veckor.
 - Ändringar som påverkar tolkningen av historiken loggas som *Händelse*.
 
 ## 7. Versioner och migreringar
