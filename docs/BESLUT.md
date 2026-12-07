@@ -101,3 +101,48 @@ Ett tomt värde i inställningarna betyder *saknas*. Värdena kopieras till mål
 
 **Beslut:** Appen heter **Stadig**. Tekniskt namn i kod och filer är fortfarande `halsoapp`. Godkänt av användaren.
 **Varför:** Fungerar för viktnedgång, viktstabilitet och träning. Lugnt och vuxet.
+
+### 2026-12-07 – Fas 2: versionsval
+
+**Beslut:** Vite 8, React 19, Dexie 4, vite-plugin-pwa 2, Vitest 5, ESLint 10. TypeScript 6.0 i stället för 7.0, eftersom typescript-eslint ännu inte stöder 7.0. Versionerna låses i `package-lock.json`.
+**Varför:** Senaste stabila versioner som fungerar tillsammans.
+
+### 2026-12-07 – Kända varningar i byggverktygen
+
+**Beslut:** `npm audit` visar måttliga varningar i `workbox-build` (via `minimatch`). De accepteras tills vidare.
+**Varför:** Det gäller bara byggverktyget som skapar service workern, inte koden som körs i appen. Den föreslagna åtgärden vore att gå ner till en äldre vite-plugin-pwa som inte stöder Vite 8.
+
+### 2026-12-07 – Egen hash-navigering
+
+**Beslut:** Adresser som `#/idag` och `#/installningar`, med en egen liten funktion i stället för ett routingbibliotek.
+**Varför:** Fungerar på GitHub Pages utan serverinställningar, även när en undersida laddas om utan nätverk. Fem flikar och inställningar kräver inget bibliotek.
+
+### 2026-12-07 – Alla tabeller i databasversion 1
+
+**Beslut:** Version 1 skapar alla tabeller från `DATAMODELL.md`, även de som används först i senare faser.
+**Varför:** Färre schemaändringar och migreringar senare. Tomma tabeller kostar inget.
+
+### 2026-12-07 – Ögonblicksbilder i en egen databas
+
+**Beslut:** Före migrering och före återställning sparas hela databasen i `halsoapp-ogonblicksbilder`. De tre senaste behålls.
+**Varför:** En egen databas påverkas inte om uppgraderingen av huvuddatabasen misslyckas.
+
+### 2026-12-07 – Uppdatering bara på användarens begäran
+
+**Beslut:** Service workern installerar nya versioner i bakgrunden men aktiverar dem först när användaren trycker **Uppdatera**. Appen letar efter nya versioner varje timme och när den visas igen.
+**Varför:** Briefen kräver att en uppdatering aldrig sker mitt i en registrering.
+
+### 2026-12-07 – Säkerhetskopia: dela eller ladda ner
+
+**Beslut:** Kopian delas via Androids delningsmeny (Web Share med fil). Om det inte går laddas den ner. ”Senaste säkerhetskopia” uppdateras när delningen eller nedladdningen är klar, inte om användaren avbryter.
+**Varför:** Delningsmenyn gör det enkelt att spara i Google Drive. Appen kan inte se om filen verkligen hamnade i Drive, så texten ber användaren kontrollera det.
+
+### 2026-12-07 – Lint stoppar `toISOString()`
+
+**Beslut:** ESLint ger fel för alla anrop till `toISOString()`. Tidpunkter skrivs med `tidpunkt()` i lokal tid med tidszon.
+**Varför:** Regeln i `CLAUDE.md` kontrolleras då automatiskt i stället för att förlita sig på minnet.
+
+### 2026-12-07 – Appikon
+
+**Beslut:** Ett vitt ”S” på granitgrön botten, ritat som SVG i `public/ikon.svg`. PNG-filerna skapas med `npm run ikoner` och checkas in.
+**Varför:** Enkelt, lugnt och läsbart i liten storlek. Inga externa resurser.
