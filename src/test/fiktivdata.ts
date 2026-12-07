@@ -1,0 +1,93 @@
+/**
+ * Uppenbart påhittad testdata. Får aldrig ersättas med verkliga värden.
+ */
+import type * as T from '../db/typer'
+
+const NU = '2027-01-10T19:30:00+01:00'
+const spara = { skapad: NU, andrad: NU }
+
+export function fiktivDagslogg(datum: string, vikt: number | null, steg: number | null): T.Dagslogg {
+  return {
+    ...spara,
+    datum,
+    vikt,
+    steg,
+    stegStatus: 'uppmatt',
+    sovnTimmar: null,
+    sovnKvalitet: null,
+    energi: null,
+    hunger: null,
+    mattnad: null,
+    foljsamhet: null,
+    kommentar: null,
+  }
+}
+
+export const FIKTIV_PROFIL: T.Profil = {
+  ...spara,
+  id: 'profil',
+  langdCm: null,
+  fodelsear: null,
+  matsal: {
+    latt: { kcal: 500, protein: 30 },
+    normal: { kcal: 700, protein: 40 },
+    stor: { kcal: 900, protein: 50 },
+  },
+  sondagsdag: 7,
+  kylHallbarhetDagar: 3,
+}
+
+export const FIKTIVT_PROGRAM: T.Program = {
+  ...spara,
+  id: 'program-test-1',
+  sort: 'huvud',
+  namn: 'Testprogram',
+  beskrivning: null,
+  startdatum: '2027-01-11',
+  slutdatum: null,
+  mal: [{ id: 'mal-1', typ: 'steg', varde: 8000, enhet: 'steg per dag', text: 'Teststeg' }],
+  vanaId: null,
+  arkiverad: false,
+}
+
+export const FIKTIVT_RECEPT: T.Recept = {
+  ...spara,
+  id: 'recept-test-1',
+  namn: 'Testgratäng',
+  beskrivning: null,
+  portioner: 4,
+  ingredienser: [
+    { namn: 'testpotatis', mangd: 800, enhet: 'g', kategori: 'Frukt och grönt', basvara: false, anteckning: null },
+    { namn: 'salt', mangd: null, enhet: null, kategori: 'Kryddor', basvara: true, anteckning: 'efter smak' },
+  ],
+  instruktioner: ['Steg ett.', 'Steg två.'],
+  aktivTidMin: 20,
+  totalTidMin: null,
+  naringPerPortion: { kcal: 500, protein: 48, kolhydrater: 40, fett: 15, fiber: 5 },
+  tillagningssatt: 'ugn',
+  forvaring: null,
+  infrysning: null,
+  uppvarmning: null,
+  alternativ: null,
+  taggar: ['vardag', 'gratäng'],
+  anteckningar: null,
+  betyg: null,
+  favorit: false,
+  kalla: 'test',
+  arExempel: false,
+  arkiverad: false,
+}
+
+export const FIKTIV_VANREGISTRERING: T.Vanregistrering = {
+  ...spara,
+  datum: '2027-01-11',
+  vanaId: 'vana-test-1',
+  uppfylld: true,
+}
+
+let raknare = 0
+/** Unikt databasnamn per test, så att testerna inte delar data. */
+export function uniktNamn(prefix = 'test'): string {
+  raknare += 1
+  return `${prefix}-${raknare}-${Math.random().toString(36).slice(2)}`
+}

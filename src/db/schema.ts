@@ -1,0 +1,61 @@
+/**
+ * Databasens schemaversioner. Varje ny version kräver:
+ * 1. en ny post här (alla tabeller, även oförändrade),
+ * 2. en migrering i migreringar.ts,
+ * 3. ett test som migrerar data från föregående version.
+ */
+
+export interface Schemaversion {
+  version: number
+  /** Dexie-syntax: första fältet är nyckeln, sedan index. */
+  tabeller: Record<string, string>
+}
+
+export const SCHEMA_V1: Schemaversion = {
+  version: 1,
+  tabeller: {
+    meta: 'nyckel',
+    profil: 'id',
+    program: 'id, sort, startdatum',
+    dagslogg: 'datum',
+    kroppsmatt: 'id, datum',
+    recept: 'id, namn, *taggar',
+    tillagning: 'id, receptId, datum, status',
+    portion: 'id, tillagningId, status',
+    maltid: 'id, datum, [datum+typ]',
+    standardmaltid: 'id',
+    inkopsperiod: 'id',
+    inkopsstatus: 'nyckel',
+    egenVara: 'id',
+    aterkommandeVara: 'id',
+    basvara: 'namn',
+    kategori: 'id, ordning',
+    varukategori: 'namn',
+    traningsprogram: 'id',
+    pass: 'id, datum, status',
+    fysisktTest: 'id, datum',
+    vana: 'id',
+    vanregistrering: '[datum+vanaId], datum, vanaId',
+    handelse: 'id, datum',
+  },
+}
+
+export const SCHEMAVERSIONER: Schemaversion[] = [SCHEMA_V1]
+
+export function senasteVersion(versioner: Schemaversion[] = SCHEMAVERSIONER): Schemaversion {
+  const senaste = versioner.at(-1)
+  if (!senaste) throw new Error('Inga schemaversioner')
+  return senaste
+}
+
+/** Tabeller med ett datumfält – används för att visa datumintervall i förhandsgranskningar. */
+export const TABELLER_MED_DATUM = [
+  'dagslogg',
+  'kroppsmatt',
+  'tillagning',
+  'maltid',
+  'pass',
+  'fysisktTest',
+  'vanregistrering',
+  'handelse',
+]
