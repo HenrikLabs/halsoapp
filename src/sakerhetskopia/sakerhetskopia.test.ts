@@ -1,0 +1,150 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { lasAllaTabeller, oppnaDatabas, type StadigDatabas } from '../db/databas'
+import type { Migrering } from '../db/migreringar'
+import { listaOgonblicksbilder } from '../db/ogonblicksbild'
+import { SCHEMA_V1, type Schemaversion } from '../db/schema'
+import {
+  FIKTIV_PROFIL,
+  FIKTIV_VANREGISTRERING,
+  FIKTIVT_PROGRAM,
+  FIKTIVT_RECEPT,
+  fiktivDagslogg,
+  uniktNamn,
+} from '../test/fiktivdata'
+import { aterstallSakerhetskopia, skapaSakerhetskopia } from './databaskopia'
+import { filnamn, sammanfatta, tillText, tolkaSakerhetskopia } from './format'
+
+const oppna: StadigDatabas[] = []
+afterEach(() => {
+  for (const db of oppna.splice(0)) db.close()
+})
+
+async function nyDatabas(): Promise<StadigDatabas> {
+  const db = await oppnaDatabas(uniktNamn(), [SCHEMA_V1], [])
+  oppna.push(db)
+  return db
+}
+
+async function fyllMedFiktivData(db: StadigDatabas): Promise<void> {
+  await db.profil.put(FIKTIV_PROFIL)
+  await db.program.put(FIKTIVT_PROGRAM)
+  await db.recept.put(FIKTIVT_RECEPT)
+  await db.vanregistrering.put(FIKTIV_VANREGISTRERING)
+  await db.dagslogg.bulkPut([
+    fiktivDagslogg('2027-01-09', 80, null),
+    fiktivDagslogg('2027-01-10', null, 6500),
+    fiktivDagslogg('2027-01-11', 79.8, 7200),
+  ])
+  await db.meta.put({ nyckel: 'onboardingKlar', varde: true })
+}
+
+function tolkaOk(text: string) {
+  const resultat = tolkaSakerhetskopia(text, [SCHEMA_V1], [])
+  if (!resultat.ok) throw new Error(resultat.fel)
+  return resultat
+}
+
+describe('säkerhetskopia: export och återställning', () => {
+  it('export → tom databas → återställning ger identisk data', async () => {
+    const kalla = await nyDatabas()
+    await fyllMedFiktivData(kalla)
+    const original = await lasAllaTabeller(kalla)
+
+    const text = tillText(await skapaSakerhetskopia(kalla, new Date(2027, 0, 10, 19, 30)))
+
+    const mal = await nyDatabas()
+    expect(Object.values(await lasAllaTabeller(mal)).every((t) => t.length === 0)).toBe(true)
+    await aterstallSakerhetskopia(mal, tolkaOk(text).kopia)
+
+    expect(await lasAllaTabeller(mal)).toEqual(original)
+  })
+
+  it('återställning ersätter befintlig data och sparar en ögonblicksbild av den först', async () => {
+    const kalla = await nyDatabas()
+    await fyllMedFiktivData(kalla)
+    const text = tillText(await skapaSakerhetskopia(kalla))
+
+    const mal = await nyDatabas()
+    await mal.dagslogg.put(fiktivDagslogg('2027-02-01', 81, 1000))
+    await aterstallSakerhetskopia(mal, tolkaOk(text).kopia)
+
+    expect(await mal.dagslogg.get('2027-02-01')).toBeUndefined()
+    expect(await mal.dagslogg.count()).toBe(3)
+    const bilder = await listaOgonblicksbilder(mal.name)
+    expect(bilder[0]?.orsak).toBe('fore-aterstallning')
+    expect(bilder[0]?.data.dagslogg).toEqual([fiktivDagslogg('2027-02-01', 81, 1000)])
+  })
+
+  it('filnamnet innehåller datumet och slutar på .backup.json', () => {
+    expect(filnamn('2027-01-10')).toBe('stadig-2027-01-10.backup.json')
+  })
+})
+
+describe('säkerhetskopia: kontroll', () => {
+  it('avvisar text som inte är JSON eller inte är en säkerhetskopia', () => {
+    for (const text of ['', 'hej', '[]', '{"format":"annat"}', '{"format":"halsoapp","version":1}']) {
+      expect(tolkaSakerhetskopia(text).ok, text).toBe(false)
+    }
+  })
+
+  it('avvisar en säkerhetskopia från en nyare version av appen', () => {
+    const text = JSON.stringify({ format: 'halsoapp-sakerhetskopia', version: 1, schemaversion: 99, exporterad: '', data: {} })
+    const resultat = tolkaSakerhetskopia(text, [SCHEMA_V1], [])
+    expect(resultat.ok).toBe(false)
+    if (!resultat.ok) expect(resultat.fel).toContain('nyare version')
+  })
+
+  it('avvisar skadade tabeller', () => {
+    const text = JSON.stringify({ format: 'halsoapp-sakerhetskopia', version: 1, schemaversion: 1, exporterad: '', data: { dagslogg: 'x' } })
+    expect(tolkaSakerhetskopia(text, [SCHEMA_V1], []).ok).toBe(false)
+  })
+
+  it('varnar för okända tabeller och hoppar över dem', () => {
+    const text = JSON.stringify({
+      format: 'halsoapp-sakerhetskopia', version: 1, schemaversion: 1, exporterad: '',
+      data: { dagslogg: [fiktivDagslogg('2027-01-11', 80, null)], konstig: [{ a: 1 }] },
+    })
+    const resultat = tolkaOk(text)
+    expect(resultat.varningar).toHaveLength(1)
+    expect(resultat.kopia.data.konstig).toBeUndefined()
+    expect(resultat.kopia.data.dagslogg).toHaveLength(1)
+  })
+
+  it('migrerar en äldre säkerhetskopia till aktuell version', () => {
+    const v2: Schemaversion = { version: 2, tabeller: { ...SCHEMA_V1.tabeller } }
+    const migrering: Migrering = {
+      fran: 1,
+      till: 2,
+      beskrivning: 'test',
+      migrera: (d) => ({ ...d, dagslogg: (d.dagslogg ?? []).map((p) => ({ ...(p as object), nytt: true })) }),
+    }
+    const text = JSON.stringify({
+      format: 'halsoapp-sakerhetskopia', version: 1, schemaversion: 1, exporterad: '',
+      data: { dagslogg: [fiktivDagslogg('2027-01-11', 80, null)] },
+    })
+    const resultat = tolkaSakerhetskopia(text, [SCHEMA_V1, v2], [migrering])
+    expect(resultat.ok).toBe(true)
+    if (resultat.ok) {
+      expect(resultat.kopia.schemaversion).toBe(2)
+      expect(resultat.kopia.data.dagslogg?.[0]).toMatchObject({ nytt: true })
+    }
+  })
+})
+
+describe('säkerhetskopia: sammanfattning för förhandsgranskning', () => {
+  it('räknar poster och hittar datumintervallet', async () => {
+    const db = await nyDatabas()
+    await fyllMedFiktivData(db)
+    const s = sammanfatta(await skapaSakerhetskopia(db, new Date(2027, 0, 10, 19, 30)))
+    expect(s.exporterad).toBe('2027-01-10T19:30:00+01:00')
+    expect(s.totalt).toBe(8)
+    expect(s.tabeller.find((t) => t.namn === 'dagslogg')?.antal).toBe(3)
+    expect(s.tabeller.some((t) => t.antal === 0)).toBe(false)
+    expect(s.datumintervall).toEqual({ fran: '2027-01-09', till: '2027-01-11' })
+  })
+
+  it('har inget datumintervall när det inte finns några datum', async () => {
+    const db = await nyDatabas()
+    expect(sammanfatta(await skapaSakerhetskopia(db)).datumintervall).toBeNull()
+  })
+})
