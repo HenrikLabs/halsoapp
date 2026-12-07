@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Personlig PWA för kost, matlagning, träning och hälsa.
+Personlig PWA för kost, matlagning, träning och hälsa. Appen heter **Stadig** (tekniskt namn i kod och filer: `halsoapp`).
 
 - Vision och krav: `PRODUKTBRIEF.md`
 - Byggordning: `FASER.md`

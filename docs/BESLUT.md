@@ -2,6 +2,8 @@
 
 > Viktiga beslut med datum och motivering. Nyast längst ner. Beslut märkta **preliminärt** väntar på användarens svar.
 
+*Status 2026-12-07: alla beslut från fas 1 är godkända.*
+
 ### 2026-12-07 – PWA behålls
 
 **Beslut:** Appen byggs som PWA enligt briefen.
@@ -44,7 +46,7 @@
 
 ### 2026-12-07 – Indelning av näring
 
-**Beslut:** *Känt* = recept eller standardmåltid med näringsvärden. *Uppskattat* = matsal eller äts ute med angivna kcal. *Saknas* = okänt innehåll eller näring saknas. Obekräftade måltider visas separat som *planerat*.
+**Beslut:** *Känt* = recept eller standardmåltid med näringsvärden. *Uppskattat* = matsal (med värden från inställningarna) eller äts ute med angivna kcal. *Saknas* = okänt innehåll eller näring saknas. Obekräftade måltider visas separat som *planerat*.
 **Varför:** All näring är uppskattningar, men det är skillnad på ”vi vet vad du åt” och ”en grov gissning”. Ett ofullständigt intag ska aldrig se komplett ut.
 
 ### 2026-12-07 – Portioner som egna poster
@@ -72,22 +74,30 @@
 **Beslut:** Tidsviktat exponentiellt medelvärde med faktor 0,9 per dag.
 **Varför:** Utjämnar dagsvariationer, tål luckor utan att hitta på värden och reagerar på en vecka eller två.
 
-### 2026-12-07 – Söndagsflödets ordning (preliminärt)
+### 2026-12-07 – Söndagsflödets ordning
 
-**Beslut:** Veckan som gått → rapport till coachen → planera nästa vecka → inköpslista → säkerhetskopia. Avviker från ordningen i `FASER.md` (fas 6).
+**Beslut:** Veckan som gått → rapport till coachen → planera nästa vecka → inköpslista → säkerhetskopia. `FASER.md` (fas 6) är uppdaterad. Godkänt av användaren.
 **Varför:** Coachens svar på rapporten (nya recept, veckomeny) kan då importeras och planeras samma kväll.
 
-### 2026-12-07 – Matsalslunch räknas som saknad (preliminärt)
+### 2026-12-07 – Matsalslunch med egna ungefärliga värden
 
-**Beslut:** Matsal har ingen näring som standard. Användaren kan ange egna kcal för lätt / normal / stor; då räknas de som uppskattat.
-**Varför:** Briefen säger att näringen är okänd. Påhittade standardvärden vore falsk precision.
+**Beslut:** Matsalslunch har startvärden som alltid är märkta *uppskattat* och kan ändras i inställningarna:
 
-### 2026-12-07 – Receptbilder skjuts upp (preliminärt)
+| Storlek | kcal | Protein |
+|---|---|---|
+| Lätt | 500 | 30 g |
+| Normal | 700 | 40 g |
+| Stor | 900 | 50 g |
 
-**Beslut:** Inga receptbilder i version 1.
+Ett tomt värde i inställningarna betyder *saknas*. Värdena kopieras till måltiden, så att en senare ändring i inställningarna inte skriver om gamla veckor. Den korta beskrivningen (t.ex. ”kycklinggryta med ris”) följer med i veckorapporten. Godkänt av användaren.
+**Varför:** Ger en användbar veckosummering utan att väga något. Märkningen *uppskattat* gör att det aldrig ser ut som känd näring. Beskrivningen ger coachen ett sammanhang. (Ersätter förslaget att matsal skulle räknas som saknad.)
+
+### 2026-12-07 – Receptbilder skjuts upp
+
+**Beslut:** Inga receptbilder i version 1. Godkänt av användaren.
 **Varför:** Tar mycket lagringsutrymme, gör säkerhetskopior tunga och ger lite värde i vardagen.
 
-### 2026-12-07 – Namn (preliminärt)
+### 2026-12-07 – Namn: Stadig
 
-**Beslut:** Förslag: **Stadig**. Alternativ: Rytm, Kurs.
+**Beslut:** Appen heter **Stadig**. Tekniskt namn i kod och filer är fortfarande `halsoapp`. Godkänt av användaren.
 **Varför:** Fungerar för viktnedgång, viktstabilitet och träning. Lugnt och vuxet.
