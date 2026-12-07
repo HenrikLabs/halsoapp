@@ -1,0 +1,60 @@
+# CLAUDE.md
+
+Personlig PWA för kost, matlagning, träning och hälsa.
+
+- Vision och krav: `PRODUKTBRIEF.md`
+- Byggordning: `FASER.md`
+- Beslutslogg: `docs/BESLUT.md`
+
+## Om användaren
+
+- Är inte utvecklare. Skriv sammanfattningar och instruktioner på enkel svenska.
+- Startar sessioner från Claude-appen på Android eller från claude.ai/code. Håll svaren lätta att läsa på en mobilskärm.
+- Det som kräver användarens hand (inställningar på GitHub, installation på telefonen) beskrivs klick för klick.
+
+## Teknik
+
+Utgångsläge. Avvik bara med motivering i fas 1, och logga beslutet.
+
+- Vite + React + TypeScript (strict)
+- IndexedDB via Dexie, med versionerat schema och migreringar
+- vite-plugin-pwa för manifest och service worker – helt offline efter första laddningen
+- Vitest för tester
+- Egna SVG-diagram hellre än tunga diagrambibliotek
+- Publiceras på GitHub Pages via GitHub Actions vid push till `main`. Appen ligger under en undersökväg (`/<repo-namn>/`), så `base`, manifestets `scope` och `start_url` måste stämma.
+
+## Kommandon
+
+Fylls i under fas 2 (dev, test, build, lint).
+
+## Regler som inte får brytas
+
+- **Ingen persondata i repot – repot är publikt.** Aldrig verkliga vikter, mått, loggar, mål eller säkerhetskopior i kod, tester, exempeldata eller dokumentation. Testdata ska vara uppenbart fiktiv. Lägg exportfiler (t.ex. `*.backup.json`) i `.gitignore`.
+- **Saknat värde är okänt** (`null`), aldrig `0` och aldrig ”inte genomfört”.
+- **Datum** sparas som `YYYY-MM-DD` i enhetens lokala tid. Använd aldrig `toISOString()` för att få fram en kalenderdag – det ger UTC-datum. Veckor enligt ISO 8601, måndag först.
+- **Värdestatus** (uppmätt / uppskattat / planerat / prognos) ska följa med datan och synas i gränssnittet.
+- **Schemaändringar** kräver ny databasversion, migrering och ett test som migrerar data från föregående version. Ta en lokal ögonblicksbild före migrering.
+- **Inget skrivs över** vid import eller återställning utan förhandsgranskning och bekräftelse.
+- **Inkompatibla enheter** slås aldrig ihop tyst.
+- **Ingredienser** räknas per tillagning, **näring** per uppäten portion (se kärnkoncepten i briefen).
+- Appen ger inga medicinska råd och ändrar aldrig kalorimål eller träningsbelastning automatiskt.
+- Inga externa nätverksanrop under körning: inga CDN:er, inga externa typsnitt, ingen spårning.
+
+## Språk och format i gränssnittet
+
+- Svenska. Decimalkomma vid visning. Inmatning accepterar både komma och punkt (`inputmode="decimal"`).
+- Vikt med en decimal, kcal avrundat till tiotal, protein i hela gram.
+- Enheter: g, kg, ml, dl, l, msk, tsk, krm, st.
+
+## Arbetssätt
+
+- En fas per session enligt `FASER.md`. Börja med en plan och ändra inga filer förrän användaren har godkänt den.
+- All beräkningslogik (portioner, inköpslista, enheter, trend, veckor, näringssummor, importvalidering) skrivs som rena funktioner med tester.
+- Kör tester och bygg innan du säger att något är klart.
+- Små, sammanhållna commits med beskrivande meddelanden på svenska.
+- Logga viktiga beslut i `docs/BESLUT.md`: datum, beslut, varför.
+- Avsluta varje session med en kort sammanfattning på svenska:
+  1. vad som är gjort
+  2. vad användaren ska testa på telefonen (punktlista)
+  3. eventuella manuella steg
+  4. öppna frågor
