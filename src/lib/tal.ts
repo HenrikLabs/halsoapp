@@ -17,7 +17,7 @@ export type Tolkning = { ok: true; varde: number | null } | { ok: false }
  * - Allt annat ger `{ ok: false }` – det ska aldrig tyst bli 0 eller okänt.
  */
 export function tolkaDecimal(text: string): Tolkning {
-  const rensad = text.replace(/[\s  ]/g, '').replace('−', '-')
+  const rensad = text.replace(/[\s\u00a0\u202f]/g, '').replace('\u2212', '-')
   if (rensad === '') return { ok: true, varde: null }
   if (!/^-?\d+([.,]\d+)?$/.test(rensad)) return { ok: false }
   const varde = Number(rensad.replace(',', '.'))
