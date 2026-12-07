@@ -1,0 +1,269 @@
+# Datamodell
+
+> Fas 1. Grunden för databasen (IndexedDB via Dexie). Fältnamnen här är desamma som i koden och i `IMPORTFORMAT.md`.
+
+## 1. Grundregler
+
+- **Namn i koden** skrivs i camelCase utan å, ä och ö (`naringPerPortion`, `sovnTimmar`). Text som användaren ser är på svenska med å, ä och ö.
+- **Saknat värde är `null`** – okänt. Aldrig `0`, aldrig ”inte genomfört”. Ett fält som inte finns tolkas också som `null`.
+- **Kalenderdag** är text `YYYY-MM-DD` i telefonens lokala tid. Skapas från lokala datumdelar, aldrig med `toISOString()`.
+- **Tidpunkt** (när något skapades eller ändrades) är ISO 8601 med tidszon, t.ex. `2027-01-11T07:12:00+01:00`. Används aldrig för att avgöra vilken dag något hör till.
+- **Vecka** enligt ISO 8601, måndag först. Räknas fram från datum, sparas aldrig.
+- **ID** är UUID-text (`crypto.randomUUID()`). Dagsloggen använder datumet som nyckel.
+- **Alla tabeller** har `skapad` och `andrad` (tidpunkter).
+- **Inget som historiken bygger på raderas.** Recept, program, vanor och standardmåltider **arkiveras** (`arkiverad: true`). Bara sådant utan historik (egen vara, framtida plan) raderas på riktigt.
+- **Enheter:** vikt i kg, längd och mått i cm, tid i minuter, energi i kcal, makron i gram.
+
+## 2. Värdestatus
+
+```ts
+type Vardestatus = 'uppmatt' | 'uppskattat' | 'planerat' | 'prognos'
+```
+
+Statusen följer av var värdet kommer ifrån, så den lagras bara där den kan variera:
+
+| Värde | Status |
+|---|---|
+| Vikt, kroppsmått, testresultat | Alltid *uppmätt* |
+| Steg | *uppmätt* som standard, kan sättas till *uppskattat* (`stegStatus`) |
+| Näring i recept och standardmåltider | Alltid *uppskattat* |
+| Matsal och äts ute | *uppskattat* om användaren angett kcal, annars saknas |
+| Måltid eller pass som inte bekräftats | *planerat* |
+| Trendlinje framåt | *prognos* (räknas fram, sparas inte) |
+
+## 3. Entiteter
+
+### Profil (en rad)
+
+| Fält | Typ | Kommentar |
+|---|---|---|
+| `id` | `'profil'` | |
+| `langdCm` | number \| null | |
+| `fodelsear` | number \| null | |
+| `matsalKcal` | `{ latt, normal, stor }` med number \| null | Egna uppskattningar. `null` = saknas. |
+| `sondagsdag` | 1–7 | Dag för söndagsgenomgången, ISO (7 = söndag). |
+| `kylHallbarhetDagar` | number | Förval 3. Ger påminnelse om kylportioner. |
+
+### Program
+
+Både huvudprogram och utmaningar. Huvudprogram får inte överlappa varandra; utmaningar får överlappa allt.
+
+| Fält | Typ | Kommentar |
+|---|---|---|
+| `id` | string | |
+| `sort` | `'huvud' \| 'utmaning'` | |
+| `namn` | string | |
+| `beskrivning` | string \| null | |
+| `startdatum` | datum \| null | |
+| `slutdatum` | datum \| null | `null` = tills vidare |
+| `mal` | `Mal[]` | |
+| `vanaId` | string \| null | Utmaning kopplad till en vana |
+| `arkiverad` | boolean | |
+
+**Mal:** `{ id, typ: 'vikt' | 'steg' | 'kcal' | 'protein' | 'pass' | 'vana' | 'annat', varde: number | null, enhet: string | null, text: string }`.
+Ändras ett mål sparas en händelse (se *Händelse*) så att rapporten kan visa vad som ändrats.
+
+### Dagslogg (nyckel: `datum`)
+
+| Fält | Typ | Kommentar |
+|---|---|---|
+| `datum` | datum | |
+| `vikt` | number \| null | kg, morgonvikt |
+| `steg` | number \| null | |
+| `stegStatus` | `'uppmatt' \| 'uppskattat'` | |
+| `sovnTimmar` | number \| null | Natten före `datum` |
+| `sovnKvalitet` | 1–5 \| null | |
+| `energi` | 1–5 \| null | |
+| `hunger` | 1–5 \| null | 1 = sällan hungrig, 5 = ofta hungrig |
+| `mattnad` | 1–5 \| null | 1 = sällan mätt, 5 = mätt efter måltiderna |
+| `foljsamhet` | `'ja' \| 'delvis' \| 'nej'` \| null | Följde matplanen |
+| `kommentar` | string \| null | |
+
+### Kroppsmått
+
+`{ id, datum, typ: 'midja' | 'hoft' | 'brost' | 'lar' | 'overarm' | 'annat', namn: string | null, cm: number }`
+
+### Recept
+
+| Fält | Typ | Kommentar |
+|---|---|---|
+| `id` | string | |
+| `namn` | string | |
+| `beskrivning` | string \| null | |
+| `portioner` | number | Antal portioner som mängderna gäller |
+| `ingredienser` | `Ingrediens[]` | För hela receptet |
+| `instruktioner` | string[] | Ett steg per rad |
+| `aktivTidMin`, `totalTidMin` | number \| null | |
+| `naringPerPortion` | `Naring` | Alltid *uppskattat* |
+| `tillagningssatt` | string \| null | t.ex. ”ugn”, ”gryta” |
+| `forvaring`, `infrysning`, `uppvarmning` | string \| null | |
+| `alternativ` | string \| null | Alternativa ingredienser |
+| `taggar` | string[] | |
+| `anteckningar` | string \| null | Egna |
+| `betyg` | 1–5 \| null | |
+| `favorit` | boolean | |
+| `kalla` | string \| null | t.ex. ”AI-coach” |
+| `arExempel` | boolean | Exempeldata som kan tas bort |
+| `arkiverad` | boolean | |
+
+**Ingrediens:** `{ namn: string, mangd: number | null, enhet: Enhet | null, kategori: string | null, basvara: boolean, anteckning: string | null }`
+`mangd: null` betyder ”efter smak” eller okänd mängd.
+
+**Enhet:** `'g' | 'kg' | 'ml' | 'dl' | 'l' | 'msk' | 'tsk' | 'krm' | 'st'`
+
+**Naring:** `{ kcal, protein, kolhydrater, fett, fiber }`, var och en number \| null.
+
+### Tillagning
+
+Ett tillfälle då ett recept lagas. Ingredienserna räknas här – en gång.
+
+| Fält | Typ | Kommentar |
+|---|---|---|
+| `id` | string | |
+| `receptId` | string | |
+| `receptNamn` | string | Kopia, så att historiken stämmer även om receptet ändras |
+| `naringPerPortion` | `Naring` | Kopia. Följer receptet medan tillagningen är planerad, låses när den är lagad. |
+| `datum` | datum | Planerad dag |
+| `portioner` | number | |
+| `status` | `'planerad' \| 'lagad' \| 'struken'` | |
+| `lagadDatum` | datum \| null | |
+
+### Portion
+
+En rad per portion. Skapas när tillagningen planeras.
+
+| Fält | Typ | Kommentar |
+|---|---|---|
+| `id` | string | |
+| `tillagningId` | string | |
+| `plats` | `'kyl' \| 'frys'` | |
+| `status` | `'kommande' \| 'tillganglig' \| 'uppaten' \| 'kastad'` | *kommande* tills tillagningen är lagad |
+| `frystDatum` | datum \| null | |
+
+En portion är kopplad till högst en måltid (via `Maltid.portionId`). Portioner utan måltid är rester i kyl eller frys.
+
+### Måltid
+
+| Fält | Typ | Kommentar |
+|---|---|---|
+| `id` | string | |
+| `datum` | datum | |
+| `typ` | `'frukost' \| 'lunch' \| 'middag' \| 'mellanmal'` | |
+| `innehall` | se nedan | |
+| `status` | `'planerad' \| 'genomford' \| 'ej_aten'` | *ej_aten* bara om användaren säger det |
+
+**Innehåll** – ett av:
+
+- `{ sort: 'portion', portionId }`
+- `{ sort: 'standard', standardmaltidId }`
+- `{ sort: 'matsal', storlek: 'latt' | 'normal' | 'stor', beskrivning: string | null }`
+- `{ sort: 'ute', beskrivning: string | null, kcal: number | null }`
+- `{ sort: 'okant' }`
+
+### Standardmåltid
+
+`{ id, namn, typ (måltidstyp), beskrivning, naring: Naring, arkiverad }` – t.ex. en återkommande frukost.
+
+### Inköp
+
+| Tabell | Innehåll |
+|---|---|
+| `inkopsperiod` (en rad) | `fran`, `till` – vilka tillagningar listan gäller. Förval: i dag till och med nästa söndag. |
+| `inkopsstatus` | Per varunyckel: `avbockad`, `finnsHemma`. Varunyckel = normaliserat namn + enhetsgrupp. |
+| `egenVara` | `{ id, text, kategori, avbockad }` |
+| `aterkommandeVara` | `{ id, namn, mangd, enhet, kategori, aktiv }` – läggs till varje lista |
+| `basvara` | Normaliserade namn som hamnar under ”Kolla hemma” |
+| `kategori` | `{ id, namn, ordning }` – butikens ordning |
+| `varukategori` | Normaliserat namn → kategori-id. Sparas när användaren flyttar en vara. |
+
+Själva listan sparas inte – den räknas fram (se avsnitt 5).
+
+### Träning
+
+| Tabell | Innehåll |
+|---|---|
+| `traningsprogram` | `{ id, namn, startdatum, slutdatum, pass: Passmall[], arkiverad }` |
+| `Passmall` | `{ id, namn, typ, veckodagar: number[] (ISO 1–7), varaktighetMin, ovningar: Ovning[] }` |
+| `pass` | `{ id, datum, typ, namn, status: 'planerad' \| 'genomford' \| 'ej_genomford', varaktighetMin, distansKm, anstrangning (1–5), ovningar: Ovning[], passmallId, anteckning }` |
+| `Ovning` | `{ namn, set, reps, sekunder, belastningKg }` – alla utom namn kan vara `null` |
+| `fysisktTest` | `{ id, datum, namn, varde, enhet }` |
+
+Passtyper: `'promenad' | 'kroppsvikt' | 'styrka' | 'kondition' | 'simning' | 'annat'`.
+Progressionsförslag räknas fram och sparas först när användaren godkänt dem (som en ändrad passmall).
+
+### Vanor
+
+| Tabell | Innehåll |
+|---|---|
+| `vana` | `{ id, namn, fraga, aktivFran, aktivTill, ordning, arkiverad }` – högst 5 aktiva samtidigt |
+| `vanregistrering` | Nyckel `[datum, vanaId]`, `uppfylld: boolean`. Ingen rad = okänt. |
+
+### Händelse
+
+`{ id, tidpunkt, datum, typ, text }` – logg över ändringar som rapporten ska nämna: nytt program, ändrat mål, ny vana, import, återställning.
+
+### Meta (nyckel–värde)
+
+`schemaversion`, `senasteSakerhetskopia`, `senasteOgonblicksbild`, `exempeldataBorttagen`, `sondagsflode` (pågående steg).
+
+## 4. Relationer
+
+```
+Recept ──< Tillagning ──< Portion ──o Måltid
+                                      │
+Standardmåltid ──────────────────o────┘
+Program ──< Mål          Vana ──< Vanregistrering
+Traningsprogram ──< Passmall ──o< Pass
+Dagslogg (en per datum)
+```
+
+`──<` = en till många, `──o` = valfri koppling.
+
+## 5. Beräknade värden (sparas inte)
+
+Alla är rena funktioner med tester.
+
+- **Trendvikt:** tidsviktat exponentiellt medelvärde. `trend = föregående + (1 − 0,9^d) × (vikt − föregående)`, där `d` är antal dagar sedan förra mätningen. Luckor gör att nästa mätning väger tyngre, men skapar inga påhittade värden. Första mätningen startar trenden.
+- **7-dagarsmedel och veckomedel:** medel av uppmätta vikter, alltid med antal mätningar (”80,1 kg, 5 mätningar”).
+- **Näring per dag och vecka** – varje genomförd måltid hamnar i en grupp:
+  - *Känt:* portion eller standardmåltid med näringsvärden. Vi vet vad som åts; värdena är receptets uppskattning.
+  - *Uppskattat:* matsal eller äts ute med kcal angivet.
+  - *Saknas:* okänt innehåll, eller näring saknas.
+  - Planerade måltider som inte bekräftats visas separat som *planerat*.
+- **Inköpslista:**
+  1. Ta alla tillagningar med status *planerad* inom inköpsperioden.
+  2. Skala varje ingrediens: `mangd × tillagning.portioner / recept.portioner`.
+  3. Normalisera: g, kg → g. ml, dl, l, msk (15 ml), tsk (5 ml), krm (1 ml) → ml. st för sig.
+  4. Summera per normaliserat namn (gemener, utan extra mellanslag) och enhetsgrupp. Olika grupper slås aldrig ihop: `2 st + 150 g`.
+  5. Lägg till återkommande och egna varor. Basvaror hamnar under ”Kolla hemma”.
+  6. Visa i lämplig enhet: 1 000 g eller mer som kg, 1 000 ml eller mer som l, annars dl eller ml.
+- **Påminnelser:** portion i frysen kopplad till en måltid i morgon → ”ta fram”. Planerad tillagning i dag → ”laga”. Tillgänglig kylportion äldre än `kylHallbarhetDagar` → ”ät eller frys”.
+
+## 6. Historik
+
+- Program, mål och vanor har datum. Ett nytt program påverkar inte gamla dagsloggar.
+- Tillagningar kopierar receptets namn och näring, så gamla veckor ser likadana ut även om receptet ändras eller arkiveras.
+- Ändringar som påverkar tolkningen av historiken loggas som *Händelse*.
+
+## 7. Versioner och migreringar
+
+- Databasen har ett versionsnummer (Dexie `db.version(n)`). Version 1 skapas i fas 2.
+- **Varje schemaändring:** ny version + migrering + test som migrerar data från föregående version.
+- **Migreringar är rena funktioner** på vanliga objekt (`migrera1till2(data) → data`). Samma funktioner används när databasen uppgraderas och när en äldre säkerhetskopia återställs.
+- **Ögonblicksbild före migrering:** hela databasen sparas som JSON i en separat databas (`halsoapp-ogonblicksbilder`) innan uppgraderingen. De tre senaste sparas. Misslyckas migreringen kan den återställas.
+
+**Säkerhetskopia**
+
+```json
+{
+  "format": "halsoapp-sakerhetskopia",
+  "version": 1,
+  "schemaversion": 1,
+  "exporterad": "2027-01-10T19:30:00+01:00",
+  "data": { "dagslogg": [], "recept": [] }
+}
+```
+
+- `version` är filformatets version, `schemaversion` databasens.
+- Återställning: läs filen → migrera till aktuell schemaversion → förhandsgranska (antal poster per tabell, datumintervall) → bekräfta → ögonblicksbild av nuvarande data → ersätt.
+- Säkerhetskopior från en *nyare* version av appen avvisas med uppmaningen att uppdatera appen.
