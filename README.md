@@ -40,10 +40,33 @@ Gör det en gång i veckan, till exempel på söndagar.
 1. Öppna appen och tryck på **kugghjulet** uppe till höger på Idag.
 2. Tryck **Spara säkerhetskopia**.
 3. Delningsmenyn öppnas. Välj **Drive** (Google Drive) och tryck **Spara**.
+4. Om delningsmenyn inte öppnas visas knappen **Dela nu**. Tryck på den. Du kan också välja **Ladda ner i stället**.
 
-Filen heter till exempel `stadig-2027-01-10.backup.json`. I Inställningar ser du hur länge sedan den senaste säkerhetskopian sparades.
+Filen heter till exempel `stadig-2027-01-10.backup.txt`. Den slutar på `.txt` eftersom Chrome på Android inte kan dela `.json`-filer. Innehållet är detsamma. Äldre kopior som slutar på `.backup.json` går fortfarande att återställa.
+
+I Inställningar ser du hur länge sedan den senaste säkerhetskopian sparades.
 
 **Viktigt:** Om du rensar webbplatsdata för appen i Chrome, avinstallerar appen eller byter telefon försvinner all data. Bara en säkerhetskopia kan få tillbaka den.
+
+## Registrera morgonen
+
+1. Tryck **Registrera morgonen** på Idag.
+2. Skriv vikten och tryck **Nästa** på tangentbordet.
+3. Skriv gårdagens steg och tryck **Spara**.
+
+Vikten sparas på dagens datum. Stegen sparas på **gårdagens** datum, eftersom de gäller i går. Tomma fält sparas som okända, aldrig som noll. Har du missat en morgon: gå till **Utveckling → Vikt**, tryck på veckan och sedan på dagen.
+
+## Importera en gammal logg
+
+Har du loggat vikt och steg någon annanstans? Öppna **Inställningar → Importera dagslogg** och klistra in en rad per dag:
+
+```
+datum;vikt;steg
+2027-01-05;80,4;6500
+2027-01-06;;7200
+```
+
+Du ser vad som läggs till innan något sparas. Värden som redan finns skrivs bara över om du bockar i det.
 
 ## Återställa
 

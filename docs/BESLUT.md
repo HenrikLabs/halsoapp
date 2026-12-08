@@ -146,3 +146,21 @@ Ett tomt värde i inställningarna betyder *saknas*. Värdena kopieras till mål
 
 **Beslut:** Ett vitt ”S” på granitgrön botten, ritat som SVG i `public/ikon.svg`. PNG-filerna skapas med `npm run ikoner` och checkas in.
 **Varför:** Enkelt, lugnt och läsbart i liten storlek. Inga externa resurser.
+
+### 2026-12-08 – Säkerhetskopian delas som `.txt`
+
+**Beslut:** Säkerhetskopian heter `stadig-ÅÅÅÅ-MM-DD.backup.txt` och delas som `text/plain`. Innehållet är samma JSON som förut. Om webbläsaren nekar delningen visas **Dela nu** (ett nytt tryck), och **Ladda ner i stället** finns som eget val. Återställningen tar emot både `.txt` och `.json` och läser innehållet, inte filnamnet.
+**Varför:** Chrome på Android delar bara vissa filtyper, och `.json` finns inte med. Därför laddades filen ner i stället för att delningsmenyn öppnades. Gamla kopior ska fortsätta fungera.
+
+### 2026-12-08 – Fas 3: registrering, graf och mått
+
+**Beslut:**
+- Morgonregistreringen är ett blad nerifrån. Vikt och sömn sparas på dagens datum, steg, energi, hunger, mättnad, följsamhet och kommentar på gårdagens. En helt tom dagslogg sparas inte.
+- Vikt utanför 25–350 kg och steg över 100 000 stoppas med ett felmeddelande i formuläret (vid import blir det bara en varning).
+- Viktgrafen och kroppsmåtten ligger i **Utveckling** (flikarna *Vikt* och *Mått*). Idag visar bara trend, förändring senaste veckan och 14 dagar.
+- Trendlinjen bryts vid luckor över 7 dagar, så att grafen inte ser ut att ha data där den saknas. Punkter visas bara för uppmätta dagar.
+- Missade dagar ändras via **Utveckling → Vikt → vecka → dag**.
+- Import av dagslogg i radformat ligger i **Inställningar** tills den samlade importen byggs i fas 4. Befintliga värden skrivs bara över om användaren bockar i det.
+- Följsamhet sparas redan nu. Att **Ja** bekräftar gårdagens måltider kommer i fas 5.
+
+**Varför:** Idag ska vara lätt. Historik och redigering hör hemma i Utveckling. Tydliga datum gör att stegen alltid hamnar på rätt dag.
