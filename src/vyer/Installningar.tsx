@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { DagsloggImport } from './DagsloggImport'
 import { useIdag } from '../app/hooks'
 import { gaTill } from '../app/navigering'
 import { lasMeta, type StadigDatabas } from '../db/databas'
@@ -179,6 +180,13 @@ export function Installningar({ db }: { db: StadigDatabas }) {
           onBekrafta={(k) => void bekraftaAterstallning(k)}
           onAvbryt={() => setAterstallning({ steg: 'vila' })}
         />
+      </section>
+
+      <section className="sektion" aria-labelledby="rubrik-import">
+        <h2 id="rubrik-import" className="sektionsrubrik">
+          Importera dagslogg
+        </h2>
+        <DagsloggImport db={db} idag={datum} />
       </section>
 
       <section className="sektion" aria-labelledby="rubrik-lagring">
