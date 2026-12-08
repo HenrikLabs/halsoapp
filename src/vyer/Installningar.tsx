@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { DagsloggImport } from './DagsloggImport'
 import { useIdag } from '../app/hooks'
 import { gaTill } from '../app/navigering'
 import { lasMeta, type StadigDatabas } from '../db/databas'
@@ -13,7 +14,7 @@ import {
   markeraSakerhetskopiaSparad,
   skapaSakerhetskopia,
 } from '../sakerhetskopia/databaskopia'
-import { delaEllerLaddaNer } from '../sakerhetskopia/dela'
+import { delaFil, laddaNer, skapaTextfil } from '../sakerhetskopia/dela'
 import {
   filnamn,
   sammanfatta,
@@ -35,6 +36,8 @@ export function Installningar({ db }: { db: StadigDatabas }) {
   const [senaste, setSenaste] = useState<string | null>(null)
   const [exportmeddelande, setExportmeddelande] = useState<string | null>(null)
   const [exporterar, setExporterar] = useState(false)
+  /** Färdig fil som väntar på ett nytt tryck, om delningen nekades eller inte stöds. */
+  const [vantandeFil, setVantandeFil] = useState<{ fil: File; kanDela: boolean } | null>(null)
   const [aterstallning, setAterstallning] = useState<Aterstallning>({ steg: 'vila' })
   const [lagring, setLagring] = useState<Lagringsstatus | null>(null)
   const filval = useRef<HTMLInputElement>(null)
@@ -49,25 +52,46 @@ export function Installningar({ db }: { db: StadigDatabas }) {
     void lasLagringsstatus().then(setLagring)
   }, [lasSenaste])
 
+  async function sparad(meddelande: string) {
+    setVantandeFil(null)
+    await markeraSakerhetskopiaSparad(db)
+    await lasSenaste()
+    setExportmeddelande(meddelande)
+  }
+
+  async function dela(fil: File) {
+    const resultat = await delaFil(fil)
+    if (resultat === 'delad') {
+      await sparad('Säkerhetskopian är skickad. Kontrollera att den hamnade där du valde, t.ex. i Google Drive.')
+    } else if (resultat === 'avbruten') {
+      setVantandeFil({ fil, kanDela: true })
+      setExportmeddelande(null)
+    } else if (resultat === 'nekad') {
+      setVantandeFil({ fil, kanDela: true })
+      setExportmeddelande('Säkerhetskopian är klar. Tryck på Dela nu för att öppna delningsmenyn.')
+    } else {
+      setVantandeFil({ fil, kanDela: false })
+      setExportmeddelande('Den här webbläsaren kan inte dela filer. Ladda ner säkerhetskopian i stället.')
+    }
+  }
+
   async function exportera() {
     setExporterar(true)
     setExportmeddelande(null)
+    setVantandeFil(null)
     try {
       const kopia = await skapaSakerhetskopia(db)
-      const resultat = await delaEllerLaddaNer(filnamn(datum), tillText(kopia))
-      if (resultat === 'avbruten') return
-      await markeraSakerhetskopiaSparad(db)
-      await lasSenaste()
-      setExportmeddelande(
-        resultat === 'delad'
-          ? 'Säkerhetskopian är skickad. Kontrollera att den hamnade där du valde, t.ex. i Google Drive.'
-          : 'Säkerhetskopian är nedladdad. Du hittar den i Nedladdningar.',
-      )
+      await dela(skapaTextfil(filnamn(datum), tillText(kopia)))
     } catch (e) {
       setExportmeddelande(`Det gick inte att skapa säkerhetskopian: ${(e as Error).message}`)
     } finally {
       setExporterar(false)
     }
+  }
+
+  async function laddaNerVantande(fil: File) {
+    laddaNer(fil)
+    await sparad('Säkerhetskopian är nedladdad. Du hittar den i Nedladdningar.')
   }
 
   async function filVald(fil: File | undefined) {
@@ -130,6 +154,16 @@ export function Installningar({ db }: { db: StadigDatabas }) {
               {exportmeddelande}
             </p>
           )}
+          {vantandeFil?.kanDela && (
+            <button type="button" className="knapp knapp-primar" onClick={() => void dela(vantandeFil.fil)}>
+              Dela nu
+            </button>
+          )}
+          {vantandeFil && (
+            <button type="button" className="knapp knapp-text" onClick={() => void laddaNerVantande(vantandeFil.fil)}>
+              Ladda ner i stället
+            </button>
+          )}
           <button type="button" className="knapp" onClick={() => filval.current?.click()}>
             Återställ från fil
           </button>
@@ -137,7 +171,7 @@ export function Installningar({ db }: { db: StadigDatabas }) {
             ref={filval}
             className="dold"
             type="file"
-            accept=".json,application/json"
+            accept=".txt,.json,text/plain,application/json"
             onChange={(e) => void filVald(e.target.files?.[0])}
           />
         </div>
@@ -146,6 +180,13 @@ export function Installningar({ db }: { db: StadigDatabas }) {
           onBekrafta={(k) => void bekraftaAterstallning(k)}
           onAvbryt={() => setAterstallning({ steg: 'vila' })}
         />
+      </section>
+
+      <section className="sektion" aria-labelledby="rubrik-import">
+        <h2 id="rubrik-import" className="sektionsrubrik">
+          Importera dagslogg
+        </h2>
+        <DagsloggImport db={db} idag={datum} />
       </section>
 
       <section className="sektion" aria-labelledby="rubrik-lagring">

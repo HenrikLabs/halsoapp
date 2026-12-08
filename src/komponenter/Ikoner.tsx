@@ -68,3 +68,15 @@ export const IkonTillbaka = () => (
     <path d="m15 18-6-6 6-6" />
   </Ikon>
 )
+
+export const IkonStang = ({ etikett }: { etikett?: string }) => (
+  <Ikon etikett={etikett}>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </Ikon>
+)
+
+export const IkonPil = () => (
+  <Ikon>
+    <path d="m9 6 6 6-6 6" />
+  </Ikon>
+)

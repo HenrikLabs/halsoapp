@@ -9,3 +9,4 @@ coverage
 *.backup.json
 *.export.json
 *.csv
+*.backup.txt

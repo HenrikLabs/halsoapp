@@ -26,7 +26,7 @@ export function tillText(kopia: Sakerhetskopia): string {
 }
 
 export function filnamn(datum: Datum): string {
-  return `stadig-${datum}.backup.json`
+  return `stadig-${datum}.backup.txt`
 }
 
 export type Tolkningsresultat =

@@ -438,3 +438,411 @@ p {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Blad nerifrån */
+
+.blad-bakgrund {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.35);
+}
+
+.blad {
+  width: 100%;
+  max-width: 640px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  padding: 12px var(--sidmarginal) calc(env(safe-area-inset-bottom) + 16px);
+  border-radius: 20px 20px 0 0;
+  background: var(--bakgrund);
+  animation: blad-in 180ms ease-out;
+}
+
+@keyframes blad-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blad {
+    animation: none;
+  }
+}
+
+.blad-huvud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.blad-huvud .sektionsrubrik {
+  margin: 0;
+}
+
+.blad-huvud .ikonknapp {
+  margin: 0 -12px 0 0;
+}
+
+.blad-fot {
+  position: sticky;
+  bottom: calc(-16px - env(safe-area-inset-bottom));
+  margin: 8px calc(-1 * var(--sidmarginal)) 0;
+  padding: 12px var(--sidmarginal) 4px;
+  background: var(--bakgrund);
+}
+
+.datumrubrik {
+  margin: 16px 0 8px;
+  color: var(--text-svag);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.faltrad {
+  display: grid;
+  grid-template-columns: 1fr 9.5rem;
+  align-items: center;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+}
+
+.faltrad-etikett {
+  font-weight: 550;
+}
+
+.faltrad-inmatning {
+  position: relative;
+}
+
+.faltrad-inmatning .inmatning {
+  padding-right: 44px;
+  text-align: right;
+}
+
+.enhet {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-svag);
+  font-size: 15px;
+  pointer-events: none;
+}
+
+.faltrad-fel {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.kryss {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tryckyta);
+  margin: -8px 0 4px;
+  color: var(--text-svag);
+  font-size: 15px;
+}
+
+.kryss input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+
+.mer {
+  margin: 4px 0 0 -12px;
+}
+
+/* Val (skalor och ja/nej) */
+
+.val {
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+}
+
+.val-knappar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.val-knapp {
+  flex: 1 0 auto;
+  min-width: var(--tryckyta);
+  min-height: var(--tryckyta);
+  padding: 0 12px;
+  border: 1px solid var(--linje);
+  border-radius: var(--radie);
+  background: var(--yta);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.val-knapp[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+/* Idag */
+
+.knapp-stor {
+  min-height: 56px;
+  font-size: 18px;
+}
+
+.knapp-liten {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 15px;
+}
+
+.morgonrad-varden {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin-top: 10px;
+  color: var(--text-svag);
+  font-size: 15px;
+}
+
+.morgonrad,
+.sektionslank,
+.listrad {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--tryckyta);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.morgonrad svg,
+.sektionslank svg {
+  flex: none;
+  color: var(--text-svag);
+}
+
+.sektionslank .sektionsrubrik {
+  margin: 0;
+}
+
+.sektionslank svg {
+  width: 18px;
+  height: 18px;
+}
+
+.bock {
+  color: var(--accent);
+}
+
+.stortal {
+  margin-top: 4px;
+  font-size: 40px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.stortal-enhet {
+  color: var(--text-svag);
+  font-size: 17px;
+  font-weight: 450;
+  letter-spacing: 0;
+}
+
+/* Graf */
+
+.viktgraf {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 12px;
+  overflow: visible;
+}
+
+.graf-rutnat {
+  stroke: var(--linje);
+  stroke-width: 1;
+}
+
+.graf-text {
+  fill: var(--text-svag);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.graf-trend {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.graf-punkt {
+  fill: var(--text-svag);
+  opacity: 0.75;
+}
+
+.graf-fot {
+  margin-top: 6px;
+  color: var(--text-svag);
+  font-size: 13px;
+}
+
+.teckenforklaring-punkt,
+.teckenforklaring-linje {
+  display: inline-block;
+  vertical-align: middle;
+  margin: 0 4px 0 8px;
+  background: var(--text-svag);
+}
+
+.teckenforklaring-punkt {
+  width: 6px;
+  height: 6px;
+  margin-left: 0;
+  border-radius: 50%;
+  opacity: 0.75;
+}
+
+.teckenforklaring-linje {
+  width: 16px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* Segment (flikar inne i en vy) */
+
+.segment {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 20px;
+  padding: 4px;
+  border-radius: var(--radie);
+  background: var(--linje);
+}
+
+.segment-litet {
+  margin-bottom: 4px;
+  background: transparent;
+  padding: 0;
+}
+
+.segment-knapp {
+  flex: 1;
+  min-height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-svag);
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.segment-knapp[aria-selected='true'],
+.segment-knapp[aria-pressed='true'] {
+  background: var(--yta);
+  color: var(--text);
+}
+
+.segment-litet .segment-knapp[aria-pressed='true'] {
+  background: var(--accent-svag);
+  color: var(--accent);
+}
+
+/* Listor */
+
+.lista {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista > li + li {
+  border-top: 1px solid var(--linje);
+}
+
+.listrad {
+  padding: 10px 0;
+}
+
+.listrad-varden {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.listrad-varden-rad {
+  display: flex;
+  gap: 16px;
+}
+
+.svag {
+  color: var(--text-svag);
+  font-size: 14px;
+}
+
+.lista.dagar {
+  margin: 0 0 8px;
+  padding-left: 12px;
+  border-left: 2px solid var(--linje);
+}
+
+.dagrad {
+  min-height: 44px;
+  padding: 4px 0;
+}
+
+.faltpar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+textarea.inmatning {
+  resize: vertical;
+}
+
+/* Import */
+
+.importgrupp {
+  margin-top: 16px;
+}
+
+.importgrupp .lista {
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.importrad {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0;
+}
+
+.varning {
+  color: var(--varning);
+  font-size: 14px;
+}
