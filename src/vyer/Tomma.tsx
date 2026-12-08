@@ -30,8 +30,3 @@ export const Recept = () => (
   </Sida>
 )
 
-export const Utveckling = () => (
-  <Sida rubrik="Utveckling">
-    <Tomt rubrik="Inget att visa än">Här följer du vikttrend, aktivitet, vanor, mått och program över tid.</Tomt>
-  </Sida>
-)
