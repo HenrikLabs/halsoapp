@@ -75,8 +75,27 @@ describe('säkerhetskopia: export och återställning', () => {
     expect(bilder[0]?.data.dagslogg).toEqual([fiktivDagslogg('2027-02-01', 81, 1000)])
   })
 
-  it('filnamnet innehåller datumet och slutar på .backup.json', () => {
-    expect(filnamn('2027-01-10')).toBe('stadig-2027-01-10.backup.json')
+  it('filnamnet innehåller datumet och slutar på .backup.txt (delbart i Chrome på Android)', () => {
+    expect(filnamn('2027-01-10')).toBe('stadig-2027-01-10.backup.txt')
+  })
+
+  it('en kopia sparad som .backup.json i fas 2 går fortfarande att tolka', () => {
+    // Exakt det format som skrevs till .json-filer i fas 2. Påhittade värden.
+    const gammal = `{
+ "format": "halsoapp-sakerhetskopia",
+ "version": 1,
+ "schemaversion": 1,
+ "exporterad": "2027-01-10T19:30:00+01:00",
+ "data": {
+  "dagslogg": [
+   {"skapad": "2027-01-10T19:30:00+01:00", "andrad": "2027-01-10T19:30:00+01:00", "datum": "2027-01-10", "vikt": 80, "steg": null, "stegStatus": "uppmatt", "sovnTimmar": null, "sovnKvalitet": null, "energi": null, "hunger": null, "mattnad": null, "foljsamhet": null, "kommentar": null}
+  ],
+  "meta": [{"nyckel": "onboardingKlar", "varde": true}]
+ }
+}`
+    const resultat = tolkaSakerhetskopia(gammal, [SCHEMA_V1], [])
+    expect(resultat.ok).toBe(true)
+    if (resultat.ok) expect(resultat.kopia.data.dagslogg).toHaveLength(1)
   })
 })
 
