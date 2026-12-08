@@ -273,3 +273,14 @@ describe('AI-instruktionen', () => {
     expect(extraheraInstruktion('inget block')).toBeNull()
   })
 })
+
+describe('AI-instruktionen i docs', () => {
+  it('finns som textblock och beskriver formatet', async () => {
+    const { readFileSync } = await import('node:fs')
+    const md = readFileSync(new URL('../../docs/AI-INSTRUKTION.md', import.meta.url), 'utf8')
+    const text = extraheraInstruktion(md)
+    expect(text).not.toBeNull()
+    expect(text).toContain('"format": "halsoapp"')
+    expect(text).toContain('## Mina preferenser')
+  })
+})

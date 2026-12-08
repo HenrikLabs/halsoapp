@@ -143,6 +143,8 @@ export interface Receptbild extends Spara {
 export interface Receptminiatyr extends Spara {
   receptId: string
   bild: string
+  /** Bildens och miniatyrens sammanlagda storlek i byte – för lagringsstatus utan att läsa de stora bilderna. */
+  bytes: number
 }
 
 export interface Tillagning extends Spara {

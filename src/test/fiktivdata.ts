@@ -93,6 +93,7 @@ export const FIKTIV_RECEPTMINIATYR: T.Receptminiatyr = {
   ...spara,
   receptId: 'recept-test-1',
   bild: 'data:image/webp;base64,VGVzdA==',
+  bytes: 12,
 }
 
 /** Ett påhittat recept med valda värden. Allt annat tas från FIKTIVT_RECEPT. */
