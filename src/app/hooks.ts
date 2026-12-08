@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { liveQuery } from 'dexie'
 import { hamtaDatabas, type StadigDatabas } from '../db/databas'
 import { idag, type Datum } from '../lib/datum'
 
@@ -35,4 +36,20 @@ export function useIdag(): Datum {
     }
   }, [])
   return datum
+}
+
+/**
+ * Läser från databasen och läser om automatiskt när datan ändras (Dexie liveQuery).
+ * `fraga` ska vara stabil (useCallback). Ger undefined medan första svaret laddas.
+ */
+export function useFraga<T>(fraga: () => Promise<T>): T | undefined {
+  const [resultat, setResultat] = useState<{ fraga: () => Promise<T>; varde: T } | undefined>(undefined)
+  useEffect(() => {
+    const prenumeration = liveQuery(fraga).subscribe({
+      next: (varde) => setResultat({ fraga, varde }),
+      error: (e: unknown) => console.error(e),
+    })
+    return () => prenumeration.unsubscribe()
+  }, [fraga])
+  return resultat?.fraga === fraga ? resultat.varde : undefined
 }

@@ -3,6 +3,7 @@
  * Se docs/DATAMODELL.md, avsnitt 5. Saknade dagar hittas aldrig på – de hoppas över.
  */
 import { dagarMellan, laggTillDagar, type Datum } from './datum'
+import { formateraVikt } from './tal'
 
 export interface Viktmatning {
   datum: Datum
@@ -89,4 +90,22 @@ export function trendforandring(serie: readonly Trendpunkt[], fran: Datum, till:
   const startpunkt = serie.filter((p) => p.datum <= fran).at(-1) ?? serie.find((p) => p.datum >= fran)
   if (!startpunkt || startpunkt.datum >= slut.datum) return null
   return slut.trend - startpunkt.trend
+}
+
+/** ”−0,3 kg”, ”+0,2 kg” eller ”±0,0 kg”. */
+export function forandringstext(kg: number): string {
+  const avrundat = Math.round(kg * 10) / 10
+  if (avrundat === 0) return '±0,0 kg'
+  return `${avrundat > 0 ? '+' : ''}${formateraVikt(avrundat)} kg`
+}
+
+/** Medel av kända steg från och med `fran` till och med `till`, med antal dagar som har steg. */
+export function stegmedel(
+  dagar: readonly { datum: Datum; steg: number | null }[],
+  fran: Datum,
+  till: Datum,
+): Medel {
+  const i = dagar.filter((d) => d.datum >= fran && d.datum <= till && typeof d.steg === 'number')
+  if (i.length === 0) return { medel: null, antal: 0 }
+  return { medel: i.reduce((s, d) => s + (d.steg ?? 0), 0) / i.length, antal: i.length }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { laggTillDagar } from './datum'
-import { medelvikt, sjudagarsmedel, trendforandring, trendserie, trendVid, veckomedel, viktmatningar } from './vikt'
+import { forandringstext, medelvikt, stegmedel, sjudagarsmedel, trendforandring, trendserie, trendVid, veckomedel, viktmatningar } from './vikt'
 
 // Påhittade vikter.
 const m = (datum: string, vikt: number) => ({ datum, vikt })
@@ -104,5 +104,25 @@ describe('trendforandring', () => {
   it('null när det bara finns en mätning i perioden', () => {
     expect(trendforandring(s, '2027-01-15', '2027-01-20')).toBeNull()
     expect(trendforandring([], '2027-01-01', '2027-01-20')).toBeNull()
+  })
+})
+
+describe('forandringstext', () => {
+  it('visar tecken och en decimal', () => {
+    expect(forandringstext(-0.34)).toBe('−0,3 kg')
+    expect(forandringstext(0.25)).toBe('+0,3 kg')
+    expect(forandringstext(0.04)).toBe('±0,0 kg')
+  })
+})
+
+describe('stegmedel', () => {
+  it('räknar bara dagar med kända steg', () => {
+    const dagar = [
+      { datum: '2027-01-04', steg: 6000 },
+      { datum: '2027-01-05', steg: null },
+      { datum: '2027-01-06', steg: 8000 },
+    ]
+    expect(stegmedel(dagar, '2027-01-04', '2027-01-10')).toEqual({ medel: 7000, antal: 2 })
+    expect(stegmedel(dagar, '2027-01-11', '2027-01-17')).toEqual({ medel: null, antal: 0 })
   })
 })

@@ -80,6 +80,18 @@ export interface Lagringsandring {
   efter: Dagslogg | null
 }
 
+/** Ändringen för en dag. null om inget ändras. En post som blir helt tom tas bort. */
+export function byggDagsandring(
+  datum: Datum,
+  fore: Dagslogg | undefined,
+  falt: Partial<Dagsloggfalt>,
+  nu: string,
+): Lagringsandring | null {
+  const efter = sammanfogaDagslogg(fore, datum, falt, nu)
+  if (arTom(efter)) return fore ? { datum, fore, efter: null } : null
+  return efter === fore ? null : { datum, fore, efter }
+}
+
 /**
  * Bygger ändringarna för en morgonregistrering. Fälten delas på dagens och gårdagens datum.
  * En post som blir helt tom sparas inte.
@@ -94,19 +106,10 @@ export function byggMorgonregistrering(
   const { imorse, igar } = morgonDatum(idag)
   const valj = (nycklar: readonly (keyof Dagsloggfalt)[]) =>
     Object.fromEntries(nycklar.filter((k) => k in falt).map((k) => [k, falt[k]])) as Partial<Dagsloggfalt>
-  const andringar: Lagringsandring[] = []
-  for (const [datum, fore, nycklar] of [
-    [imorse, befintligIdag, IMORSE_FALT],
-    [igar, befintligIgar, IGAR_FALT],
-  ] as const) {
-    const efter = sammanfogaDagslogg(fore, datum, valj(nycklar), nu)
-    if (arTom(efter)) {
-      if (fore) andringar.push({ datum, fore, efter: null })
-    } else if (!fore || efter !== fore) {
-      andringar.push({ datum, fore, efter })
-    }
-  }
-  return andringar
+  return [
+    byggDagsandring(imorse, befintligIdag, valj(IMORSE_FALT), nu),
+    byggDagsandring(igar, befintligIgar, valj(IGAR_FALT), nu),
+  ].filter((a): a is Lagringsandring => a !== null)
 }
 
 /* ---------- Import ---------- */
