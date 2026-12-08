@@ -13,8 +13,20 @@ export interface Migrering {
   migrera: (data: Tabelldata) => Tabelldata
 }
 
-/** Alla migreringar i ordning. Version 1 är första versionen, så listan är tom än så länge. */
-export const MIGRERINGAR: Migrering[] = []
+/** Version 1 → 2: tabeller för receptbilder. Recepten och all annan data lämnas orörda. */
+export const MIGRERING_1_TILL_2: Migrering = {
+  fran: 1,
+  till: 2,
+  beskrivning: 'Lägger till tabeller för receptbilder',
+  migrera: (data) => ({
+    ...data,
+    receptbild: data.receptbild ?? [],
+    receptminiatyr: data.receptminiatyr ?? [],
+  }),
+}
+
+/** Alla migreringar i ordning. */
+export const MIGRERINGAR: Migrering[] = [MIGRERING_1_TILL_2]
 
 /**
  * Migrerar data steg för steg från en schemaversion till en annan.

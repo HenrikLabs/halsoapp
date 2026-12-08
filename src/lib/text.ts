@@ -20,6 +20,8 @@ const TABELLNAMN: Record<string, string> = {
   dagslogg: 'Dagsloggar',
   kroppsmatt: 'Kroppsmått',
   recept: 'Recept',
+  receptbild: 'Receptbilder',
+  receptminiatyr: 'Receptminiatyrer',
   tillagning: 'Tillagningar',
   portion: 'Portioner',
   maltid: 'Måltider',

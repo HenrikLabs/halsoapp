@@ -17,6 +17,8 @@ export class StadigDatabas extends Dexie {
   dagslogg!: Table<T.Dagslogg, string>
   kroppsmatt!: Table<T.Kroppsmatt, string>
   recept!: Table<T.Recept, string>
+  receptbild!: Table<T.Receptbild, string>
+  receptminiatyr!: Table<T.Receptminiatyr, string>
   tillagning!: Table<T.Tillagning, string>
   portion!: Table<T.Portion, string>
   maltid!: Table<T.Maltid, string>

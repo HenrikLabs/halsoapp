@@ -2,9 +2,12 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { lasAllaTabeller, oppnaDatabas, type StadigDatabas } from '../db/databas'
 import type { Migrering } from '../db/migreringar'
 import { listaOgonblicksbilder } from '../db/ogonblicksbild'
-import { SCHEMA_V1, type Schemaversion } from '../db/schema'
+import { MIGRERINGAR } from '../db/migreringar'
+import { SCHEMA_V1, SCHEMAVERSIONER, type Schemaversion } from '../db/schema'
 import {
   FIKTIV_PROFIL,
+  FIKTIV_RECEPTBILD,
+  FIKTIV_RECEPTMINIATYR,
   FIKTIV_VANREGISTRERING,
   FIKTIVT_PROGRAM,
   FIKTIVT_RECEPT,
@@ -147,6 +150,48 @@ describe('säkerhetskopia: kontroll', () => {
       expect(resultat.kopia.schemaversion).toBe(2)
       expect(resultat.kopia.data.dagslogg?.[0]).toMatchObject({ nytt: true })
     }
+  })
+})
+
+describe('säkerhetskopia: version 2 med receptbilder', () => {
+  async function nyV2(): Promise<StadigDatabas> {
+    const db = await oppnaDatabas(uniktNamn(), SCHEMAVERSIONER, MIGRERINGAR)
+    oppna.push(db)
+    return db
+  }
+
+  it('bilderna följer med: export → tom databas → återställning ger identiska bilder', async () => {
+    const kalla = await nyV2()
+    await fyllMedFiktivData(kalla)
+    await kalla.receptbild.put(FIKTIV_RECEPTBILD)
+    await kalla.receptminiatyr.put(FIKTIV_RECEPTMINIATYR)
+    const original = await lasAllaTabeller(kalla)
+
+    const text = tillText(await skapaSakerhetskopia(kalla))
+    const tolkad = tolkaSakerhetskopia(text)
+    if (!tolkad.ok) throw new Error(tolkad.fel)
+
+    const mal = await nyV2()
+    await aterstallSakerhetskopia(mal, tolkad.kopia)
+    const aterstalld = await lasAllaTabeller(mal)
+    expect(aterstalld).toEqual(original)
+    expect(aterstalld.receptbild).toEqual([FIKTIV_RECEPTBILD])
+  })
+
+  it('en kopia från version 1 återställs i version 2', async () => {
+    const v1 = await nyDatabas()
+    await fyllMedFiktivData(v1)
+    const original = await lasAllaTabeller(v1)
+    const text = tillText(await skapaSakerhetskopia(v1))
+
+    const tolkad = tolkaSakerhetskopia(text)
+    if (!tolkad.ok) throw new Error(tolkad.fel)
+    expect(tolkad.kopia.schemaversion).toBe(2)
+
+    const mal = await nyV2()
+    await aterstallSakerhetskopia(mal, tolkad.kopia)
+    const aterstalld = await lasAllaTabeller(mal)
+    expect(aterstalld).toEqual({ ...original, receptbild: [], receptminiatyr: [] })
   })
 })
 
