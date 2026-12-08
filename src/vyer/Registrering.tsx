@@ -11,6 +11,7 @@ import {
   type Lagringsandring,
 } from '../db/dagslogg'
 import type { StadigDatabas } from '../db/databas'
+import { MORGONFALT, lasMorgonfalt, merText, type Morgonfalt } from '../db/morgonfalt'
 import type { Dagslogg } from '../db/typer'
 import { Blad } from '../komponenter/Blad'
 import { SKALA, Val } from '../komponenter/Val'
@@ -27,6 +28,8 @@ const FOLJSAMHET = [
 
 interface Laddat {
   formular: Dagsformular
+  /** Frivilliga fält som visas direkt (Inställningar → Morgonregistrering). */
+  synliga: Morgonfalt[]
   idag?: Dagslogg
   igar?: Dagslogg
   dag?: Dagslogg
@@ -49,7 +52,7 @@ export function Registrering({
     let aktiv = true
     if (lage.sort === 'morgon') {
       const { imorse, igar } = morgonDatum(lage.idag)
-      void db.dagslogg.bulkGet([imorse, igar]).then(([i, g]) => {
+      void Promise.all([db.dagslogg.bulkGet([imorse, igar]), lasMorgonfalt(db)]).then(([[i, g], synliga]) => {
         if (!aktiv) return
         const formular = formularFran({
           ...g,
@@ -57,10 +60,12 @@ export function Registrering({
           sovnTimmar: i?.sovnTimmar ?? null,
           sovnKvalitet: i?.sovnKvalitet ?? null,
         })
-        setLaddat({ formular, idag: i, igar: g })
+        setLaddat({ formular, synliga, idag: i, igar: g })
       })
     } else {
-      void db.dagslogg.get(lage.datum).then((d) => aktiv && setLaddat({ formular: formularFran(d), dag: d }))
+      void Promise.all([db.dagslogg.get(lage.datum), lasMorgonfalt(db)]).then(
+        ([d, synliga]) => aktiv && setLaddat({ formular: formularFran(d), synliga, dag: d }),
+      )
     }
     return () => {
       aktiv = false
@@ -75,16 +80,21 @@ export function Registrering({
   )
 }
 
-function harFrivilligt(f: Dagsformular): boolean {
-  return (
-    f.sovnTimmar !== '' ||
-    f.sovnKvalitet !== null ||
-    f.energi !== null ||
-    f.hunger !== null ||
-    f.mattnad !== null ||
-    f.foljsamhet !== null ||
-    f.kommentar !== ''
-  )
+/** Sant om fältet har ett värde i formuläret. */
+function harVarde(f: Dagsformular, falt: Morgonfalt): boolean {
+  switch (falt) {
+    case 'sovn':
+      return f.sovnTimmar !== '' || f.sovnKvalitet !== null
+    case 'kommentar':
+      return f.kommentar !== ''
+    default:
+      return f[falt] !== null
+  }
+}
+
+/** Dolda fält som redan har ett värde visas direkt, så att inget sparat göms. */
+function harDoltVarde(f: Dagsformular, dolda: readonly Morgonfalt[]): boolean {
+  return dolda.some((falt) => harVarde(f, falt))
 }
 
 function Formular({
@@ -101,7 +111,9 @@ function Formular({
   const [f, setF] = useState<Dagsformular>(laddat.formular)
   const [fel, setFel] = useState<Formularfel>({})
   const [sparfel, setSparfel] = useState<string | null>(null)
-  const [visaMer, setVisaMer] = useState(() => harFrivilligt(laddat.formular))
+  const dolda = MORGONFALT.filter((falt) => !laddat.synliga.includes(falt))
+  const [visaMer, setVisaMer] = useState(() => harDoltVarde(laddat.formular, dolda))
+  const visas = (falt: Morgonfalt) => visaMer || laddat.synliga.includes(falt)
   const [sparar, setSparar] = useState(false)
   const viktRef = useRef<HTMLInputElement>(null)
   const stegRef = useRef<HTMLInputElement>(null)
@@ -203,14 +215,24 @@ function Formular({
   )
   const igarFrivilligt = (
     <>
-      <Val etikett={morgon ? 'Följde du kostplanen i går?' : 'Följde du kostplanen?'} alternativ={FOLJSAMHET} varde={f.foljsamhet} onAndra={(v) => satt('foljsamhet', v)} />
-      <Val etikett="Energi" beskrivning="1 = låg, 5 = hög" alternativ={SKALA} varde={f.energi} onAndra={(v) => satt('energi', v)} />
-      <Val etikett="Hunger" beskrivning="1 = lite, 5 = mycket" alternativ={SKALA} varde={f.hunger} onAndra={(v) => satt('hunger', v)} />
-      <Val etikett="Mättnad efter måltiderna" beskrivning="1 = lite, 5 = mycket" alternativ={SKALA} varde={f.mattnad} onAndra={(v) => satt('mattnad', v)} />
-      <label className="falt">
-        <span className="falt-etikett">Kommentar</span>
-        <textarea className="inmatning" rows={2} value={f.kommentar} onChange={(e) => satt('kommentar', e.target.value)} />
-      </label>
+      {visas('foljsamhet') && (
+        <Val etikett={morgon ? 'Följde du kostplanen i går?' : 'Följde du kostplanen?'} alternativ={FOLJSAMHET} varde={f.foljsamhet} onAndra={(v) => satt('foljsamhet', v)} />
+      )}
+      {visas('energi') && (
+        <Val etikett="Energi" beskrivning="1 = låg, 5 = hög" alternativ={SKALA} varde={f.energi} onAndra={(v) => satt('energi', v)} />
+      )}
+      {visas('hunger') && (
+        <Val etikett="Hunger" beskrivning="1 = lite, 5 = mycket" alternativ={SKALA} varde={f.hunger} onAndra={(v) => satt('hunger', v)} />
+      )}
+      {visas('mattnad') && (
+        <Val etikett="Mättnad efter måltiderna" beskrivning="1 = lite, 5 = mycket" alternativ={SKALA} varde={f.mattnad} onAndra={(v) => satt('mattnad', v)} />
+      )}
+      {visas('kommentar') && (
+        <label className="falt">
+          <span className="falt-etikett">Kommentar</span>
+          <textarea className="inmatning" rows={2} value={f.kommentar} onChange={(e) => satt('kommentar', e.target.value)} />
+        </label>
+      )}
     </>
   )
 
@@ -220,26 +242,22 @@ function Formular({
         <>
           <p className="datumrubrik">I morse · {formateraDatum(imorse, 'kort')}</p>
           {viktfalt}
-          {visaMer && sovnfalt}
+          {visas('sovn') && sovnfalt}
           <p className="datumrubrik">I går · {formateraDatum(igar, 'kort')}</p>
           {stegfalt}
-          {visaMer && igarFrivilligt}
+          {igarFrivilligt}
         </>
       ) : (
         <>
           {viktfalt}
           {stegfalt}
-          {visaMer && (
-            <>
-              {sovnfalt}
-              {igarFrivilligt}
-            </>
-          )}
+          {visas('sovn') && sovnfalt}
+          {igarFrivilligt}
         </>
       )}
-      {!visaMer && (
+      {!visaMer && dolda.length > 0 && (
         <button type="button" className="knapp knapp-text mer" onClick={() => setVisaMer(true)}>
-          + Sömn, energi, hunger m.m.
+          {merText(dolda)}
         </button>
       )}
       {sparfel && (
