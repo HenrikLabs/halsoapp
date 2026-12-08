@@ -47,6 +47,13 @@ Flera kuvert kan skickas på en gång, antingen som en lista `[ {...}, {...} ]` 
 | `beskrivning`, `tillagningssatt`, `forvaring`, `infrysning`, `uppvarmning`, `alternativ`, `kalla` | nej | Text |
 | `aktivTidMin`, `totalTidMin` | nej | Minuter |
 | `taggar` | nej | Lista med text |
+| `betyg` | nej | Heltal 1–5. Annat värde hoppas över med en varning. |
+| `favorit` | nej | `true` eller `false` |
+| `anteckningar` | nej | Egna anteckningar |
+
+`betyg`, `favorit` och `anteckningar` är användarens egna fält. Coachen behöver inte skicka dem, men de följer med när receptbiblioteket exporteras från appen så att en export kan importeras igen.
+
+**Bilder** ingår inte i formatet. Ett fält som `bild` eller `bildUrl` ignoreras och listas som okänt fält – appen hämtar aldrig något från nätet. Bilder läggs till i appen (en i taget på receptet, eller många på en gång via *Recept → Lägg till bilder*, där filnamnet matchas mot receptnamnet) och följer med i säkerhetskopian, inte i receptfilen.
 
 **Ingrediens:**
 
@@ -245,6 +252,8 @@ Passtyper: `promenad`, `kroppsvikt`, `styrka`, `kondition`, `simning`, `annat`. 
 
 Alla fält utom `datum` är valfria: `vikt`, `steg`, `sovnTimmar`, `sovnKvalitet`, `energi`, `hunger`, `mattnad` (skalor 1–5), `foljsamhet` (`"ja"`, `"delvis"`, `"nej"`), `kommentar`.
 
+> **Just nu (fas 4)** importeras bara `vikt` och `steg` från JSON, med samma regler som radformatet. Övriga fält visas i förhandsgranskningen som ”Importeras inte än” och hoppas över.
+
 ```json
 {
   "format": "halsoapp",
@@ -278,6 +287,8 @@ datum;vikt;steg
 
 Inget sparas förrän användaren har sett förhandsgranskningen och tryckt **Importera**.
 
+Importen nås från *Recept → + → Importera recept* och *Inställningar → Import och export*. Text kan klistras in, och en eller **flera filer** (`.json`, `.txt`) kan väljas på en gång. Allt som klistras in eller väljs slås ihop till en förhandsgranskning.
+
 **Förhandsgranskningen visar fyra grupper:**
 
 | Grupp | Betyder |
@@ -293,11 +304,19 @@ Varningar (t.ex. avvikande näring) visas vid posten men stoppar inte importen.
 
 | Typ | Räknas som samma om | Val |
 |---|---|---|
-| Recept | Samma namn (gemener, utan extra mellanslag) | Hoppa över (förval), ersätt, eller importera som kopia |
+| Recept | Samma namn (gemener, utan extra mellanslag) som ett recept som inte är arkiverat | Hoppa över (förval), ersätt, eller importera som kopia – för alla dubbletter på en gång eller per recept. Exakt likadant innehåll hoppas över direkt. Samma namn två gånger i samma import: den andra hoppas över. |
 | Dagslogg | Samma datum | Fält som är tomma i appen fylls i (*läggs till*). Fält med annat värde *ändras* bara efter bekräftelse. |
 | Veckomeny | Det finns redan en måltid samma dag och måltidstyp | Ersätt eller behåll befintlig |
 | Program | Samma namn och startdatum | Hoppa över eller ersätt |
 | Träningsprogram | Samma namn | Hoppa över eller ersätt |
+
+**Recept: vad *Ersätt* och *Kopia* gör**
+
+- *Ersätt* skriver över receptets innehåll men behåller receptet (samma id), och därmed bilden, tillagningar som pekar på det, och användarens betyg, favorit och egna anteckningar om importen inte anger egna.
+- *Kopia* importerar receptet som ett nytt recept med namnet ”X (2)” (eller nästa lediga nummer).
+- Förhandsgranskningen visar vilka fält som skiljer. Användarens egna fält räknas inte som skillnad.
+
+I appen heter grupperna *Läggs till*, *Finns redan med annat innehåll*, *Hoppas över* och *Fel – kan inte importeras*.
 
 **Rimlighetskontroll av näring** (recept och standardmåltider)
 

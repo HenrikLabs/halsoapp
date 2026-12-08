@@ -24,6 +24,7 @@
 - Portionsskalning, kokläge med tänd skärm.
 - Import genom att klistra in text eller välja fil, med rimlighetskontroll av näring.
 - 2–3 exempelrecept, märkta, kan tas bort med en åtgärd.
+- Receptbilder från telefonens galleri, kraftigt komprimerade och sparade lokalt, en i taget eller många på en gång matchade via filnamnet. Följer med i säkerhetskopian. Symbol per kategori för recept utan bild.
 
 **Plan och inköp**
 - Tillagningar med portioner i kyl och frys, inventering, flytta och kasta portioner.
@@ -51,7 +52,6 @@
 |---|---|
 | Automatisk stegsynk (Health Connect) | Kräver Android-app (t.ex. Capacitor). |
 | Push-notiser | Kräver server. Påminnelser visas i appen. |
-| Receptbilder | Lagringsutrymme och tunga säkerhetskopior. |
 | Timer i kokläget | Bra men inte nödvändigt. |
 | Förpackningsstorlekar och matsvinn | Enligt briefen. |
 | Egen livsmedelstabell (näring från ingredienser) | Stort arbete, uppskattningar räcker i dag. |

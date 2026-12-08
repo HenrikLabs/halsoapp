@@ -57,7 +57,7 @@ Veckorapporten och importen är **bryggan till AI-coachen**. De är inte vardags
 
 ## 5. Förslag att stryka eller skjuta upp
 
-- **Receptbilder** – tar mycket lagringsutrymme, gör säkerhetskopian tung och tillför lite i vardagen. Senare.
+- ~~**Receptbilder**~~ – infördes ändå i fas 4 på användarens begäran, kraftigt komprimerade (se `BESLUT.md`, 2026-12-08).
 - **Avancerade periodjämförelser** – version 1 jämför vecka mot vecka och program mot program. Fria jämförelser senare.
 - **Timer i kokläget** – trevligt men inte nödvändigt. Senare.
 - **Fysiska tester** – bara en enkel lista (test, datum, resultat) i version 1.
