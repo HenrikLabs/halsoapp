@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { DagsloggImport } from './DagsloggImport'
+import { ImportExport } from './ImportExport'
 import { MorgonInstallning } from './MorgonInstallning'
 import { useIdag } from '../app/hooks'
 import { gaTill } from '../app/navigering'
 import { lasMeta, type StadigDatabas } from '../db/databas'
 import { begarBestandigLagring, lasLagringsstatus, type Lagringsstatus } from '../db/lagring'
+import { bildstatistik } from '../db/recept'
 import { IkonTillbaka } from '../komponenter/Ikoner'
 import { datumForTidpunkt, formateraDatum } from '../lib/datum'
 import { formateraBytes, formateraHeltal } from '../lib/tal'
@@ -41,6 +42,7 @@ export function Installningar({ db }: { db: StadigDatabas }) {
   const [vantandeFil, setVantandeFil] = useState<{ fil: File; kanDela: boolean } | null>(null)
   const [aterstallning, setAterstallning] = useState<Aterstallning>({ steg: 'vila' })
   const [lagring, setLagring] = useState<Lagringsstatus | null>(null)
+  const [bilder, setBilder] = useState<{ antal: number; bytes: number } | null>(null)
   const filval = useRef<HTMLInputElement>(null)
 
   const lasSenaste = useCallback(
@@ -51,7 +53,8 @@ export function Installningar({ db }: { db: StadigDatabas }) {
   useEffect(() => {
     void lasSenaste()
     void lasLagringsstatus().then(setLagring)
-  }, [lasSenaste])
+    void bildstatistik(db).then(setBilder)
+  }, [lasSenaste, db])
 
   async function sparad(meddelande: string) {
     setVantandeFil(null)
@@ -145,6 +148,7 @@ export function Installningar({ db }: { db: StadigDatabas }) {
         </div>
         <p className="brodtext">
           All data finns bara i den här telefonen. Spara en säkerhetskopia varje vecka, till exempel i Google Drive.
+          Receptbilderna följer med i kopian.
         </p>
         <div className="knapprad">
           <button type="button" className="knapp knapp-primar" disabled={exporterar} onClick={() => void exportera()}>
@@ -192,9 +196,9 @@ export function Installningar({ db }: { db: StadigDatabas }) {
 
       <section className="sektion" aria-labelledby="rubrik-import">
         <h2 id="rubrik-import" className="sektionsrubrik">
-          Importera dagslogg
+          Import och export
         </h2>
-        <DagsloggImport db={db} idag={datum} />
+        <ImportExport db={db} />
       </section>
 
       <section className="sektion" aria-labelledby="rubrik-lagring">
@@ -208,6 +212,10 @@ export function Installningar({ db }: { db: StadigDatabas }) {
         <div className="rad siffror">
           <span className="etikett">Använt utrymme</span>
           <span>{formateraBytes(lagring?.anvant)}</span>
+        </div>
+        <div className="rad siffror">
+          <span className="etikett">Receptbilder</span>
+          <span>{bilder ? (bilder.antal === 0 ? 'inga' : `${formateraHeltal(bilder.antal)} st, ${formateraBytes(bilder.bytes)}`) : ''}</span>
         </div>
         {lagring?.bestandig !== true && (
           <>

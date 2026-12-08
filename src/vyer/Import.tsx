@@ -1,0 +1,421 @@
+/**
+ * Samlad import: klistra in text från AI-coachen eller välj en eller flera filer.
+ * Recept och dagsloggar förhandsgranskas – inget sparas förrän du trycker Importera.
+ */
+import { useRef, useState } from 'react'
+import { useIdag } from '../app/hooks'
+import { hashForVy, tillbaka } from '../app/navigering'
+import type { StadigDatabas } from '../db/databas'
+import { importeraRecept } from '../db/recept'
+import { IkonTillbaka } from '../komponenter/Ikoner'
+import type { Radfel, Radformatrad } from '../lib/radformat'
+import {
+  TYPNAMN,
+  planeraReceptimport,
+  samladeDagsloggar,
+  slaIhop,
+  tillampaReceptval,
+  tolkaImporttext,
+  valideraRecept,
+  type Dubblettval,
+  type Importtyp,
+  type Receptpost,
+  type Texttolkning,
+} from '../recept/import'
+import { tidpunkt } from '../lib/datum'
+import { DagsloggGranskning, Grupp } from './DagsloggGranskning'
+import { KopieraInstruktion } from './recept/KopieraInstruktion'
+
+interface Granskning {
+  tolkning: Texttolkning
+  plan: Receptpost[]
+  dagslogg: { rader: Radformatrad[]; fel: Radfel[] }
+  ovriga: { typ: Importtyp; antal: number }[]
+}
+
+type Tillstand = { steg: 'skriv' } | { steg: 'granska'; granskning: Granskning } | { steg: 'klar'; recept: number; dagar: number }
+
+const VAL: { varde: Dubblettval; text: string }[] = [
+  { varde: 'hoppaOver', text: 'Hoppa över' },
+  { varde: 'ersatt', text: 'Ersätt' },
+  { varde: 'kopia', text: 'Kopia' },
+]
+
+const SENARE: Partial<Record<Importtyp, string>> = {
+  veckomeny: 'när veckoplaneringen finns',
+  program: 'i en senare version',
+  traningsprogram: 'när träningen finns',
+}
+
+export function Import({ db }: { db: StadigDatabas }) {
+  const idag = useIdag()
+  const [text, setText] = useState('')
+  const [tillstand, setTillstand] = useState<Tillstand>({ steg: 'skriv' })
+  const [standardval, setStandardval] = useState<Dubblettval>('hoppaOver')
+  const [egnaVal, setEgnaVal] = useState<Map<number, Dubblettval>>(new Map())
+  const [arbetar, setArbetar] = useState(false)
+  const [fel, setFel] = useState<string | null>(null)
+  const [importerade, setImporterade] = useState({ recept: 0, dagar: 0 })
+  const filval = useRef<HTMLInputElement>(null)
+
+  async function granska(texter: string[]) {
+    setFel(null)
+    const tolkning = slaIhop(texter.map(tolkaImporttext))
+    const receptdata = tolkning.kuvert.filter((k) => k.typ === 'recept').flatMap((k) => k.data)
+    const nu = tidpunkt()
+    const valideringar = receptdata.map((d, i) => valideraRecept(d, i + 1, nu, () => crypto.randomUUID()))
+    const plan = planeraReceptimport(await db.recept.toArray(), valideringar)
+    const dagslogg = samladeDagsloggar(tolkning, idag)
+    const ovriga = (['veckomeny', 'program', 'traningsprogram'] as const)
+      .map((typ) => ({ typ, antal: tolkning.kuvert.filter((k) => k.typ === typ).reduce((s, k) => s + k.data.length, 0) }))
+      .filter((o) => o.antal > 0)
+    if (plan.length === 0 && dagslogg.rader.length === 0 && dagslogg.fel.length === 0 && ovriga.length === 0 && tolkning.fel.length === 0) {
+      setFel('Hittade inget att importera. Klistra in hela svaret från AI-coachen, med kodblocket.')
+      return
+    }
+    setStandardval('hoppaOver')
+    setEgnaVal(new Map())
+    setImporterade({ recept: 0, dagar: 0 })
+    setTillstand({ steg: 'granska', granskning: { tolkning, plan, dagslogg, ovriga } })
+  }
+
+  async function filerValda(filer: FileList | null) {
+    if (!filer || filer.length === 0) return
+    const texter = await Promise.all([...filer].map((f) => f.text()))
+    if (filval.current) filval.current.value = ''
+    await granska(texter)
+  }
+
+  async function klistraIn() {
+    try {
+      const urklipp = await navigator.clipboard.readText()
+      if (urklipp.trim() !== '') {
+        setText(urklipp)
+        await granska([urklipp])
+      }
+    } catch {
+      setFel('Appen fick inte läsa urklipp. Håll fingret i rutan och välj Klistra in.')
+    }
+  }
+
+  async function importeraReceptPlan(plan: Receptpost[]) {
+    setArbetar(true)
+    setFel(null)
+    try {
+      const befintliga = await db.recept.toArray()
+      const skrivning = tillampaReceptval(plan, (p) => egnaVal.get(p.validering.nummer) ?? standardval, befintliga)
+      const antal = await importeraRecept(db, skrivning)
+      klar({ recept: antal })
+    } catch (e) {
+      setFel(`Importen misslyckades. Ingenting har ändrats. (${(e as Error).message})`)
+    } finally {
+      setArbetar(false)
+    }
+  }
+
+  function klar(andring: Partial<{ recept: number; dagar: number }>) {
+    const ny = { ...importerade, ...andring }
+    setImporterade(ny)
+    const g = tillstand.steg === 'granska' ? tillstand.granskning : null
+    const receptKvar = g !== null && g.plan.length > 0 && andring.recept === undefined && ny.recept === 0
+    const dagarKvar = g !== null && g.dagslogg.rader.length > 0 && andring.dagar === undefined && ny.dagar === 0
+    if (!receptKvar && !dagarKvar) {
+      setText('')
+      setTillstand({ steg: 'klar', ...ny })
+    }
+  }
+
+  return (
+    <main className="sida">
+      <button type="button" className="tillbaka" onClick={() => tillbaka('recept')}>
+        <IkonTillbaka /> Tillbaka
+      </button>
+      <header className="sidhuvud">
+        <h1>Importera</h1>
+      </header>
+
+      {tillstand.steg === 'klar' && (
+        <div className="ruta ruta-info" role="status">
+          <p>
+            Klart.
+            {tillstand.recept > 0 && ` ${tillstand.recept === 1 ? '1 recept är importerat' : `${tillstand.recept} recept är importerade`}.`}
+            {tillstand.dagar > 0 && ` ${tillstand.dagar === 1 ? '1 dag' : `${tillstand.dagar} dagar`} i dagsloggen.`}
+            {tillstand.recept === 0 && tillstand.dagar === 0 && ' Inget behövde ändras.'}
+          </p>
+          <div className="knapprad">
+            <a className="knapp knapp-primar" href={hashForVy('recept')}>
+              Visa recepten
+            </a>
+            <button type="button" className="knapp" onClick={() => setTillstand({ steg: 'skriv' })}>
+              Importera mer
+            </button>
+          </div>
+        </div>
+      )}
+
+      {tillstand.steg === 'skriv' && (
+        <>
+          <p className="brodtext">
+            Klistra in svaret från din AI-coach – recept, eller dagslogg i radformat <span className="siffror">2027-01-05;80,4;6500</span>. Du får se
+            allt innan något sparas.
+          </p>
+          <label className="falt" style={{ marginTop: 12 }}>
+            <span className="dold">Text att importera</span>
+            <textarea
+              className="inmatning"
+              rows={7}
+              placeholder="Klistra in här"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              style={{ fontSize: 15 }}
+            />
+          </label>
+          {fel && (
+            <p className="felmeddelande" role="alert">
+              {fel}
+            </p>
+          )}
+          <div className="knapprad">
+            {text.trim() === '' ? (
+              <button type="button" className="knapp knapp-primar" onClick={() => void klistraIn()}>
+                Klistra in och granska
+              </button>
+            ) : (
+              <button type="button" className="knapp knapp-primar" onClick={() => void granska([text])}>
+                Granska
+              </button>
+            )}
+            <button type="button" className="knapp" onClick={() => filval.current?.click()}>
+              Välj filer
+            </button>
+            <input
+              ref={filval}
+              className="dold"
+              type="file"
+              multiple
+              accept=".json,.txt,.csv,application/json,text/plain,text/csv"
+              onChange={(e) => void filerValda(e.target.files)}
+            />
+          </div>
+          <section className="sektion" style={{ marginTop: 24 }} aria-labelledby="rubrik-coach">
+            <h2 id="rubrik-coach" className="sektionsrubrik">
+              Till AI-coachen
+            </h2>
+            <p className="brodtext" style={{ marginBottom: 12 }}>
+              Instruktionen berättar för coachen hur recepten ska skrivas så att appen kan läsa dem.
+            </p>
+            <div className="knapprad" style={{ marginTop: 0 }}>
+              <KopieraInstruktion />
+            </div>
+          </section>
+        </>
+      )}
+
+      {tillstand.steg === 'granska' && (
+        <Granskningsvy
+          db={db}
+          g={tillstand.granskning}
+          standardval={standardval}
+          onStandardval={(v) => {
+            setStandardval(v)
+            setEgnaVal(new Map())
+          }}
+          egnaVal={egnaVal}
+          onEgetVal={(nummer, v) => setEgnaVal((m) => new Map(m).set(nummer, v))}
+          arbetar={arbetar}
+          fel={fel}
+          receptKlara={importerade.recept > 0}
+          dagarKlara={importerade.dagar > 0}
+          onImporteraRecept={(plan) => void importeraReceptPlan(plan)}
+          onDagarKlara={(antal) => klar({ dagar: antal })}
+          onTillbaka={() => setTillstand({ steg: 'skriv' })}
+        />
+      )}
+    </main>
+  )
+}
+
+function Granskningsvy({
+  db,
+  g,
+  standardval,
+  onStandardval,
+  egnaVal,
+  onEgetVal,
+  arbetar,
+  fel,
+  receptKlara,
+  dagarKlara,
+  onImporteraRecept,
+  onDagarKlara,
+  onTillbaka,
+}: {
+  db: StadigDatabas
+  g: Granskning
+  standardval: Dubblettval
+  onStandardval: (v: Dubblettval) => void
+  egnaVal: Map<number, Dubblettval>
+  onEgetVal: (nummer: number, v: Dubblettval) => void
+  arbetar: boolean
+  fel: string | null
+  receptKlara: boolean
+  dagarKlara: boolean
+  onImporteraRecept: (plan: Receptpost[]) => void
+  onDagarKlara: (antal: number) => void
+  onTillbaka: () => void
+}) {
+  const { tolkning: t, plan } = g
+  const laggsTill = plan.filter((p) => p.grupp === 'laggsTill')
+  const dubbletter = plan.filter((p): p is Extract<Receptpost, { grupp: 'dubblett' }> => p.grupp === 'dubblett')
+  const hoppasOver = plan.filter((p): p is Extract<Receptpost, { grupp: 'hoppasOver' }> => p.grupp === 'hoppasOver')
+  const felposter = plan.filter((p) => p.grupp === 'fel')
+  const valFor = (p: Receptpost) => egnaVal.get(p.validering.nummer) ?? standardval
+  const antal = laggsTill.length + dubbletter.filter((p) => valFor(p) !== 'hoppaOver').length
+
+  const okanda = new Map<string, number>()
+  for (const p of plan) for (const f of p.validering.okandaFalt) okanda.set(f, (okanda.get(f) ?? 0) + 1)
+
+  return (
+    <div>
+      <h2 className="sektionsrubrik">Granska innan du importerar</h2>
+      {t.rattningar.length > 0 && (
+        <div className="ruta ruta-info" style={{ marginBottom: 12 }}>
+          <p>Texten har rättats för att kunna läsas:</p>
+          {t.rattningar.map((r) => (
+            <p key={r} className="svag">
+              {r}
+            </p>
+          ))}
+        </div>
+      )}
+      {[...t.fel, ...t.varningar].map((v, i) => (
+        <p key={i} className={i < t.fel.length ? 'felmeddelande' : 'varning'} style={{ margin: '4px 0' }}>
+          {v}
+        </p>
+      ))}
+      {g.ovriga.map((o) => (
+        <p key={o.typ} className="ruta" style={{ margin: '8px 0' }}>
+          {TYPNAMN[o.typ]} ({o.antal}) kan importeras {SENARE[o.typ] ?? 'senare'}. Inget av det sparas nu.
+        </p>
+      ))}
+
+      {plan.length > 0 && !receptKlara && (
+        <section className="sektion" aria-labelledby="rubrik-receptimport">
+          <h3 id="rubrik-receptimport" className="sektionsrubrik">
+            Recept ({plan.length})
+          </h3>
+          <Grupp rubrik={`Läggs till (${laggsTill.length})`}>
+            {laggsTill.map((p) => (
+              <Receptrad key={p.validering.nummer} namn={p.validering.namn} varningar={p.validering.varningar} />
+            ))}
+          </Grupp>
+
+          {dubbletter.length > 0 && (
+            <div className="importgrupp">
+              <p className="falt-etikett">Finns redan med annat innehåll ({dubbletter.length})</p>
+              <fieldset className="val" style={{ marginBottom: 8 }}>
+                <legend className="falt-hjalp" style={{ marginBottom: 6 }}>
+                  För alla:
+                </legend>
+                <div className="segment segment-litet" role="group">
+                  {VAL.map((v) => (
+                    <button key={v.varde} type="button" className="segment-knapp" aria-pressed={standardval === v.varde && egnaVal.size === 0} onClick={() => onStandardval(v.varde)}>
+                      {v.text}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <p className="falt-hjalp" style={{ marginTop: -8, marginBottom: 8 }}>
+                Ersätt behåller betyg, favorit, egna anteckningar och bild. Kopia får ett nytt namn, t.ex. ”(2)”.
+              </p>
+              <ul className="lista">
+                {dubbletter.map((p) => (
+                  <li key={p.validering.nummer} className="importrad">
+                    <span>{p.validering.namn}</span>
+                    <span className="svag">Ändrat: {p.andradeFalt.join(', ')}</span>
+                    {p.validering.varningar.map((v) => (
+                      <span key={v} className="varning">
+                        {v}
+                      </span>
+                    ))}
+                    <div className="segment segment-litet" role="group" aria-label={`Val för ${p.validering.namn}`} style={{ marginTop: 6 }}>
+                      {VAL.map((v) => (
+                        <button key={v.varde} type="button" className="segment-knapp" aria-pressed={valFor(p) === v.varde} onClick={() => onEgetVal(p.validering.nummer, v.varde)}>
+                          {v.text}
+                        </button>
+                      ))}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <Grupp rubrik={`Hoppas över (${hoppasOver.length})`}>
+            {hoppasOver.map((p) => (
+              <li key={p.validering.nummer} className="importrad">
+                <span>{p.validering.namn}</span>
+                <span className="svag">{p.orsak}</span>
+              </li>
+            ))}
+          </Grupp>
+          <Grupp rubrik={`Fel – kan inte importeras (${felposter.length})`}>
+            {felposter.map((p) => (
+              <li key={p.validering.nummer} className="importrad">
+                <span>{p.validering.namn}</span>
+                {p.validering.fel.map((f) => (
+                  <span key={f} className="felmeddelande" style={{ margin: 0 }}>
+                    {f}
+                  </span>
+                ))}
+              </li>
+            ))}
+          </Grupp>
+          {okanda.size > 0 && (
+            <p className="falt-hjalp" style={{ marginTop: 12 }}>
+              Okända fält ignoreras: {[...okanda].map(([f, n]) => `${f} (${n})`).join(', ')}. Bilder hämtas aldrig från internet.
+            </p>
+          )}
+          {fel && (
+            <p className="felmeddelande" role="alert">
+              {fel}
+            </p>
+          )}
+          <div className="knapprad">
+            <button type="button" className="knapp knapp-primar knapp-stor" disabled={antal === 0 || arbetar} onClick={() => onImporteraRecept(plan)}>
+              {antal === 0 ? 'Inget att importera' : `Importera ${antal} recept`}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {(g.dagslogg.rader.length > 0 || g.dagslogg.fel.length > 0) && !dagarKlara && (
+        <section className="sektion" aria-labelledby="rubrik-dagsimport">
+          <h3 id="rubrik-dagsimport" className="sektionsrubrik">
+            Dagslogg ({g.dagslogg.rader.length})
+          </h3>
+          <DagsloggGranskning db={db} rader={g.dagslogg.rader} fel={g.dagslogg.fel} onKlar={onDagarKlara} />
+        </section>
+      )}
+
+      <div className="knapprad">
+        <button type="button" className="knapp knapp-text" onClick={onTillbaka}>
+          Tillbaka och ändra texten
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function Receptrad({ namn, varningar }: { namn: string; varningar: string[] }) {
+  return (
+    <li className="importrad">
+      <span>{namn}</span>
+      {varningar.map((v) => (
+        <span key={v} className="varning">
+          {v}
+        </span>
+      ))}
+    </li>
+  )
+}
