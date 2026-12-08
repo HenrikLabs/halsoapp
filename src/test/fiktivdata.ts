@@ -95,6 +95,11 @@ export const FIKTIV_RECEPTMINIATYR: T.Receptminiatyr = {
   bild: 'data:image/webp;base64,VGVzdA==',
 }
 
+/** Ett påhittat recept med valda värden. Allt annat tas från FIKTIVT_RECEPT. */
+export function fiktivtRecept(andringar: Partial<T.Recept> & { id: string; namn: string }): T.Recept {
+  return { ...FIKTIVT_RECEPT, ...andringar }
+}
+
 export const FIKTIV_VANREGISTRERING: T.Vanregistrering = {
   ...spara,
   datum: '2027-01-11',
