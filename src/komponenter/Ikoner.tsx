@@ -1,5 +1,6 @@
 /** Enkla linjeikoner (24 × 24). Ritade för appen, inga externa ikonbibliotek. */
 import type { ReactNode } from 'react'
+import type { Receptsymbol } from '../recept/kategori'
 
 function Ikon({ children, etikett }: { children: ReactNode; etikett?: string }) {
   return (
@@ -80,3 +81,123 @@ export const IkonPil = () => (
     <path d="m9 6 6 6-6 6" />
   </Ikon>
 )
+
+export const IkonPlus = ({ etikett }: { etikett?: string }) => (
+  <Ikon etikett={etikett}>
+    <path d="M12 5v14M5 12h14" />
+  </Ikon>
+)
+
+export const IkonSok = () => (
+  <Ikon>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="m16 16 4 4" />
+  </Ikon>
+)
+
+export const IkonFilter = () => (
+  <Ikon>
+    <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+    <circle cx="16" cy="7" r="2" />
+    <circle cx="10" cy="17" r="2" />
+  </Ikon>
+)
+
+export const IkonHjarta = ({ fylld, etikett }: { fylld?: boolean; etikett?: string }) => (
+  <Ikon etikett={etikett}>
+    <path
+      d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10Z"
+      fill={fylld ? 'currentColor' : 'none'}
+    />
+  </Ikon>
+)
+
+export const IkonStjarna = ({ fylld }: { fylld?: boolean }) => (
+  <Ikon>
+    <path
+      d="m12 3.8 2.5 5.1 5.6.8-4 4 .9 5.6-5-2.7-5 2.7.9-5.6-4-4 5.6-.8L12 3.8Z"
+      fill={fylld ? 'currentColor' : 'none'}
+    />
+  </Ikon>
+)
+
+export const IkonBild = () => (
+  <Ikon>
+    <rect x="3.5" y="5" width="17" height="14" rx="2" />
+    <circle cx="9" cy="10" r="1.6" />
+    <path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5" />
+  </Ikon>
+)
+
+/* Symboler för recept utan bild, en per kategori (se src/recept/kategori.ts). */
+
+export function IkonReceptsymbol({ symbol }: { symbol: Receptsymbol }) {
+  switch (symbol) {
+    case 'ugn':
+      return (
+        <Ikon>
+          <path d="M4 11h16v4.5a3.5 3.5 0 0 1-3.5 3.5h-9A3.5 3.5 0 0 1 4 15.5V11Z" />
+          <path d="M2 12h2M20 12h2M9 4.5c-.8.9.8 1.9 0 3M13 4.5c-.8.9.8 1.9 0 3" />
+        </Ikon>
+      )
+    case 'gryta':
+      return (
+        <Ikon>
+          <path d="M5 10h14v5.5a3.5 3.5 0 0 1-3.5 3.5h-7A3.5 3.5 0 0 1 5 15.5V10Z" />
+          <path d="M3 10h18M2.5 13H5M19 13h2.5M10 7h4M12 7V5.5" />
+        </Ikon>
+      )
+    case 'pasta':
+      return (
+        <Ikon>
+          <path d="M3.5 12h17a8.5 8.5 0 0 1-17 0Z" />
+          <path d="M8 12c.5-2 2-2.5 2-5M12 12c.5-2 2-2.5 2-5M16 12c-.3-1.5.7-2.5 1.5-3.5" />
+        </Ikon>
+      )
+    case 'soppa':
+      return (
+        <Ikon>
+          <path d="M3.5 12h17a8.5 8.5 0 0 1-17 0Z" />
+          <path d="m15 12 4.5-7.5M8 4.5c-.8.9.8 1.9 0 3M11.5 4.5c-.8.9.8 1.9 0 3" />
+        </Ikon>
+      )
+    case 'sallad':
+      return (
+        <Ikon>
+          <path d="M3.5 12h17a8.5 8.5 0 0 1-17 0Z" />
+          <path d="M7.5 12c0-3 2-5 5-5 0 3-2 5-5 5ZM12.5 12c1-2.5 3.5-3.5 6-2.8-1 2-3 2.8-6 2.8Z" />
+        </Ikon>
+      )
+    case 'tacos':
+      return (
+        <Ikon>
+          <path d="M3 18a9 9 0 0 1 18 0H3Z" />
+          <path d="M5.5 13c1-1 2 0 3-1s2 0 3-1 2 0 3-1 2 0 3 1" />
+        </Ikon>
+      )
+    case 'pizza':
+      return (
+        <Ikon>
+          <path d="M12 21 3.5 5.5c5.5-2.7 11.5-2.7 17 0L12 21Z" />
+          <circle cx="10" cy="9" r="1.2" />
+          <circle cx="14" cy="11.5" r="1.2" />
+          <circle cx="11.5" cy="14.5" r="1" />
+        </Ikon>
+      )
+    case 'frukost':
+      return (
+        <Ikon>
+          <path d="M4 9.5h12v5a4.5 4.5 0 0 1-4.5 4.5h-3A4.5 4.5 0 0 1 4 14.5v-5Z" />
+          <path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16M8 4.5c-.8.9.8 1.9 0 3M12 4.5c-.8.9.8 1.9 0 3" />
+        </Ikon>
+      )
+    default:
+      return (
+        <Ikon>
+          <circle cx="12" cy="12" r="6" />
+          <circle cx="12" cy="12" r="3" />
+          <path d="M2.5 5v14M21.5 5v14" />
+        </Ikon>
+      )
+  }
+}
