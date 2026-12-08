@@ -1,1 +1,62 @@
-# halsoapp
+# Stadig
+
+En personlig app för mat, matlagning, träning och hälsa. Appen körs i Chrome på Android och fungerar utan internet.
+
+**Din data finns bara i din telefon.** Ingen inloggning, ingen molntjänst. Därför är säkerhetskopian viktig – se nedan.
+
+Adress: **https://henriklabs.github.io/halsoapp/**
+
+---
+
+## Installera på telefonen
+
+1. Öppna **Chrome** på telefonen.
+2. Gå till **https://henriklabs.github.io/halsoapp/**
+3. Tryck på **⋮** (tre prickar) uppe till höger.
+4. Tryck **Installera app** (eller **Lägg till på startskärmen**).
+5. Tryck **Installera**.
+6. Starta appen från ikonen **Stadig** på hemskärmen.
+
+Första gången du startar appen kan du fylla i profil och ditt första program, eller hoppa över.
+
+Tips: Gå in i **Inställningar** (kugghjulet på Idag) och tryck **Be om beständig lagring** om det står ”Av”. Då rensar Chrome inte appens data när telefonen får ont om utrymme.
+
+## Uppdatera
+
+Appen uppdateras automatiskt i bakgrunden när en ny version har publicerats.
+
+1. När en ny version finns visas **Ny version finns** längst ner.
+2. Tryck **Uppdatera**. Appen laddas om med den nya versionen.
+3. Vill du vänta, tryck **Senare**. Du får frågan igen nästa gång.
+
+Din data ligger kvar vid uppdateringar. Om databasen behöver ändras sparar appen först en kopia av all data i telefonen.
+
+Versionsnumret står längst ner i **Inställningar**.
+
+## Säkerhetskopiera
+
+Gör det en gång i veckan, till exempel på söndagar.
+
+1. Öppna appen och tryck på **kugghjulet** uppe till höger på Idag.
+2. Tryck **Spara säkerhetskopia**.
+3. Delningsmenyn öppnas. Välj **Drive** (Google Drive) och tryck **Spara**.
+
+Filen heter till exempel `stadig-2027-01-10.backup.json`. I Inställningar ser du hur länge sedan den senaste säkerhetskopian sparades.
+
+**Viktigt:** Om du rensar webbplatsdata för appen i Chrome, avinstallerar appen eller byter telefon försvinner all data. Bara en säkerhetskopia kan få tillbaka den.
+
+## Återställa
+
+1. Öppna **Inställningar** och tryck **Återställ från fil**.
+2. Välj säkerhetskopian (t.ex. från Drive).
+3. Appen visar vad filen innehåller: datum och antal poster.
+4. Tryck **Ersätt min data** för att återställa, eller **Avbryt**.
+5. Tryck **Starta om appen**.
+
+Inget ersätts utan att du har tryckt **Ersätt min data**. En kopia av den data som fanns innan sparas först i telefonen.
+
+---
+
+## För utveckling
+
+Se `CLAUDE.md` (regler och kommandon), `PRODUKTBRIEF.md` (vision) och `FASER.md` (byggordning).

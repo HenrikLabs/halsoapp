@@ -1,0 +1,293 @@
+/**
+ * Typer för databasen. Speglar docs/DATAMODELL.md.
+ * Namn i camelCase utan å, ä och ö. Saknat värde är null – aldrig 0.
+ */
+import type { Datum } from '../lib/datum'
+
+/** Tidpunkt i ISO 8601 med tidszon, se tidpunkt() i src/lib/datum.ts. */
+export type Tidpunkt = string
+
+export type Vardestatus = 'uppmatt' | 'uppskattat' | 'planerat' | 'prognos'
+
+export interface Spara {
+  skapad: Tidpunkt
+  andrad: Tidpunkt
+}
+
+export interface Meta {
+  nyckel: string
+  varde: unknown
+}
+
+export interface MatsalVarden {
+  kcal: number | null
+  protein: number | null
+}
+
+export interface Profil extends Spara {
+  id: 'profil'
+  langdCm: number | null
+  fodelsear: number | null
+  matsal: { latt: MatsalVarden; normal: MatsalVarden; stor: MatsalVarden }
+  /** Dag för söndagsgenomgången, ISO 1–7 (7 = söndag). */
+  sondagsdag: number
+  kylHallbarhetDagar: number
+}
+
+export type Maltyp = 'vikt' | 'steg' | 'kcal' | 'protein' | 'pass' | 'vana' | 'annat'
+
+export interface Mal {
+  id: string
+  typ: Maltyp
+  varde: number | null
+  enhet: string | null
+  text: string
+}
+
+export interface Program extends Spara {
+  id: string
+  sort: 'huvud' | 'utmaning'
+  namn: string
+  beskrivning: string | null
+  startdatum: Datum | null
+  slutdatum: Datum | null
+  mal: Mal[]
+  vanaId: string | null
+  arkiverad: boolean
+}
+
+export type Skala = 1 | 2 | 3 | 4 | 5
+
+export interface Dagslogg extends Spara {
+  datum: Datum
+  vikt: number | null
+  steg: number | null
+  stegStatus: 'uppmatt' | 'uppskattat'
+  sovnTimmar: number | null
+  sovnKvalitet: Skala | null
+  energi: Skala | null
+  hunger: Skala | null
+  mattnad: Skala | null
+  foljsamhet: 'ja' | 'delvis' | 'nej' | null
+  kommentar: string | null
+}
+
+export interface Kroppsmatt extends Spara {
+  id: string
+  datum: Datum
+  typ: 'midja' | 'hoft' | 'brost' | 'lar' | 'overarm' | 'annat'
+  namn: string | null
+  cm: number
+}
+
+export type Enhet = 'g' | 'kg' | 'ml' | 'dl' | 'l' | 'msk' | 'tsk' | 'krm' | 'st'
+
+export interface Ingrediens {
+  namn: string
+  mangd: number | null
+  enhet: Enhet | null
+  kategori: string | null
+  basvara: boolean
+  anteckning: string | null
+}
+
+export interface Naring {
+  kcal: number | null
+  protein: number | null
+  kolhydrater: number | null
+  fett: number | null
+  fiber: number | null
+}
+
+export interface Recept extends Spara {
+  id: string
+  namn: string
+  beskrivning: string | null
+  portioner: number
+  ingredienser: Ingrediens[]
+  instruktioner: string[]
+  aktivTidMin: number | null
+  totalTidMin: number | null
+  naringPerPortion: Naring
+  tillagningssatt: string | null
+  forvaring: string | null
+  infrysning: string | null
+  uppvarmning: string | null
+  alternativ: string | null
+  taggar: string[]
+  anteckningar: string | null
+  betyg: Skala | null
+  favorit: boolean
+  kalla: string | null
+  arExempel: boolean
+  arkiverad: boolean
+}
+
+export interface Tillagning extends Spara {
+  id: string
+  receptId: string
+  receptNamn: string
+  naringPerPortion: Naring
+  datum: Datum
+  portioner: number
+  status: 'planerad' | 'lagad' | 'struken'
+  lagadDatum: Datum | null
+}
+
+export interface Portion extends Spara {
+  id: string
+  tillagningId: string
+  plats: 'kyl' | 'frys'
+  status: 'kommande' | 'tillganglig' | 'uppaten' | 'kastad'
+  frystDatum: Datum | null
+}
+
+export type Maltidstyp = 'frukost' | 'lunch' | 'middag' | 'mellanmal'
+
+export type Maltidsinnehall =
+  | { sort: 'portion'; portionId: string }
+  | { sort: 'standard'; standardmaltidId: string }
+  | {
+      sort: 'matsal'
+      storlek: 'latt' | 'normal' | 'stor'
+      beskrivning: string | null
+      kcal: number | null
+      protein: number | null
+    }
+  | { sort: 'ute'; beskrivning: string | null; kcal: number | null }
+  | { sort: 'okant' }
+
+export interface Maltid extends Spara {
+  id: string
+  datum: Datum
+  typ: Maltidstyp
+  innehall: Maltidsinnehall
+  status: 'planerad' | 'genomford' | 'ej_aten'
+}
+
+export interface Standardmaltid extends Spara {
+  id: string
+  namn: string
+  typ: Maltidstyp
+  beskrivning: string | null
+  naring: Naring
+  arkiverad: boolean
+}
+
+export interface Inkopsperiod extends Spara {
+  id: 'inkopsperiod'
+  fran: Datum
+  till: Datum
+}
+
+export interface Inkopsstatus extends Spara {
+  nyckel: string
+  avbockad: boolean
+  finnsHemma: boolean
+}
+
+export interface EgenVara extends Spara {
+  id: string
+  text: string
+  kategori: string | null
+  avbockad: boolean
+}
+
+export interface AterkommandeVara extends Spara {
+  id: string
+  namn: string
+  mangd: number | null
+  enhet: Enhet | null
+  kategori: string | null
+  aktiv: boolean
+}
+
+export interface Basvara extends Spara {
+  namn: string
+}
+
+export interface Kategori extends Spara {
+  id: string
+  namn: string
+  ordning: number
+}
+
+export interface Varukategori extends Spara {
+  namn: string
+  kategoriId: string
+}
+
+export type Passtyp = 'promenad' | 'kroppsvikt' | 'styrka' | 'kondition' | 'simning' | 'annat'
+
+export interface Ovning {
+  namn: string
+  set: number | null
+  reps: number | null
+  sekunder: number | null
+  belastningKg: number | null
+}
+
+export interface Passmall {
+  id: string
+  namn: string
+  typ: Passtyp
+  /** ISO-veckodagar, 1 = måndag … 7 = söndag. */
+  veckodagar: number[]
+  varaktighetMin: number | null
+  ovningar: Ovning[]
+}
+
+export interface Traningsprogram extends Spara {
+  id: string
+  namn: string
+  startdatum: Datum | null
+  slutdatum: Datum | null
+  pass: Passmall[]
+  arkiverad: boolean
+}
+
+export interface Pass extends Spara {
+  id: string
+  datum: Datum
+  typ: Passtyp
+  namn: string
+  status: 'planerad' | 'genomford' | 'ej_genomford'
+  varaktighetMin: number | null
+  distansKm: number | null
+  anstrangning: Skala | null
+  ovningar: Ovning[]
+  passmallId: string | null
+  anteckning: string | null
+}
+
+export interface FysisktTest extends Spara {
+  id: string
+  datum: Datum
+  namn: string
+  varde: number
+  enhet: string | null
+}
+
+export interface Vana extends Spara {
+  id: string
+  namn: string
+  fraga: string
+  aktivFran: Datum
+  aktivTill: Datum | null
+  ordning: number
+  arkiverad: boolean
+}
+
+export interface Vanregistrering extends Spara {
+  datum: Datum
+  vanaId: string
+  uppfylld: boolean
+}
+
+export interface Handelse {
+  id: string
+  tidpunkt: Tidpunkt
+  datum: Datum
+  typ: string
+  text: string
+}

@@ -29,7 +29,27 @@ Utgångsläge. Avvik bara med motivering i fas 1, och logga beslutet.
 
 ## Kommandon
 
-Fylls i under fas 2 (dev, test, build, lint).
+Kräver Node 22.
+
+- `npm ci` – installera beroenden (exakt enligt `package-lock.json`)
+- `npm run dev` – utvecklingsserver på http://localhost:5173/halsoapp/
+- `npm test` – alla tester (Vitest, IndexedDB via fake-indexeddb)
+- `npm run lint` – ESLint (förbjuder bland annat `toISOString()`)
+- `npm run build` – typkontroll och bygge till `dist/`
+- `npm run preview` – kör det byggda resultatet (med service worker) på http://localhost:4173/halsoapp/
+- `npm run ikoner` – skapar om appikonerna från `public/ikon.svg`
+
+## Kodstruktur
+
+- `src/lib` – rena hjälpfunktioner: datum (lokal tid, ISO-veckor), tal (decimalkomma), text
+- `src/db` – Dexie-databas, schema, migreringar, ögonblicksbilder, typer
+- `src/sakerhetskopia` – export, kontroll och återställning
+- `src/app` – skal, navigering (`#/idag`), banner för ny version
+- `src/vyer` – en fil per vy
+- `src/komponenter` – återanvändbara komponenter
+- `src/test` – uppenbart påhittad testdata
+
+**Ny schemaversion:** lägg till en post i `src/db/schema.ts`, en migrering i `src/db/migreringar.ts` och ett test som migrerar data från föregående version (se `src/db/databas.test.ts`).
 
 ## Regler som inte får brytas
 

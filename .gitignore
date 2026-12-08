@@ -1,0 +1,11 @@
+node_modules
+dist
+dev-dist
+*.tsbuildinfo
+coverage
+.vite
+
+# Säkerhetskopior och exporter får aldrig hamna i repot
+*.backup.json
+*.export.json
+*.csv
