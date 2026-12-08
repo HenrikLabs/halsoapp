@@ -77,7 +77,7 @@ Både huvudprogram och utmaningar. Huvudprogram får inte överlappa varandra; u
 | `energi` | 1–5 \| null | |
 | `hunger` | 1–5 \| null | 1 = sällan hungrig, 5 = ofta hungrig |
 | `mattnad` | 1–5 \| null | 1 = sällan mätt, 5 = mätt efter måltiderna |
-| `foljsamhet` | `'ja' \| 'delvis' \| 'nej'` \| null | Följde matplanen |
+| `foljsamhet` | `'ja' \| 'delvis' \| 'nej'` \| null | Följde kostplanen |
 | `kommentar` | string \| null | |
 
 ### Kroppsmått

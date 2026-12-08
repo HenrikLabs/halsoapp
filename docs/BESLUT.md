@@ -164,3 +164,8 @@ Ett tomt värde i inställningarna betyder *saknas*. Värdena kopieras till mål
 - Följsamhet sparas redan nu. Att **Ja** bekräftar gårdagens måltider kommer i fas 5.
 
 **Varför:** Idag ska vara lätt. Historik och redigering hör hemma i Utveckling. Tydliga datum gör att stegen alltid hamnar på rätt dag.
+
+### 2026-12-08 – ”Följde du kostplanen i går?”
+
+**Beslut:** Följsamhetsfrågan heter ”Följde du kostplanen i går?” i stället för ”matplanen”. Godkänt av användaren. Från fas 5 bekräftar **Ja** fortfarande gårdagens planerade måltider.
+**Varför:** Frågan finns redan i fas 3, innan måltidsplanen finns i appen. ”Kostplanen” passar både nu och senare.

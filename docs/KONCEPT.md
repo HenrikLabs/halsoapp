@@ -120,7 +120,7 @@ I MORSE · mån 11 jan
 Vikt         [ 80,2     ] kg
 I GÅR · sön 10 jan
 Steg         [ 6500     ]
-Följde du matplanen?
+Följde du kostplanen?
  [ Ja ]  [ Delvis ]  [ Nej ]
 Alkoholfri dag?  [ Ja ] [ Nej ]
 + Sömn, energi, hunger m.m.
@@ -138,7 +138,7 @@ Alkoholfri dag?  [ Ja ] [ Nej ]
 | **Vanlig registrering** | **6 tryck, ca 15 s** |
 
 - *I morse* sparas på dagens datum (vikt, sömn). *I går* sparas på gårdagens datum (steg, följsamhet, vanor, energi, hunger, kommentar).
-- **Ja** på matplanen bekräftar gårdagens planerade måltider. **Delvis** öppnar gårdagens måltider för justering.
+- **Ja** på kostplanen bekräftar gårdagens planerade måltider. **Delvis** öppnar gårdagens måltider för justering.
 - Tomma fält sparas som *okänt*, aldrig som noll.
 - Efter sparande: tillbaka till Idag med ”Ångra” i några sekunder.
 

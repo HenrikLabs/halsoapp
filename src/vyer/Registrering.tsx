@@ -203,7 +203,7 @@ function Formular({
   )
   const igarFrivilligt = (
     <>
-      <Val etikett={morgon ? 'Följde du matplanen i går?' : 'Följde du matplanen?'} alternativ={FOLJSAMHET} varde={f.foljsamhet} onAndra={(v) => satt('foljsamhet', v)} />
+      <Val etikett={morgon ? 'Följde du kostplanen i går?' : 'Följde du kostplanen?'} alternativ={FOLJSAMHET} varde={f.foljsamhet} onAndra={(v) => satt('foljsamhet', v)} />
       <Val etikett="Energi" beskrivning="1 = låg, 5 = hög" alternativ={SKALA} varde={f.energi} onAndra={(v) => satt('energi', v)} />
       <Val etikett="Hunger" beskrivning="1 = lite, 5 = mycket" alternativ={SKALA} varde={f.hunger} onAndra={(v) => satt('hunger', v)} />
       <Val etikett="Mättnad efter måltiderna" beskrivning="1 = lite, 5 = mycket" alternativ={SKALA} varde={f.mattnad} onAndra={(v) => satt('mattnad', v)} />
