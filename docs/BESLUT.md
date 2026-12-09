@@ -286,3 +286,8 @@ Ett tomt värde i inställningarna betyder *saknas*. Värdena kopieras till mål
 
 **Beslut:** En veckomeny kan ha listan `standardmaltider` med namn, typ, beskrivning och näring. En standardmåltid som saknas i appen skapas med den näringen; en som redan finns ändras aldrig (din version behålls, och förhandsgranskningen säger det). Saknas näringen helt skapas den utan näring. Standardmåltider utan energi (kcal okänt) markeras **Näring saknas** i veckan, i Idag, i måltidsbladet, i förhandsgranskningen och i *Inställningar → Mat*. AI-instruktionen ber coachen skicka med näringen.
 **Varför:** Användarens önskemål. Planerat ska inte se komplett ut när näringen är okänd, och import ska inte skriva över något utan bekräftelse.
+
+### 2026-12-09 – Designfas: tre visuella riktningar (preliminärt)
+
+**Beslut:** Tre riktningar har tagits fram som skisser i `docs/design/`: A – Nordiskt lugn (rekommenderas), B – Klar precision och C – Varm och köksnära. Gemensamt för alla: trendvikten överst på Idag efter registrering, konsekventa markörer för äten, planerad, okänd och tom måltid, ”saknar näring” i dämpad grå i stället för bärnsten, och en rubrik som krymper vid rullning i Vecka. Väntar på användarens val.
+**Varför:** `DESIGNPRINCIPER.md`, avsnitt 10. Skisserna ändrar inga funktioner. Valet styr designsystemet som sedan används i alla vyer.
