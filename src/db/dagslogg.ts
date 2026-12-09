@@ -4,6 +4,7 @@
  */
 import { laggTillDagar, type Datum } from '../lib/datum'
 import type { Radformatrad } from '../lib/radformat'
+import { angra, tillampa, type Andring } from '../plan/andringar'
 import type { StadigDatabas } from './databas'
 import type { Dagslogg } from './typer'
 
@@ -171,24 +172,19 @@ export function tillampaDagsloggimport(
 
 /* ---------- Databas ---------- */
 
+/** Dagsloggens ändringar i det gemensamma formatet för ångra (src/plan/andringar.ts). */
+export function tillAndringar(andringar: readonly Lagringsandring[]): Andring[] {
+  return andringar.map((a) => ({ tabell: 'dagslogg', nyckel: a.datum, fore: a.fore, efter: a.efter ?? undefined }))
+}
+
 /** Sparar ändringarna i en transaktion. */
 export async function sparaAndringar(db: StadigDatabas, andringar: readonly Lagringsandring[]): Promise<void> {
-  await db.transaction('rw', db.dagslogg, async () => {
-    for (const a of andringar) {
-      if (a.efter) await db.dagslogg.put(a.efter)
-      else await db.dagslogg.delete(a.datum)
-    }
-  })
+  await tillampa(db, tillAndringar(andringar))
 }
 
 /** Ångrar ändringar: allt återgår till hur det var före. */
 export async function angraAndringar(db: StadigDatabas, andringar: readonly Lagringsandring[]): Promise<void> {
-  await db.transaction('rw', db.dagslogg, async () => {
-    for (const a of andringar) {
-      if (a.fore) await db.dagslogg.put(a.fore)
-      else await db.dagslogg.delete(a.datum)
-    }
-  })
+  await angra(db, tillAndringar(andringar))
 }
 
 export async function importeraDagsloggar(

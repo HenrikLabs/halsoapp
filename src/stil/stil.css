@@ -1501,3 +1501,19 @@ textarea.inmatning {
   color: var(--text-svag);
   font-weight: 500;
 }
+
+/* Att göra */
+
+.attgora-rad {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cirkel {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--linje);
+  border-radius: 50%;
+}
