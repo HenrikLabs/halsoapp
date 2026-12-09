@@ -101,6 +101,36 @@ const BILDER = [
   ['utveckling', '#/utveckling'],
 ]
 
+/** Fler vyer för kontroll. Tas bara när de nämns i listan över namn. */
+const KLICKA = (namn) => async (p) => p.getByRole('button', { name: namn }).first().click()
+const EXTRA = [
+  ['receptlista', '#/recept'],
+  ['receptredigering', (id) => `#/recept/${id}/redigera`],
+  ['receptbilder', '#/recept/bilder'],
+  ['kyl', '#/vecka/kyl'],
+  ['tillagning', '#/vecka', async (p) => p.locator('.planrad-laga').first().click()],
+  ['planera', '#/vecka', KLICKA('Planera')],
+  ['maltidsblad', '#/idag', async (p) => p.locator('.planrad').nth(1).click()],
+  ['handla-meny', '#/handla', KLICKA('Meny')],
+  ['installningar', '#/installningar'],
+  ['installningar-mal', '#/installningar/mal'],
+  ['installningar-mat', '#/installningar/mat'],
+  ['installningar-inkop', '#/installningar/inkop'],
+  ['importera', '#/importera'],
+  ['rapport', '#/rapport/2026-11-30'],
+  ['sondag', '#/sondag'],
+  ['onboarding', '#/idag', async (p) => {
+    await p.evaluate(async () => {
+      const s = (f) => import(/* @vite-ignore */ `/halsoapp/src/${f}`)
+      const { hamtaDatabas, sattMeta } = await s('db/databas.ts')
+      const { META_ONBOARDING_KLAR } = await s('db/standard.ts')
+      await sattMeta(await hamtaDatabas(), META_ONBOARDING_KLAR, false)
+    })
+    await p.reload()
+    await p.waitForLoadState('networkidle')
+  }],
+]
+
 const browser = await chromium.launch()
 for (const [lage, schema] of [['ljust', 'light'], ['morkt', 'dark']]) {
   const ctx = await browser.newContext({
@@ -111,8 +141,8 @@ for (const [lage, schema] of [['ljust', 'light'], ['morkt', 'dark']]) {
   await p.goto(BAS)
   await p.waitForLoadState('networkidle')
   const receptId = await p.evaluate(fyll)
-  for (const [namn, hash, fore] of BILDER) {
-    if (BARA && !BARA.includes(namn)) continue
+  for (const [namn, hash, fore] of [...BILDER, ...EXTRA]) {
+    if (BARA ? !BARA.includes(namn) : EXTRA.some(([e]) => e === namn)) continue
     await p.goto(BAS + (typeof hash === 'function' ? hash(receptId) : hash))
     await p.reload()
     await p.waitForLoadState('networkidle')

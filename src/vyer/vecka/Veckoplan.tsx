@@ -141,7 +141,7 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
       </section>
 
       {!harPlan && (
-        <div className="ruta" style={{ marginBottom: 8 }}>
+        <div className="ruta ruta-info" style={{ marginBottom: 8 }}>
           <p>Ingen plan för veckan än.</p>
           <div className="knapprad" style={{ marginTop: 8 }}>
             <button type="button" className="knapp knapp-primar" onClick={() => setTillagning({})}>

@@ -260,6 +260,11 @@ p {
 
 .etikett {
   color: var(--text-svag);
+  font-variant-numeric: normal;
+}
+
+.grupp > .rad {
+  padding: var(--s-3) var(--s-4);
 }
 
 /*
@@ -1244,6 +1249,10 @@ select.inmatning {
 
 .graf-etikett {
   fill: var(--data);
+  paint-order: stroke;
+  stroke: var(--bakgrund);
+  stroke-width: 4px;
+  stroke-linejoin: round;
   font-size: 12px;
   font-weight: var(--v-halvfet);
   font-variant-numeric: tabular-nums;
@@ -2032,6 +2041,10 @@ select.inmatning {
   display: block;
   color: var(--text-svag);
   font-size: var(--t-etikett);
+}
+
+.planrad-innehall small.varningstext {
+  color: var(--varning);
 }
 
 .planrad > .ikon {

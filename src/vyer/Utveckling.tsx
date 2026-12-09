@@ -104,24 +104,26 @@ function Viktflik({ db }: { db: StadigDatabas }) {
       </p>
 
       <section className="sektion">
-        <div className="rad siffror">
-          <span className="etikett">Trend</span>
-          <span>{trend === null ? '–' : `${formateraVikt(trend)} kg`}</span>
-        </div>
-        <div className="rad siffror">
-          <span className="etikett">7-dagarsmedel</span>
-          <span>{sju.medel === null ? 'saknas' : `${formateraVikt(sju.medel)} kg, ${matningstext(sju.antal)}`}</span>
-        </div>
-        <div className="rad siffror">
-          <span className="etikett">Senaste veckan</span>
-          <span>{veckoforandring === null ? '–' : forandringstext(veckoforandring)}</span>
-        </div>
-        {aktivt?.startdatum && (
+        <div className="grupp">
           <div className="rad siffror">
-            <span className="etikett">Sedan {aktivt.namn} startade</span>
-            <span>{programforandring === null ? '–' : forandringstext(programforandring)}</span>
+            <span className="etikett">Trend</span>
+            <span>{trend === null ? '–' : `${formateraVikt(trend)} kg`}</span>
           </div>
-        )}
+          <div className="rad siffror">
+            <span className="etikett">7-dagarsmedel</span>
+            <span>{sju.medel === null ? 'saknas' : `${formateraVikt(sju.medel)} kg, ${matningstext(sju.antal)}`}</span>
+          </div>
+          <div className="rad siffror">
+            <span className="etikett">Senaste veckan</span>
+            <span>{veckoforandring === null ? '–' : forandringstext(veckoforandring)}</span>
+          </div>
+          {aktivt?.startdatum && (
+            <div className="rad siffror">
+              <span className="etikett">Sedan {aktivt.namn} startade</span>
+              <span>{programforandring === null ? '–' : forandringstext(programforandring)}</span>
+            </div>
+          )}
+        </div>
       </section>
 
       <section className="sektion" aria-labelledby="rubrik-veckor">

@@ -5,7 +5,7 @@ import { hashForVy, tillbaka } from '../../app/navigering'
 import type { StadigDatabas } from '../../db/databas'
 import type { Maltidstyp } from '../../db/typer'
 import { Blad } from '../../komponenter/Blad'
-import { IkonTillbaka } from '../../komponenter/Ikoner'
+import { Ikon, IkonPil, IkonTillbaka } from '../../komponenter/Ikoner'
 import { Tomt } from '../../komponenter/Tomt'
 import { formateraDatum } from '../../lib/datum'
 import { MALTIDSNAMN, MALTIDSTYPER, maltidPa, sattInnehall } from '../../plan/maltider'
@@ -61,21 +61,27 @@ export function KylFrys({ db }: { db: StadigDatabas }) {
                 · {g.tillagning.status === 'lagad' && g.tillagning.lagadDatum ? `lagad ${formateraDatum(g.tillagning.lagadDatum, 'kort')}` : `lagas ${formateraDatum(g.tillagning.datum, 'kort')}`}
               </span>
             </h2>
+            <IkonPil />
           </a>
-          {(['kyl', 'frys'] as const).map((plats) =>
-            g[plats].map((r) => {
-              const alder = alderstext(r, kylDagar)
-              return (
-                <button key={r.portion.id} type="button" className="planrad" onClick={() => setVald({ rad: r, namn: g.tillagning.receptNamn })}>
-                  <span className="planrad-typ">{plats === 'kyl' ? 'Kylen' : 'Frysen'}</span>
-                  <span className="planrad-innehall">
-                    {r.maltid ? `${MALTIDSNAMN[r.maltid.typ]} ${formateraDatum(r.maltid.datum, 'kort')}` : 'Ledig'}
-                    <span className={alder.varning ? 'varningstext' : 'svag'}> · {alder.text}</span>
-                  </span>
-                </button>
-              )
-            }),
-          )}
+          <div className="grupp">
+            {(['kyl', 'frys'] as const).map((plats) =>
+              g[plats].map((r) => {
+                const alder = alderstext(r, kylDagar)
+                return (
+                  <button key={r.portion.id} type="button" className="planrad" onClick={() => setVald({ rad: r, namn: g.tillagning.receptNamn })}>
+                    <span className="planrad-typ">{plats === 'kyl' ? 'Kylen' : 'Frysen'}</span>
+                    <span className="markor">
+                      <Ikon namn={plats} />
+                    </span>
+                    <span className="planrad-innehall">
+                      {r.maltid ? `${MALTIDSNAMN[r.maltid.typ]} ${formateraDatum(r.maltid.datum, 'kort')}` : 'Ledig'}
+                      <small className={alder.varning ? 'varningstext' : undefined}>{alder.text}</small>
+                    </span>
+                  </button>
+                )
+              }),
+            )}
+          </div>
         </section>
       ))}
 
