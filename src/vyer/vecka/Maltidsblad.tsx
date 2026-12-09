@@ -25,6 +25,7 @@ import {
   type Plats,
 } from '../../plan/maltider'
 import { maltidsnamn, nyttId } from './stod'
+import { IkonPil, IkonVanster } from '../../komponenter/Ikoner'
 
 type Kor = (text: string, andring: (kopia: Arbetskopia) => string | null | void) => Promise<string | null>
 
@@ -174,10 +175,10 @@ function Flyttval({ lage, fran, onValj }: { lage: Planlage; fran: Plats; onValj:
       </fieldset>
       <div className="listinfo">
         <button type="button" className="knapp knapp-text" onClick={() => setVecka(laggTillDagar(vecka, -7))}>
-          ‹ Förra veckan
+          <IkonVanster /> Förra veckan
         </button>
         <button type="button" className="knapp knapp-text" onClick={() => setVecka(laggTillDagar(vecka, 7))}>
-          Nästa vecka ›
+          Nästa vecka <IkonPil />
         </button>
       </div>
       <ul className="meny-lista">

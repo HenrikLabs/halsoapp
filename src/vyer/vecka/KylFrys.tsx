@@ -50,7 +50,7 @@ export function KylFrys({ db }: { db: StadigDatabas }) {
       <header className="sidhuvud">
         <h1>Kyl och frys</h1>
       </header>
-      {grupper.length === 0 && <Tomt rubrik="Inget i kyl eller frys">Portioner hamnar här när du planerar en tillagning.</Tomt>}
+      {grupper.length === 0 && <Tomt rubrik="Inget i kyl eller frys" ikon="kyl">Portioner hamnar här när du planerar en tillagning.</Tomt>}
       {grupper.map((g) => (
         <section key={g.tillagning.id} className="sektion">
           <a className="sektionslank" href={hashForVy('vecka', 'tillagning', g.tillagning.id)}>

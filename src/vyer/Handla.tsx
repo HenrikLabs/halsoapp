@@ -85,7 +85,7 @@ export function Handla({ db }: { db: StadigDatabas }) {
       )}
 
       {tom && (
-        <Tomt rubrik="Inköpslistan är tom">
+        <Tomt rubrik="Inköpslistan är tom" ikon="handla">
           Listan skapas från det du planerar att laga i Vecka. Lägg till egna varor med plusknappen.
         </Tomt>
       )}

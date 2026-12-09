@@ -2,7 +2,7 @@
 import { useIdag } from '../../app/hooks'
 import { ersattMed, tillbaka, undervagFranHash, useHash } from '../../app/navigering'
 import type { StadigDatabas } from '../../db/databas'
-import { IkonTillbaka } from '../../komponenter/Ikoner'
+import { IkonPil, IkonTillbaka, IkonVanster } from '../../komponenter/Ikoner'
 import { arGiltigtDatum, formateraDatum, laggTillDagar, veckansMandag } from '../../lib/datum'
 import { rapportvecka } from '../../rapport/veckodata'
 import { Veckosammanfattning } from '../sondag/Veckosammanfattning'
@@ -30,19 +30,21 @@ export function Rapportsida({ db }: { db: StadigDatabas }) {
       </header>
       <div className="veckobyte">
         <button type="button" className="knapp knapp-text" onClick={() => ersattMed('rapport', laggTillDagar(mandag, -7))}>
-          ‹ Förra
+          <IkonVanster /> Förra
         </button>
         {mandag < veckansMandag(idag) && (
           <button type="button" className="knapp knapp-text" onClick={() => ersattMed('rapport', laggTillDagar(mandag, 7))}>
-            Nästa ›
+            Nästa <IkonPil />
           </button>
         )}
       </div>
       {rapport && (
         <>
           <Veckosammanfattning rapport={rapport} />
-          <h2 className="sektionsrubrik">Till coachen</h2>
-          <RapportPanel db={db} rapport={rapport} />
+          <section className="sektion">
+            <h2 className="sektionsrubrik">Till coachen</h2>
+            <RapportPanel db={db} rapport={rapport} />
+          </section>
         </>
       )}
     </main>

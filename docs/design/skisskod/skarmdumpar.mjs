@@ -119,6 +119,22 @@ const EXTRA = [
   ['importera', '#/importera'],
   ['rapport', '#/rapport/2026-11-30'],
   ['sondag', '#/sondag'],
+  ...[2, 3, 4, 5].map((n) => [`sondag-${n}`, '#/sondag', async (p) => {
+    for (let i = 1; i < n; i++) {
+      await p.getByRole('button', { name: 'Nästa', exact: true }).last().click()
+      await p.waitForTimeout(300)
+    }
+  }]),
+  // Tömmer planen och recepten – ta dessa sist.
+  ...['handla', 'recept', 'vecka', 'utveckling'].map((vy) => [`tom-${vy}`, `#/${vy}`, async (p) => {
+    await p.evaluate(async () => {
+      const { hamtaDatabas } = await import(/* @vite-ignore */ '/halsoapp/src/db/databas.ts')
+      const db = await hamtaDatabas()
+      for (const t of ['maltid', 'portion', 'tillagning', 'recept', 'dagslogg', 'kroppsmatt']) await db.table(t).clear()
+    })
+    await p.reload()
+    await p.waitForLoadState('networkidle')
+  }]),
   ['onboarding', '#/idag', async (p) => {
     await p.evaluate(async () => {
       const s = (f) => import(/* @vite-ignore */ `/halsoapp/src/${f}`)
