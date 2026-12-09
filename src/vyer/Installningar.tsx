@@ -4,6 +4,7 @@ import { MorgonInstallning } from './MorgonInstallning'
 import { useIdag } from '../app/hooks'
 import { gaTill, hashForVy, undervagFranHash, useHash } from '../app/navigering'
 import { InkopInstallning } from './installningar/InkopInstallning'
+import { MalInstallning } from './installningar/MalInstallning'
 import { MatInstallning } from './installningar/MatInstallning'
 import { lasMeta, type StadigDatabas } from '../db/databas'
 import { begarBestandigLagring, lasLagringsstatus, type Lagringsstatus } from '../db/lagring'
@@ -38,6 +39,7 @@ type Aterstallning =
 export function Installningar({ db }: { db: StadigDatabas }) {
   const [sida] = undervagFranHash(useHash())
   if (sida === 'mat') return <MatInstallning db={db} />
+  if (sida === 'mal') return <MalInstallning db={db} />
   if (sida === 'inkop') return <InkopInstallning db={db} />
   return <Huvudsida db={db} />
 }
@@ -198,9 +200,20 @@ function Huvudsida({ db }: { db: StadigDatabas }) {
 
       <section className="sektion" aria-labelledby="rubrik-plan">
         <h2 id="rubrik-plan" className="sektionsrubrik">
-          Mat och inköp
+          Mål, mat och inköp
         </h2>
         <ul className="lista">
+          <li>
+            <a className="listrad" href={hashForVy('installningar', 'mal')}>
+              <span>
+                Mål
+                <small className="svag" style={{ display: 'block' }}>
+                  Energi och protein per dag
+                </small>
+              </span>
+              <IkonPil />
+            </a>
+          </li>
           <li>
             <a className="listrad" href={hashForVy('installningar', 'mat')}>
               <span>

@@ -1611,3 +1611,11 @@ textarea.inmatning {
   padding-left: 0;
   padding-right: 0;
 }
+
+/* Två fält bredvid varandra (från – till) */
+
+.faltpar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}

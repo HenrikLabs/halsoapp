@@ -40,8 +40,26 @@ export const MIGRERING_2_TILL_3: Migrering = {
   }),
 }
 
+/**
+ * Version 3 → 4: varje mål i ett program får min, max och fran. Befintliga mål får null –
+ * ett enskilt värde (varde) som gäller sedan programmets start.
+ */
+export const MIGRERING_3_TILL_4: Migrering = {
+  fran: 3,
+  till: 4,
+  beskrivning: 'Lägger till intervall och giltighetsdag på programmens mål',
+  migrera: (data) => ({
+    ...data,
+    program: (data.program ?? []).map((p) => {
+      const program = p as { mal?: unknown }
+      const mal = Array.isArray(program.mal) ? program.mal : []
+      return { ...(p as object), mal: mal.map((m) => ({ min: null, max: null, fran: null, ...(m as object) })) }
+    }),
+  }),
+}
+
 /** Alla migreringar i ordning. */
-export const MIGRERINGAR: Migrering[] = [MIGRERING_1_TILL_2, MIGRERING_2_TILL_3]
+export const MIGRERINGAR: Migrering[] = [MIGRERING_1_TILL_2, MIGRERING_2_TILL_3, MIGRERING_3_TILL_4]
 
 /**
  * Migrerar data steg för steg från en schemaversion till en annan.

@@ -39,7 +39,14 @@ export type Maltyp = 'vikt' | 'steg' | 'kcal' | 'protein' | 'pass' | 'vana' | 'a
 export interface Mal {
   id: string
   typ: Maltyp
+  /** Ett enskilt målvärde. */
   varde: number | null
+  /** Nedre gräns för ett intervall, t.ex. 1 800 kcal. (Schemaversion 4.) */
+  min: number | null
+  /** Övre gräns för ett intervall, t.ex. 2 000 kcal. (Schemaversion 4.) */
+  max: number | null
+  /** Dagen målet gäller från. Ett nytt mål av samma typ ersätter det gamla från sin dag; gamla veckor behåller sitt mål. null = sedan programmets start. (Schemaversion 4.) */
+  fran: Datum | null
   enhet: string | null
   text: string
 }

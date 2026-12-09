@@ -2,9 +2,9 @@ import { Dexie } from 'dexie'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FIKTIVT_RECEPT, fiktivDagslogg, uniktNamn } from '../test/fiktivdata'
 import { lasAllaTabeller, oppnaDatabas, type StadigDatabas } from './databas'
-import { MIGRERINGAR, MIGRERING_1_TILL_2, MIGRERING_2_TILL_3, type Migrering } from './migreringar'
+import { MIGRERINGAR, MIGRERING_1_TILL_2, MIGRERING_2_TILL_3, MIGRERING_3_TILL_4, type Migrering } from './migreringar'
 import { BEHALL_ANTAL, listaOgonblicksbilder, sparaOgonblicksbild } from './ogonblicksbild'
-import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMAVERSIONER, type Schemaversion } from './schema'
+import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMAVERSIONER, type Schemaversion } from './schema'
 
 /** Låtsad version 2 som bara finns i testerna: ny tabell och nytt fält i dagsloggen. */
 const TEST_V2: Schemaversion = {
@@ -134,7 +134,7 @@ describe('databasen', () => {
     const fore = await lasAllaTabeller(v2)
     v2.close()
 
-    const v3 = await oppnaDatabas(namn, SCHEMAVERSIONER, MIGRERINGAR)
+    const v3 = await oppnaDatabas(namn, [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3], [MIGRERING_1_TILL_2, MIGRERING_2_TILL_3])
     oppna.push(v3)
     expect(v3.verno).toBe(3)
     const efter = await lasAllaTabeller(v3)
@@ -158,6 +158,52 @@ describe('databasen', () => {
       maltid: [{ id: 'm', planerat: null }],
     })
     expect(MIGRERING_2_TILL_3.migrera({})).toEqual({ portion: [], maltid: [] })
+  })
+
+  it('riktiga version 4: migrerar programmens mål från version 3 utan att något försvinner', async () => {
+    const namn = uniktNamn()
+    const v3 = await oppnaDatabas(namn, [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3], [MIGRERING_1_TILL_2, MIGRERING_2_TILL_3])
+    const nu = '2027-01-10T18:00:00+01:00'
+    const gammaltProgram = {
+      id: 'prog-1', sort: 'huvud', namn: 'Testprogram', beskrivning: null, startdatum: '2027-01-04', slutdatum: null,
+      mal: [{ id: 'mal-a', typ: 'kcal', varde: 1900, enhet: 'kcal', text: 'Testmål' }], vanaId: null, arkiverad: false,
+      skapad: nu, andrad: nu,
+    }
+    const programUtanMal = { ...gammaltProgram, id: 'prog-2', mal: [] }
+    await v3.program.bulkPut([gammaltProgram, programUtanMal] as never)
+    await v3.dagslogg.put(fiktivDagslogg('2027-01-11', 80, 6500))
+    await v3.recept.put(FIKTIVT_RECEPT)
+    const fore = await lasAllaTabeller(v3)
+    v3.close()
+
+    const v4 = await oppnaDatabas(namn, SCHEMAVERSIONER, MIGRERINGAR)
+    oppna.push(v4)
+    expect(v4.verno).toBe(4)
+    const efter = await lasAllaTabeller(v4)
+    for (const tabell of Object.keys(SCHEMA_V3.tabeller).filter((t) => t !== 'program')) {
+      expect(efter[tabell], tabell).toEqual(fore[tabell])
+    }
+    expect(await v4.program.get('prog-1')).toEqual({
+      ...gammaltProgram,
+      mal: [{ ...gammaltProgram.mal[0], min: null, max: null, fran: null }],
+    })
+    expect(await v4.program.get('prog-2')).toEqual(programUtanMal)
+    expect(Object.keys(efter).sort()).toEqual(Object.keys(SCHEMA_V4.tabeller).sort())
+
+    const bilder = await listaOgonblicksbilder(namn)
+    expect(bilder[0]?.schemaversion).toBe(3)
+    expect(bilder[0]?.data.program).toHaveLength(2)
+  })
+
+  it('migreringen 3 → 4 är en ren funktion som inte skriver över befintliga värden', () => {
+    const data = { program: [{ id: 'p', mal: [{ id: 'a', min: 1800, max: 2000, fran: '2027-01-04' }, { id: 'b' }] }, { id: 'q' }] }
+    expect(MIGRERING_3_TILL_4.migrera(data)).toEqual({
+      program: [
+        { id: 'p', mal: [{ id: 'a', min: 1800, max: 2000, fran: '2027-01-04' }, { id: 'b', min: null, max: null, fran: null }] },
+        { id: 'q', mal: [] },
+      ],
+    })
+    expect(MIGRERING_3_TILL_4.migrera({})).toEqual({ program: [] })
   })
 
   it('en ny databas finns inte förrän den öppnats', async () => {
