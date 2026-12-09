@@ -259,7 +259,13 @@ a {
   border-top: 1px solid var(--linje);
 }
 
+.rad {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
 .rad > :last-child {
+  margin-left: auto;
   text-align: right;
 }
 
@@ -379,9 +385,9 @@ a {
 }
 
 .sektionslank:has(.sektionsrubrik) {
-  margin-bottom: var(--s-1);
+  margin: calc(-1 * var(--s-1)) 0 0;
   padding: 0 var(--s-1);
-  min-height: 40px;
+  min-height: var(--tryckyta);
 }
 
 .sektionslank:has(.sektionsrubrik) .ikon {
@@ -547,16 +553,20 @@ a {
 /* En 40 px hög knapp har en osynlig träffyta på 48 px */
 .knapp-liten,
 .chip,
-.segment-litet .segment-knapp {
+.segment-knapp {
   position: relative;
 }
 
 .knapp-liten::after,
 .chip::after,
-.segment-litet .segment-knapp::after {
+.segment-knapp::after {
   content: '';
   position: absolute;
-  inset: -4px 0;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: var(--tryckyta);
+  transform: translateY(-50%);
 }
 
 .knapprad {
@@ -1050,7 +1060,8 @@ select.inmatning {
 }
 
 .trendkort .sektionslank {
-  min-height: 32px;
+  min-height: var(--tryckyta);
+  margin: calc(-1 * var(--s-2)) 0;
   color: var(--text-svag);
   font-size: var(--t-etikett);
   font-weight: var(--v-medel);
@@ -1612,7 +1623,7 @@ select.inmatning {
 }
 
 .betygknapp {
-  width: 40px;
+  width: var(--tryckyta);
 }
 
 .betygknapp:active,
@@ -2117,7 +2128,8 @@ select.inmatning {
 }
 
 .sidhuvud .lankknapp {
-  min-height: 32px;
+  min-height: var(--tryckyta);
+  margin: calc(-1 * var(--s-2)) 0;
 }
 
 .lagesruta {
@@ -2222,6 +2234,13 @@ select.inmatning {
   min-width: 0;
   padding-left: 0;
   padding-right: 0;
+}
+
+/* Smal skärm eller stor text: två rader så att varje dag får 48 px */
+@media (max-width: 400px) {
+  .veckodagsval {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 
 /* ---------- Söndagsgenomgången: lugn stegindikator ---------- */

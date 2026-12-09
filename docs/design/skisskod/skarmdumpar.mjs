@@ -11,6 +11,8 @@ const BAS = process.env.STADIG_ADRESS ?? 'http://localhost:5173/halsoapp/'
 const UT = process.argv[2] ?? 'skarmdumpar'
 const SKALA = Number(process.argv[3] ?? 2)
 const BARA = process.argv[4] ? process.argv[4].split(',') : null
+/** Textstorlek, t.ex. STADIG_TEXT=1.3 för förstorad text. */
+const TEXT = Number(process.env.STADIG_TEXT ?? 1)
 mkdirSync(UT, { recursive: true })
 
 /** Körs i webbläsaren: fyller databasen med påhittad data via appens egna funktioner. */
@@ -167,6 +169,7 @@ for (const [lage, schema] of [['ljust', 'light'], ['morkt', 'dark']]) {
       await fore(p)
       await p.waitForTimeout(500)
     }
+    if (TEXT !== 1) await p.addStyleTag({ content: `html { font-size: ${TEXT * 100}% }` })
     await p.evaluate(() => document.fonts.ready)
     await p.screenshot({ path: join(UT, `${namn}-${lage}.png`) })
   }
