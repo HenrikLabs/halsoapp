@@ -23,10 +23,3 @@ export const Handla = () => (
     <Tomt rubrik="Inköpslistan är tom">Listan skapas från det du planerar att laga, sorterad i butikens ordning.</Tomt>
   </Sida>
 )
-
-export const Recept = () => (
-  <Sida rubrik="Recept">
-    <Tomt rubrik="Inga recept än">Här samlas dina recept. Du kan skriva egna eller klistra in från din AI-coach.</Tomt>
-  </Sida>
-)
-

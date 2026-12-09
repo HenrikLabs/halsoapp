@@ -1,10 +1,10 @@
 import { Dexie } from 'dexie'
 import { afterEach, describe, expect, it } from 'vitest'
-import { fiktivDagslogg, uniktNamn } from '../test/fiktivdata'
+import { FIKTIVT_RECEPT, fiktivDagslogg, uniktNamn } from '../test/fiktivdata'
 import { lasAllaTabeller, oppnaDatabas, type StadigDatabas } from './databas'
-import type { Migrering } from './migreringar'
+import { MIGRERINGAR, MIGRERING_1_TILL_2, type Migrering } from './migreringar'
 import { BEHALL_ANTAL, listaOgonblicksbilder, sparaOgonblicksbild } from './ogonblicksbild'
-import { SCHEMA_V1, type Schemaversion } from './schema'
+import { SCHEMA_V1, SCHEMA_V2, SCHEMAVERSIONER, type Schemaversion } from './schema'
 
 /** Låtsad version 2 som bara finns i testerna: ny tabell och nytt fält i dagsloggen. */
 const TEST_V2: Schemaversion = {
@@ -86,6 +86,35 @@ describe('databasen', () => {
     const bilder = await listaOgonblicksbilder(namn)
     expect(bilder).toHaveLength(BEHALL_ANTAL)
     expect(bilder.map((b) => b.data.nummer?.[0])).toEqual([5, 4, 3])
+  })
+
+  it('riktiga version 2: migrerar recept och dagsloggar från version 1 utan att något försvinner', async () => {
+    const namn = uniktNamn()
+    const v1 = await oppnaDatabas(namn, [SCHEMA_V1], [])
+    await v1.recept.put(FIKTIVT_RECEPT)
+    await v1.dagslogg.put(fiktivDagslogg('2027-01-11', 80, 6500))
+    await v1.meta.put({ nyckel: 'onboardingKlar', varde: true })
+    const fore = await lasAllaTabeller(v1)
+    v1.close()
+
+    const v2 = await oppnaDatabas(namn, SCHEMAVERSIONER, MIGRERINGAR)
+    oppna.push(v2)
+    expect(v2.verno).toBe(2)
+    const efter = await lasAllaTabeller(v2)
+    for (const tabell of Object.keys(SCHEMA_V1.tabeller)) expect(efter[tabell], tabell).toEqual(fore[tabell])
+    expect(efter.receptbild).toEqual([])
+    expect(efter.receptminiatyr).toEqual([])
+    expect(Object.keys(efter).sort()).toEqual(Object.keys(SCHEMA_V2.tabeller).sort())
+
+    const bilder = await listaOgonblicksbilder(namn)
+    expect(bilder[0]?.schemaversion).toBe(1)
+    expect(bilder[0]?.data.recept).toEqual([FIKTIVT_RECEPT])
+  })
+
+  it('migreringen 1 → 2 är en ren funktion som lägger till tomma bildtabeller', () => {
+    const data = { recept: [FIKTIVT_RECEPT] }
+    expect(MIGRERING_1_TILL_2.migrera(data)).toEqual({ recept: [FIKTIVT_RECEPT], receptbild: [], receptminiatyr: [] })
+    expect(data).toEqual({ recept: [FIKTIVT_RECEPT] })
   })
 
   it('en ny databas finns inte förrän den öppnats', async () => {

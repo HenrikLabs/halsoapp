@@ -123,6 +123,30 @@ export interface Recept extends Spara {
   arkiverad: boolean
 }
 
+/**
+ * Receptets bild, komprimerad i telefonen. Sparas som data-URL-text så att den
+ * följer med oförändrad i säkerhetskopian. Hämtas aldrig från internet.
+ */
+export interface Receptbild extends Spara {
+  receptId: string
+  /** data:image/webp;base64,… (eller jpeg) */
+  bild: string
+  bredd: number
+  hojd: number
+  /** Ungefärlig storlek i byte efter komprimering. */
+  bytes: number
+  /** Filnamnet bilden valdes från, om det finns. */
+  kallfil: string | null
+}
+
+/** Liten version av bilden för receptlistan. */
+export interface Receptminiatyr extends Spara {
+  receptId: string
+  bild: string
+  /** Bildens och miniatyrens sammanlagda storlek i byte – för lagringsstatus utan att läsa de stora bilderna. */
+  bytes: number
+}
+
 export interface Tillagning extends Spara {
   id: string
   receptId: string

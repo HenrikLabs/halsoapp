@@ -78,6 +78,29 @@ export const FIKTIVT_RECEPT: T.Recept = {
   arkiverad: false,
 }
 
+/** Uppenbart påhittad ”bild”: ett par byte som data-URL. */
+export const FIKTIV_RECEPTBILD: T.Receptbild = {
+  ...spara,
+  receptId: 'recept-test-1',
+  bild: 'data:image/webp;base64,VGVzdGJpbGQ=',
+  bredd: 720,
+  hojd: 540,
+  bytes: 8,
+  kallfil: 'testgratang.jpg',
+}
+
+export const FIKTIV_RECEPTMINIATYR: T.Receptminiatyr = {
+  ...spara,
+  receptId: 'recept-test-1',
+  bild: 'data:image/webp;base64,VGVzdA==',
+  bytes: 12,
+}
+
+/** Ett påhittat recept med valda värden. Allt annat tas från FIKTIVT_RECEPT. */
+export function fiktivtRecept(andringar: Partial<T.Recept> & { id: string; namn: string }): T.Recept {
+  return { ...FIKTIVT_RECEPT, ...andringar }
+}
+
 export const FIKTIV_VANREGISTRERING: T.Vanregistrering = {
   ...spara,
   datum: '2027-01-11',

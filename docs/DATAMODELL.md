@@ -114,6 +114,19 @@ Både huvudprogram och utmaningar. Huvudprogram får inte överlappa varandra; u
 
 **Naring:** `{ kcal, protein, kolhydrater, fett, fiber }`, var och en number \| null.
 
+### Receptbild och receptminiatyr (från schemaversion 2)
+
+Bilden ligger i två tabeller så att receptlistan bara behöver läsa de små miniatyrerna.
+
+| Tabell | Nyckel | Fält |
+|---|---|---|
+| `receptbild` | `receptId` | `bild` (data-URL, WebP eller JPEG, längsta sida 720 px), `bredd`, `hojd`, `bytes`, `kallfil` (filnamnet, eller null), `skapad`, `andrad` |
+| `receptminiatyr` | `receptId` | `bild` (data-URL, längsta sida 160 px), `bytes`, `skapad`, `andrad` |
+
+- Högst en bild per recept. En ny bild ersätter den gamla.
+- Bilden sparas som text (data-URL) och följer därför med oförändrad i säkerhetskopian.
+- Duplicera kopierar bilden. Arkivera behåller den.
+
 ### Tillagning
 
 Ett tillfälle då ett recept lagas. Ingredienserna räknas här – en gång.
@@ -205,7 +218,7 @@ Progressionsförslag räknas fram och sparas först när användaren godkänt de
 
 ### Meta (nyckel–värde)
 
-`schemaversion`, `senasteSakerhetskopia`, `senasteOgonblicksbild`, `exempeldataBorttagen`, `sondagsflode` (pågående steg).
+`schemaversion`, `senasteSakerhetskopia`, `senasteOgonblicksbild`, `exempeldataBorttagen`, `exempelreceptSkapade` (exempelrecepten har lagts in en gång), `morgonfalt` (vilka frivilliga fält som visas direkt i morgonregistreringen, standard `["energi", "hunger"]`), `receptsortering` (senast vald sortering i receptlistan), `sondagsflode` (pågående steg).
 
 ## 4. Relationer
 
@@ -249,7 +262,7 @@ Alla är rena funktioner med tester.
 
 ## 7. Versioner och migreringar
 
-- Databasen har ett versionsnummer (Dexie `db.version(n)`). Version 1 skapas i fas 2.
+- Databasen har ett versionsnummer (Dexie `db.version(n)`). Version 1 skapas i fas 2. Version 2 (fas 4) lägger till `receptbild` och `receptminiatyr`; migreringen rör inga befintliga poster.
 - **Varje schemaändring:** ny version + migrering + test som migrerar data från föregående version.
 - **Migreringar är rena funktioner** på vanliga objekt (`migrera1till2(data) → data`). Samma funktioner används när databasen uppgraderas och när en äldre säkerhetskopia återställs.
 - **Ögonblicksbild före migrering:** hela databasen sparas som JSON i en separat databas (`halsoapp-ogonblicksbilder`) innan uppgraderingen. De tre senaste sparas. Misslyckas migreringen kan den återställas.

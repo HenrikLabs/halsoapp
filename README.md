@@ -56,9 +56,32 @@ I Inställningar ser du hur länge sedan den senaste säkerhetskopian sparades.
 
 Vikten sparas på dagens datum. Stegen sparas på **gårdagens** datum, eftersom de gäller i går. Tomma fält sparas som okända, aldrig som noll. Har du missat en morgon: gå till **Utveckling → Vikt**, tryck på veckan och sedan på dagen.
 
+## Recept
+
+- **Sök och filtrera:** skriv i sökfältet (namn, ingrediens eller tagg). **Filter** sorterar på betyg, protein, tid och kcal.
+- **Laga:** öppna ett recept, välj antal portioner med **−** och **+**, tryck **Börja laga**. Tryck på höger halva av skärmen för nästa steg.
+- **Nytt recept:** tryck **+** uppe till höger → **Nytt recept**.
+- **Exempelrecepten** är märkta *Exempel* och tas bort med **Ta bort exempelrecepten**.
+
+## Importera recept från AI-coachen
+
+1. **Recept → + → Kopiera instruktion till AI-coach.** Klistra in hos coachen och fyll i dina preferenser där.
+2. Be coachen om recept. Kopiera hela svaret.
+3. **Recept → + → Importera recept → Klistra in och granska.**
+4. Kontrollera listan och tryck **Importera**.
+
+Finns ett recept redan väljer du **Hoppa över**, **Ersätt** eller **Kopia**. Du kan också välja en eller flera filer.
+
+## Bilder på recept
+
+- **En bild:** öppna receptet → **Lägg till bild** → välj i galleriet → **Spara bild**.
+- **Många bilder:** **Recept → + → Lägg till bilder** och välj flera. Döp gärna filerna efter recepten, t.ex. `kycklinggratang.jpg`. Kontrollera matchningen och tryck **Spara**.
+
+Bilderna görs små (cirka 50 kB), sparas bara i telefonen och följer med i säkerhetskopian.
+
 ## Importera en gammal logg
 
-Har du loggat vikt och steg någon annanstans? Öppna **Inställningar → Importera dagslogg** och klistra in en rad per dag:
+Har du loggat vikt och steg någon annanstans? Öppna **Inställningar → Importera** och klistra in en rad per dag:
 
 ```
 datum;vikt;steg

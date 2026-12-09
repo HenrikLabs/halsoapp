@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SCHEMA_V1 } from '../db/schema'
+import { senasteVersion } from '../db/schema'
 import { sedanText, tabellnamn } from './text'
 
 describe('sedanText', () => {
@@ -14,7 +14,7 @@ describe('sedanText', () => {
 
 describe('tabellnamn', () => {
   it('har ett svenskt namn för varje tabell', () => {
-    for (const namn of Object.keys(SCHEMA_V1.tabeller)) {
+    for (const namn of Object.keys(senasteVersion().tabeller)) {
       expect(tabellnamn(namn), namn).not.toBe(namn)
     }
   })

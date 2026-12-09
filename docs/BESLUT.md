@@ -94,6 +94,8 @@ Ett tomt värde i inställningarna betyder *saknas*. Värdena kopieras till mål
 
 ### 2026-12-07 – Receptbilder skjuts upp
 
+*Ersatt 2026-12-08, se ”Receptbilder införs”.*
+
 **Beslut:** Inga receptbilder i version 1. Godkänt av användaren.
 **Varför:** Tar mycket lagringsutrymme, gör säkerhetskopior tunga och ger lite värde i vardagen.
 
@@ -169,3 +171,33 @@ Ett tomt värde i inställningarna betyder *saknas*. Värdena kopieras till mål
 
 **Beslut:** Följsamhetsfrågan heter ”Följde du kostplanen i går?” i stället för ”matplanen”. Godkänt av användaren. Från fas 5 bekräftar **Ja** fortfarande gårdagens planerade måltider.
 **Varför:** Frågan finns redan i fas 3, innan måltidsplanen finns i appen. ”Kostplanen” passar både nu och senare.
+
+### 2026-12-08 – Fas 3-justering: välj fält i morgonregistreringen
+
+**Beslut:** I *Inställningar → Morgonregistrering* väljs vilka frivilliga fält som visas direkt. Energi och hunger är förvalda och visas som knapparna 1–5. Övriga ligger bakom ”+ …”, och har ett dolt fält redan ett värde öppnas det automatiskt. Valet sparas i `meta` – ingen schemaändring.
+**Varför:** Användarens önskemål. Snabbt för det man vill registrera varje dag, utan att dölja något som redan har ett värde.
+
+### 2026-12-08 – Receptbilder införs
+
+**Beslut:** Recept kan ha en bild, vald från telefonens galleri. Bilden komprimeras i telefonen till WebP kvalitet 0,6 med längsta sida 720 px (cirka 20–60 kB), plus en miniatyr på 160 px för listan. JPEG används om webbläsaren inte kan skapa WebP. Bilderna sparas som data-URL i två egna tabeller (schemaversion 2) och **följer alltid med i säkerhetskopian** (användarens val). De ingår aldrig i receptfilen och appen hämtar aldrig bilder från nätet. Recept utan bild får en symbol utifrån namn och taggar (tacos, pizza, pasta, soppa, sallad, gryta, ugn, frukost, övrigt).
+**Varför:** Användarens önskemål. Kraftig komprimering håller kopian hanterbar även med hundratals bilder. Data-URL fungerar oförändrat i databasen, i säkerhetskopians JSON och i testerna.
+
+### 2026-12-08 – Många bilder matchas via filnamnet
+
+**Beslut:** *Recept → Lägg till bilder* tar emot många bilder på en gång. Filnamnet rensas (ändelse, ”(1)”, ”IMG_”, bindestreck) och jämförs utan å/ä/ö och mellanslag: samma namn ger *Samma namn*, början på namnet eller ett liknande namn ger *Förslag*, jämbördiga träffar ger *Flera möjliga*. Matchningen visas med kryssruta och receptval per bild innan något sparas. Två bilder till samma recept stoppar sparandet tills en är vald. Bilderna komprimeras en i taget.
+**Varför:** Användarens önskemål. En i taget så att telefonen inte får slut på minne.
+
+### 2026-12-08 – Receptbiblioteket: sök och filter i minnet
+
+**Beslut:** Alla recept läses in och söks, filtreras och sorteras i minnet. Sökningen tittar i namn, taggar och ingredienser utan hänsyn till å/ä/ö och accenter. Recept där sorteringsvärdet saknas hamnar alltid sist, och ett okänt värde uppfyller aldrig ett filter (t.ex. ”protein minst 30 g”). Vald sortering sparas.
+**Varför:** Några hundra recept är under en megabyte och filtreras på några millisekunder. Index i databasen skulle bara göra det krångligare.
+
+### 2026-12-08 – En samlad import
+
+**Beslut:** All import sker i `#/importera` (från Recept och Inställningar): klistra in text eller välj en eller flera filer, sedan förhandsgranskning. Dagsloggimporten från fas 3 flyttas hit. Dubbletter av recept: *Hoppa över* är förval, *Ersätt* behåller receptet (id, bild, betyg, favorit, egna anteckningar) och *Kopia* får namnet ”X (2)”. Dagslogg i JSON importerar bara vikt och steg tills vidare; övriga fält visas som ”Importeras inte än”. Veckomeny, program och träningsprogram visas men sparas inte förrän i fas 5 och 7.
+**Varför:** Ett ställe att lära sig. Ersätt ska inte radera det användaren själv har lagt till.
+
+### 2026-12-08 – Kokläge och exempelrecept
+
+**Beslut:** Kokläget visar ingredienserna först och sedan ett steg per skärm, med stegets ingredienser i skalade mängder. Tryck på höger eller vänster halva för att bläddra. Skärmen hålls tänd med Wake Lock, som begärs igen när appen visas; stöds det inte står det i kokläget. Tre exempelrecept (märkta *Exempel*, källa ”Exempel”) läggs in en gång när biblioteket är tomt. *Ta bort exempelrecepten* tar bort dem med bilder, men arkiverar ett exempelrecept som redan används i en tillagning.
+**Varför:** Enligt `FASER.md`. Exempelrecepten visar hur appen fungerar utan att bli kvar som skräp.

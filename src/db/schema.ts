@@ -40,7 +40,17 @@ export const SCHEMA_V1: Schemaversion = {
   },
 }
 
-export const SCHEMAVERSIONER: Schemaversion[] = [SCHEMA_V1]
+/** Version 2 (fas 4): receptbilder i två tabeller – stor bild och miniatyr för listan. */
+export const SCHEMA_V2: Schemaversion = {
+  version: 2,
+  tabeller: {
+    ...SCHEMA_V1.tabeller,
+    receptbild: 'receptId',
+    receptminiatyr: 'receptId',
+  },
+}
+
+export const SCHEMAVERSIONER: Schemaversion[] = [SCHEMA_V1, SCHEMA_V2]
 
 export function senasteVersion(versioner: Schemaversion[] = SCHEMAVERSIONER): Schemaversion {
   const senaste = versioner.at(-1)
