@@ -19,6 +19,7 @@ export function Blad({ rubrik, onStang, children }: { rubrik: string; onStang: (
   return (
     <div className="blad-bakgrund" onClick={(e) => e.target === e.currentTarget && onStang()}>
       <div className="blad" role="dialog" aria-modal="true" aria-labelledby={rubrikId}>
+        <div className="blad-handtag" aria-hidden="true" />
         <div className="blad-huvud">
           <h2 id={rubrikId} className="sektionsrubrik">
             {rubrik}

@@ -1,0 +1,167 @@
+/*
+ * Stadigs designsystem – riktning A, Nordiskt lugn, med Inter.
+ * Alla färger, storlekar, avstånd, rundningar och rörelser kommer härifrån.
+ * Hitta aldrig på nya värden i en vy. Se docs/design/README.md och docs/DESIGNPRINCIPER.md.
+ * Kontrasten kontrolleras av src/stil/tokens.test.ts.
+ */
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./typsnitt/inter-latin.woff2') format('woff2');
+}
+
+:root {
+  /* Gråskala: varm, svagt grönaktig. Nästan allt i gränssnittet är grått. */
+  --gra-50: #fbfaf7;
+  --gra-100: #f4f3ef;
+  --gra-150: #efede8;
+  --gra-200: #eae8e2;
+  --gra-300: #dcd9d1;
+  --gra-400: #c4c1b8;
+  --gra-500: #85887f;
+  --gra-600: #5c5f58;
+  --gra-700: #3e413c;
+  --gra-800: #2a2d29;
+  --gra-900: #1b1d1a;
+
+  --morkgra-50: #131513;
+  --morkgra-100: #1b1e1b;
+  --morkgra-200: #232723;
+  --morkgra-300: #2b2f2b;
+  --morkgra-400: #323631;
+  --morkgra-500: #8b8f88;
+  --morkgra-600: #a6a9a2;
+  --morkgra-900: #e5e5e0;
+
+  /* Accent: gran. Bara för huvudhandling, vald flik och val – aldrig för data. */
+  --gran-100: #cfe6dd;
+  --gran-200: #a9d2c3;
+  --gran-300: #8dcdb8;
+  --gran-400: #5fa690;
+  --gran-500: #357f6b;
+  --gran-600: #1d6656;
+  --gran-700: #145244;
+  --gran-800: #0b3a30;
+  --gran-900: #08302a;
+  --gran-mork-yta: #1f3b34;
+  --gran-mork-pa-yta: #cdebe0;
+
+  /* Ytor och text */
+  --bakgrund: var(--gra-100);
+  --yta: var(--gra-50);
+  --yta-hog: var(--gra-200);
+  --yta-hogst: var(--gra-300);
+  --linje: var(--gra-300);
+  --kontur: var(--gra-500);
+  --text: var(--gra-900);
+  --text-svag: var(--gra-600);
+  --sloja: rgb(20 22 20 / 0.4);
+
+  --accent: var(--gran-600);
+  --accent-text: #ffffff;
+  --accent-yta: var(--gran-100);
+  --pa-accent-yta: var(--gran-800);
+  --accent-tryck: rgb(29 102 86 / 0.1);
+
+  /* Data: neutralt blågrått bläck. Ingen grön/röd värdering. */
+  --data: #3d5671;
+  --data-svag: #738496;
+  --data-band: rgb(61 86 113 / 0.1);
+
+  /* Semantiska färger */
+  --varning: #8a5a0f;
+  --varning-yta: #f6ead3;
+  --fel: #b3261e;
+  --fel-yta: #f9dedc;
+  --pa-fel: #ffffff;
+
+  /* Statusfältet följer bakgrunden (se index.html) */
+  --tryck: rgb(27 29 26 / 0.08);
+
+  /* Typografi: en familj, sex steg. rem så att telefonens textstorlek följs. */
+  --typsnitt: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --t-display: 3.25rem; /* 52 px – trendvikt och andra nyckeltal */
+  --t-rubrik: 1.75rem; /* 28 px – sidans rubrik */
+  --t-underrubrik: 1.25rem; /* 20 px – receptnamn i listor, bladrubriker */
+  --t-brod: 1rem; /* 16 px */
+  --t-etikett: 0.875rem; /* 14 px – sekundär text, sektionsrubriker */
+  --t-liten: 0.75rem; /* 12 px – flikar, fotnoter */
+  --v-normal: 400;
+  --v-medel: 500;
+  --v-halvfet: 600;
+  --v-fet: 700;
+
+  /* Avstånd: bas 4 */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+
+  /* Rundning */
+  --r-liten: 8px;
+  --r-falt: 12px;
+  --r-grupp: 20px;
+  --r-ark: 28px;
+  --r-rund: 999px;
+
+  /* Storlekar */
+  --tryckyta: 48px;
+  --meny-hojd: 80px;
+  --sidmarginal: 16px;
+  --ikon: 24px;
+
+  /* Rörelse */
+  --rorelse-kort: 150ms;
+  --rorelse: 220ms;
+  --rorelse-ark: 320ms;
+  --easing: cubic-bezier(0.2, 0, 0, 1);
+  --easing-fjader: cubic-bezier(0.3, 1.25, 0.5, 1);
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bakgrund: var(--morkgra-50);
+    --yta: var(--morkgra-100);
+    --yta-hog: var(--morkgra-200);
+    --yta-hogst: var(--morkgra-300);
+    --linje: var(--morkgra-400);
+    --kontur: var(--morkgra-500);
+    --text: var(--morkgra-900);
+    --text-svag: var(--morkgra-600);
+    --sloja: rgb(0 0 0 / 0.55);
+
+    --accent: var(--gran-300);
+    --accent-text: var(--gran-900);
+    --accent-yta: var(--gran-mork-yta);
+    --pa-accent-yta: var(--gran-mork-pa-yta);
+    --accent-tryck: rgb(141 205 184 / 0.12);
+
+    --data: #a9bed6;
+    --data-svag: #6f7d8c;
+    --data-band: rgb(169 190 214 / 0.12);
+
+    --varning: #e3ae5b;
+    --varning-yta: #2d2414;
+    --fel: #f2b8b5;
+    --fel-yta: #3a1c1a;
+    --pa-fel: #601410;
+
+    --tryck: rgb(229 229 224 / 0.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --rorelse-kort: 0ms;
+    --rorelse: 0ms;
+    --rorelse-ark: 0ms;
+  }
+}
