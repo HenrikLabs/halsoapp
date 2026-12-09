@@ -12,6 +12,7 @@ import { Val } from '../../komponenter/Val'
 import { tidpunkt } from '../../lib/datum'
 import { formateraKcal, formateraProtein } from '../../lib/tal'
 import { MALTIDSNAMN, MALTIDSTYPER } from '../../plan/maltider'
+import { saknarNaring } from '../../plan/naring'
 import { Talfalt } from './Talfalt'
 
 const VECKODAGAR = ['mån', 'tis', 'ons', 'tor', 'fre', 'lör', 'sön']
@@ -33,6 +34,7 @@ export function MatInstallning({ db }: { db: StadigDatabas }) {
   const aktiva = standard.filter((s) => !s.arkiverad).sort((a, b) => a.namn.localeCompare(b.namn, 'sv'))
   const arkiv = standard.filter((s) => s.arkiverad)
   const frukostar = aktiva.filter((s) => s.typ === 'frukost')
+  const saknar = aktiva.filter((s) => saknarNaring(s.naring)).length
   const matsal = (storlek: keyof Profil['matsal'], falt: 'kcal' | 'protein', v: number | null) =>
     void sparaProfilfalt(db, { matsal: { ...profil.matsal, [storlek]: { ...profil.matsal[storlek], [falt]: v } } })
 
@@ -48,6 +50,12 @@ export function MatInstallning({ db }: { db: StadigDatabas }) {
       <section className="sektion">
         <h2 className="sektionsrubrik">Standardmåltider</h2>
         <p className="brodtext svag">Måltider du äter ofta, med egen näring. Väljs med ett tryck i veckan.</p>
+        {saknar > 0 && (
+          <p className="ruta" style={{ marginTop: 8 }}>
+            {saknar === 1 ? '1 standardmåltid saknar' : `${saknar} standardmåltider saknar`} näring och räknas som okänd i dags- och veckosumman. Tryck på
+            den för att fylla i.
+          </p>
+        )}
         <ul className="lista">
           {aktiva.map((s) => (
             <li key={s.id}>
@@ -58,10 +66,14 @@ export function MatInstallning({ db }: { db: StadigDatabas }) {
                     {MALTIDSNAMN[s.typ]}
                   </small>
                 </span>
-                <span className="listrad-varden siffror">
-                  <span>{formateraKcal(s.naring.kcal)} kcal</span>
-                  <small className="svag">{formateraProtein(s.naring.protein)} g protein</small>
-                </span>
+                {saknarNaring(s.naring) ? (
+                  <span className="varningstext">Näring saknas</span>
+                ) : (
+                  <span className="listrad-varden siffror">
+                    <span>{formateraKcal(s.naring.kcal)} kcal</span>
+                    <small className="svag">{formateraProtein(s.naring.protein)} g protein</small>
+                  </span>
+                )}
               </button>
             </li>
           ))}
@@ -115,7 +127,7 @@ export function MatInstallning({ db }: { db: StadigDatabas }) {
         </fieldset>
         <fieldset className="val">
           <legend className="falt-etikett">Lunch i matsalen</legend>
-          <div className="val-knappar">
+          <div className="val-knappar veckodagsval">
             {VECKODAGAR.map((namn, i) => {
               const dag = i + 1
               const vald = mall.matsalDagar.includes(dag)

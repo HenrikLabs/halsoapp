@@ -330,4 +330,11 @@ describe('AI-instruktionen i docs', () => {
     for (const tagg of FORESLAGNA_TAGGAR) expect(text).toContain(tagg)
     for (const namn of ['"gul lök"', '"kycklingfilé"', '"krossade tomater"']) expect(text).toContain(namn)
   })
+
+  it('ber om näring för standardmåltider i veckomenyn', async () => {
+    const { readFileSync } = await import('node:fs')
+    const text = extraheraInstruktion(readFileSync(new URL('../../docs/AI-INSTRUKTION.md', import.meta.url), 'utf8')) ?? ''
+    expect(text).toContain('"standardmaltider"')
+    expect(text).toContain('"naring"')
+  })
 })

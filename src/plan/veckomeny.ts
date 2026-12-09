@@ -4,7 +4,8 @@
  *
  * - Recept matchas på namn mot biblioteket. Ett recept som bara finns i samma import måste
  *   importeras först (förhandsgranskningen säger det).
- * - En standardmåltid som saknas skapas utan näring (okänd, aldrig 0).
+ * - En standardmåltid som saknas skapas med näringen ur menyns lista `standardmaltider`, annars utan
+ *   näring (okänd, aldrig 0). En standardmåltid som redan finns ändras aldrig.
  * - Matsalsvärden kopieras från inställningarna, som när man väljer matsal i veckan.
  * - Fler måltider (plus frysportioner) än tillagningen har portioner ger fel.
  * - Finns en planerad måltid redan på platsen väljer användaren Ersätt eller Behåll.
@@ -12,7 +13,8 @@
  * - En tillagning av samma recept samma dag som redan finns hoppas över, så att samma meny
  *   inte ger dubbla ingredienser om den importeras två gånger.
  */
-import type { Maltid, Maltidsinnehall, Maltidstyp, Profil, Recept, Standardmaltid } from '../db/typer'
+import type { Maltid, Maltidsinnehall, Maltidstyp, Naring, Profil, Recept, Standardmaltid } from '../db/typer'
+import { tolkaNaring } from '../recept/import'
 import { arGiltigtDatum, formateraDatum, type Datum } from '../lib/datum'
 import { normaliseraNamn } from '../recept/sok'
 import type { Arbetskopia, Planlage } from './andringar'
@@ -59,10 +61,20 @@ export interface Veckomenyplan {
   fel: string[]
   tillagningar: Tillagningsrad[]
   maltider: Maltidsrad[]
-  /** Standardmåltider som saknas och skapas utan näring. */
-  nyaStandard: string[]
+  /** Standardmåltider som saknas i appen och skapas: med näring från menyn, annars utan (okänd). */
+  nyaStandard: NyStandardmaltid[]
+  /** Standardmåltider i menyns lista som redan finns i appen. Appens version behålls. */
+  befintligaStandard: string[]
   /** Recept som följer med i samma veckomeny (importeras som vanliga recept). */
   receptdata: unknown[]
+}
+
+export interface NyStandardmaltid {
+  namn: string
+  typ: Maltidstyp
+  beskrivning: string | null
+  naring: Naring
+  varningar: string[]
 }
 
 export interface Veckomenyresultat {
@@ -90,7 +102,7 @@ export function tolkaVeckomeny(
   recept: readonly Receptinfo[],
   importrecept: readonly string[],
 ): Veckomenyplan {
-  const plan: Veckomenyplan = { namn: 'Veckomeny', fel: [], tillagningar: [], maltider: [], nyaStandard: [], receptdata: [] }
+  const plan: Veckomenyplan = { namn: 'Veckomeny', fel: [], tillagningar: [], maltider: [], nyaStandard: [], befintligaStandard: [], receptdata: [] }
   if (!arObjekt(radata)) {
     plan.fel.push('Veckomenyn är inte ett objekt.')
     return plan
@@ -101,6 +113,8 @@ export function tolkaVeckomeny(
   const maltidsdata = radata.maltider === undefined ? [] : radata.maltider
   if (!Array.isArray(tillagningsdata)) plan.fel.push('”tillagningar” ska vara en lista.')
   if (!Array.isArray(maltidsdata)) plan.fel.push('”maltider” ska vara en lista.')
+  const standarddata = radata.standardmaltider === undefined ? [] : radata.standardmaltider
+  if (!Array.isArray(standarddata)) plan.fel.push('”standardmaltider” ska vara en lista.')
   if (plan.fel.length > 0) return plan
 
   const biblioteket = new Map<string, Receptinfo>()
@@ -153,7 +167,40 @@ export function tolkaVeckomeny(
     const fore = standardPerNamn.get(n)
     if (!fore || (fore.arkiverad && !s.arkiverad)) standardPerNamn.set(n, s)
   }
-  const nyaStandard = new Map<string, string>()
+  // Standardmåltider med näring i menyn. De som redan finns i appen rörs inte.
+  const definierade = new Map<string, { namn: string; typ: Maltidstyp | null; beskrivning: string | null; naring: Naring; varningar: string[] }>()
+  for (const [i, d] of (standarddata as unknown[]).entries()) {
+    const namn = arObjekt(d) ? text(d.namn) : null
+    if (!arObjekt(d) || !namn) {
+      plan.fel.push(`Standardmåltid ${i + 1} saknar namn.`)
+      continue
+    }
+    const n = normaliseraNamn(namn)
+    if (standardPerNamn.has(n)) {
+      if (!plan.befintligaStandard.includes(standardPerNamn.get(n)!.namn)) plan.befintligaStandard.push(standardPerNamn.get(n)!.namn)
+      continue
+    }
+    if (definierade.has(n)) {
+      plan.fel.push(`Standardmåltiden ”${namn}” finns två gånger. Den andra används inte.`)
+      continue
+    }
+    const typ = d.typ === undefined || d.typ === null ? null : (d.typ as Maltidstyp)
+    const varningar: string[] = []
+    if (typ !== null && !MALTIDSTYPER.includes(typ)) varningar.push(`Okänd måltidstyp ”${String(d.typ)}” – typen tas från menyn.`)
+    const naring = tolkaNaring(d.naring, varningar)
+    definierade.set(n, { namn, typ: typ !== null && MALTIDSTYPER.includes(typ) ? typ : null, beskrivning: text(d.beskrivning), naring, varningar })
+  }
+  const nyaStandard = new Map<string, NyStandardmaltid>()
+  const nyStandard = (namn: string, typ: Maltidstyp | null): NyStandardmaltid => {
+    const d = definierade.get(normaliseraNamn(namn))
+    return {
+      namn: d?.namn ?? namn,
+      typ: d?.typ ?? typ ?? 'frukost',
+      beskrivning: d?.beskrivning ?? null,
+      naring: d?.naring ?? { kcal: null, protein: null, kolhydrater: null, fett: null, fiber: null },
+      varningar: d?.varningar ?? [],
+    }
+  }
   const upptagna = new Set<string>()
   const antalPerRef = new Map<string, number>()
 
@@ -202,9 +249,10 @@ export function tolkaVeckomeny(
           break
         }
         const finns = standardPerNamn.get(normaliseraNamn(namn))
-        rad.innehall = { sort: 'standard', namn: finns?.namn ?? namn }
-        rad.text = finns?.namn ?? namn
-        if (!finns && !nyaStandard.has(normaliseraNamn(namn))) nyaStandard.set(normaliseraNamn(namn), namn)
+        const visas = finns?.namn ?? definierade.get(normaliseraNamn(namn))?.namn ?? namn
+        rad.innehall = { sort: 'standard', namn: visas }
+        rad.text = visas
+        if (!finns && !nyaStandard.has(normaliseraNamn(namn))) nyaStandard.set(normaliseraNamn(namn), nyStandard(namn, typ))
         break
       }
       case 'matsal': {
@@ -252,6 +300,8 @@ export function tolkaVeckomeny(
       }
     }
   }
+  // Standardmåltider i menyns lista som ingen måltid använder skapas också.
+  for (const [n, d] of definierade) if (!nyaStandard.has(n)) nyaStandard.set(n, nyStandard(d.namn, null))
   plan.nyaStandard = [...nyaStandard.values()]
   return plan
 }
@@ -281,20 +331,12 @@ export function tillampaVeckomeny(
   const receptPerId = new Map(recept.map((r) => [r.id, r]))
   const anvands = (m: Maltidsrad) => !m.fel && !m.hoppasOver && (!m.krock || krockval === 'ersatt')
 
-  // Nya standardmåltider, utan näring.
+  // Nya standardmåltider: med näring från menyn, annars okänd.
   const standard = new Map(kopia.alla('standardmaltid').map((s) => [normaliseraNamn(s.namn), s]))
-  for (const namn of plan.nyaStandard) {
-    if (standard.has(normaliseraNamn(namn))) continue
-    const typ = plan.maltider.find((m) => m.innehall?.sort === 'standard' && normaliseraNamn(m.innehall.namn) === normaliseraNamn(namn))?.plats.typ ?? 'frukost'
-    const ny = kopia.satt('standardmaltid', {
-      id: nyttId(),
-      namn,
-      typ,
-      beskrivning: null,
-      naring: { kcal: null, protein: null, kolhydrater: null, fett: null, fiber: null },
-      arkiverad: false,
-    })
-    standard.set(normaliseraNamn(namn), ny)
+  for (const n of plan.nyaStandard) {
+    if (standard.has(normaliseraNamn(n.namn))) continue
+    const ny = kopia.satt('standardmaltid', { id: nyttId(), namn: n.namn, typ: n.typ, beskrivning: n.beskrivning, naring: { ...n.naring }, arkiverad: false })
+    standard.set(normaliseraNamn(n.namn), ny)
     resultat.nyaStandard++
   }
 

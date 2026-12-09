@@ -118,3 +118,8 @@ export function veckonaring(lage: Planlage, mandag: Datum): Naringssumma {
 export function atetSumma(s: Naringssumma): { kcal: number; protein: number; antal: number } {
   return { kcal: s.kant.kcal + s.uppskattat.kcal, protein: s.kant.protein + s.uppskattat.protein, antal: s.kant.antal + s.uppskattat.antal }
 }
+
+/** Näringen räknas som saknad när energin är okänd – samma regel som i dags- och veckosumman. */
+export function saknarNaring(n: Pick<Naring, 'kcal'> | null | undefined): boolean {
+  return !n || n.kcal === null
+}

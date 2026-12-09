@@ -8,6 +8,7 @@ import type { Maltidsinnehall, Maltidstyp, Profil } from '../../db/typer'
 import { Blad } from '../../komponenter/Blad'
 import { formateraDatum, laggTillDagar, veckansMandag, type Datum } from '../../lib/datum'
 import { tolkaDecimal } from '../../lib/tal'
+import { saknarNaring } from '../../plan/naring'
 import type { Arbetskopia, Planlage } from '../../plan/andringar'
 import {
   MALTIDSNAMN,
@@ -282,6 +283,7 @@ export function Innehallsval({
             {standard.map((s) => (
               <button key={s.id} type="button" className="val-knapp" onClick={() => onValj({ sort: 'standard', standardmaltidId: s.id })}>
                 {s.namn}
+                {saknarNaring(s.naring) && <span className="varningstext"> · näring saknas</span>}
               </button>
             ))}
           </div>

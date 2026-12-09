@@ -61,6 +61,7 @@ En veckomeny har "tillagningar" och "maltider".
 - Ingredienserna räknas per tillagning, inte per måltid. Planera hellre en tillagning med flera portioner som äts flera dagar (och kanske en portion i frysen) än en ny rätt varje dag.
 - En portion kan inte ätas före dagen den lagas. Antalet måltider plus "frys" får inte vara fler än "portioner".
 - Recept som jag inte redan har ska följa med i samma veckomeny i listan "recept".
+- Standardmåltider som du föreslår och som jag inte redan har ska följa med i listan "standardmaltider": { "namn", "typ", "beskrivning", "naring": { "kcal", "protein", "kolhydrater", "fett", "fiber" } }, med näring per gång. Använd exakt samma namn i måltidernas "standard". Utan näring räknas måltiden som okänd i appen.
 
 ## Program och träningsprogram
 

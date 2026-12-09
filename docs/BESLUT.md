@@ -246,3 +246,18 @@ Ett tomt värde i inställningarna betyder *saknas*. Värdena kopieras till mål
 
 **Beslut:** Veckomenyer importeras med förhandsgranskning. Recept i samma meny importeras först i receptdelen; först därefter kan menyn importeras. Saknade standardmåltider skapas utan näring. Krock med en planerad måltid: *Behåll befintliga* (förval) eller *Ersätt*, för alla på en gång. En registrerad måltid rörs aldrig. En tillagning av samma recept samma dag som redan finns hoppas över med sina måltider.
 **Varför:** Inget skrivs över utan bekräftelse, och samma meny två gånger ska inte ge dubbla ingredienser på inköpslistan.
+
+### 2026-12-09 – Planera från receptsidan
+
+**Beslut:** Receptsidan har knappen **Planera**, som öppnar samma blad som *Vecka → + → Laga ett recept* med receptet redan valt (dag, portioner, fördelning, Godkänn). Kvittot har Ångra. Arkiverade recept visar inte knappen.
+**Varför:** Användarens önskemål. Ofta väljer man rätten först och dagen sedan.
+
+### 2026-12-09 – Köksmått på inköpslistan
+
+**Beslut:** Volymer summeras fortfarande i ml, men visas i köksmått: 1 000 ml eller mer som l, 50 ml eller mer som dl, 15 ml eller mer som msk, 5 ml eller mer som tsk, annars krm. Skedmått avrundas till halva (”1 ½ msk”).
+**Varför:** Användarens önskemål. ”1 tsk salt” är lättare att förstå än ”5 ml”. Gränsen 50 ml gör att ”0,5 dl” används i stället för ”3 ½ msk”.
+
+### 2026-12-09 – Näring för standardmåltider i veckomenyn
+
+**Beslut:** En veckomeny kan ha listan `standardmaltider` med namn, typ, beskrivning och näring. En standardmåltid som saknas i appen skapas med den näringen; en som redan finns ändras aldrig (din version behålls, och förhandsgranskningen säger det). Saknas näringen helt skapas den utan näring. Standardmåltider utan energi (kcal okänt) markeras **Näring saknas** i veckan, i Idag, i måltidsbladet, i förhandsgranskningen och i *Inställningar → Mat*. AI-instruktionen ber coachen skicka med näringen.
+**Varför:** Användarens önskemål. Planerat ska inte se komplett ut när näringen är okänd, och import ska inte skriva över något utan bekräftelse.

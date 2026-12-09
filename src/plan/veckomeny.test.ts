@@ -53,7 +53,7 @@ describe('import av veckomeny', () => {
     const { plan, resultat, lage } = importera(MENY)
     expect(plan.fel).toEqual([])
     expect(plan.maltider.filter((m) => m.fel)).toEqual([])
-    expect(plan.nyaStandard).toEqual(['Testsmoothie'])
+    expect(plan.nyaStandard.map((n) => n.namn)).toEqual(['Testsmoothie'])
     expect(resultat).toEqual({ tillagningar: 1, maltider: 8, nyaStandard: 1 })
 
     expect(lage.tillagningar).toHaveLength(1)
@@ -144,6 +144,41 @@ describe('import av veckomeny', () => {
     expect(andra.plan.tillagningar[0]!.finnsRedan).toBe(true)
     expect(andra.lage.tillagningar).toHaveLength(1)
     expect(andra.lage.standardmaltider.filter((s) => s.namn === 'Testsmoothie')).toHaveLength(1)
+  })
+
+  it('standardmåltider med näring i menyn skapas med näringen; befintliga rörs inte', () => {
+    const meny = {
+      ...MENY,
+      standardmaltider: [
+        { namn: 'testsmoothie', typ: 'frukost', beskrivning: 'bär och yoghurt', naring: { kcal: 300, protein: 20, kolhydrater: 35, fett: 8, fiber: 5 } },
+        { namn: 'Testgröt', naring: { kcal: 999 } },
+        { namn: 'Testmellis', typ: 'mellanmal', naring: { kcal: '150', protein: -3 } },
+      ],
+    }
+    const { plan, lage } = importera(meny)
+    expect(plan.befintligaStandard).toEqual(['Testgröt'])
+    expect(plan.nyaStandard.map((n) => n.namn)).toEqual(['testsmoothie', 'Testmellis'])
+
+    const smoothie = lage.standardmaltider.find((s) => s.namn === 'testsmoothie')!
+    expect(smoothie).toMatchObject({ typ: 'frukost', beskrivning: 'bär och yoghurt', naring: { kcal: 300, protein: 20 } })
+    // Måltiden använder den nya standardmåltiden och räknas som känd.
+    expect(maltidPa(lage, { datum: '2027-01-12', typ: 'frukost' })!.innehall).toEqual({ sort: 'standard', standardmaltidId: smoothie.id })
+    expect(dagsnaring(lage, '2027-01-12').planerat.saknas).toBe(0)
+
+    // Appens version behålls.
+    expect(lage.standardmaltider.find((s) => s.id === 's-grot')!.naring.kcal).toBe(350)
+
+    // Oläsliga värden blir okända, aldrig 0, och ger en varning. Oanvända standardmåltider skapas också.
+    const mellis = plan.nyaStandard.find((n) => n.namn === 'Testmellis')!
+    expect(mellis.typ).toBe('mellanmal')
+    expect(mellis.naring).toMatchObject({ kcal: 150, protein: null })
+    expect(mellis.varningar.join(' ')).toContain('protein')
+  })
+
+  it('standardmåltid utan näring i menyn skapas med okänd näring', () => {
+    const { plan, lage } = importera(MENY)
+    expect(plan.nyaStandard[0]!.naring.kcal).toBeNull()
+    expect(dagsnaring(lage, '2027-01-12').planerat.saknas).toBe(1)
   })
 
   it('felaktig struktur ger fel utan att något sparas', () => {

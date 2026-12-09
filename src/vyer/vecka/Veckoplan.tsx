@@ -9,7 +9,7 @@ import { IkonPil, IkonPlus } from '../../komponenter/Ikoner'
 import { formateraDatum, isoVecka, laggTillDagar, veckansMandag, type Datum } from '../../lib/datum'
 import type { Planlage } from '../../plan/andringar'
 import { MALTIDSNAMN, fyllStandardvecka, kopieraVecka, maltidPa, type Plats } from '../../plan/maltider'
-import { dagsnaring, veckonaring } from '../../plan/naring'
+import { dagsnaring, maltidsnaring, veckonaring } from '../../plan/naring'
 import { inventering } from '../../plan/portioner'
 import { Maltidsblad } from './Maltidsblad'
 import { Naringstext, maltidsnamn, nyttId, useAngra, usePlanlage, useProfil, useVeckomall } from './stod'
@@ -247,6 +247,12 @@ function Dag({ datum, idag, lage, onPlats }: { datum: Datum; idag: Datum; lage: 
   )
 }
 
+/** En portion eller standardmåltid utan näring markeras, så att det syns varför dagen är ofullständig. */
+function naringSaknas(maltid: Maltid, lage: Planlage): boolean {
+  const sort = maltid.innehall.sort
+  return maltid.status !== 'ej_aten' && (sort === 'portion' || sort === 'standard') && maltidsnaring(maltid, lage).grupp === 'saknas'
+}
+
 export function Maltidsrad({ typ, maltid, lage, onTryck }: { typ: Maltidstyp; maltid: Maltid | undefined; lage: Planlage; onTryck: () => void }) {
   const klass = !maltid ? 'tom' : maltid.status === 'planerad' ? 'planerat' : maltid.status === 'ej_aten' ? 'ej-aten' : ''
   return (
@@ -254,6 +260,7 @@ export function Maltidsrad({ typ, maltid, lage, onTryck }: { typ: Maltidstyp; ma
       <span className="planrad-typ">{MALTIDSNAMN[typ]}</span>
       <span className={`planrad-innehall ${klass}`}>
         {maltid ? maltidsnamn(maltid, lage) : '+'}
+        {maltid && naringSaknas(maltid, lage) && <span className="varningstext"> · näring saknas</span>}
         {maltid?.status === 'genomford' && <span className="bock"> ✓</span>}
         {maltid?.status === 'ej_aten' && <span className="svag"> · åts inte</span>}
         {maltid?.planerat && <span className="svag"> · planerat {maltidsnamn({ innehall: maltid.planerat }, lage).toLocaleLowerCase('sv')}</span>}

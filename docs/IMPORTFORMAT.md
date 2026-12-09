@@ -144,6 +144,17 @@ Portioner som inte används av någon måltid och inte fryses hamnar i kylen som
 | `beskrivning` | nej | För matsal och ute |
 | `kcal` | nej | För ute: uppskattad energi. Saknas den är näringen okänd. |
 
+**Standardmåltid** (valfri lista `standardmaltider`):
+
+| Fält | Krävs | Kommentar |
+|---|---|---|
+| `namn` | ja | Samma namn som måltiderna använder i `standard` |
+| `typ` | nej | `"frukost"`, `"lunch"`, `"middag"`, `"mellanmal"`. Saknas den tas typen från första måltiden som använder den. |
+| `beskrivning` | nej | |
+| `naring` | nej | `kcal`, `protein`, `kolhydrater`, `fett`, `fiber` per gång – samma regler som receptets näring |
+
+En standardmåltid som redan finns i appen (samma namn) ändras inte – din version behålls. En som saknas skapas med näringen ur listan. Saknas den i listan också skapas den utan näring och markeras *Näring saknas* i appen tills du fyller i den.
+
 En veckomeny kan också ha `recept` – en lista med nya recept i samma format som i avsnitt 3 – och ett valfritt `namn`.
 
 **Exempel:**
@@ -156,6 +167,9 @@ En veckomeny kan också ha `recept` – en lista med nya recept i samma format s
   "data": [
     {
       "namn": "Exempelvecka",
+      "standardmaltider": [
+        { "namn": "Havregrynsgröt", "typ": "frukost", "beskrivning": "med bär och mjölk", "naring": { "kcal": 350, "protein": 15, "kolhydrater": 50, "fett": 8, "fiber": 6 } }
+      ],
       "tillagningar": [
         { "ref": "gratang", "recept": "Kycklinggratäng med potatis", "datum": "2027-01-10", "portioner": 4, "frys": 1 }
       ],
@@ -338,7 +352,7 @@ I appen heter grupperna *Läggs till*, *Finns redan med annat innehåll*, *Hoppa
 | `portioner` | 1–50 |
 | `datum` | Giltigt datum. Framtida datum i dagslogg → varning. |
 
-**Veckomeny:** ett recept som inte finns i biblioteket eller i samma import ger *fel* för den tillagningen och dess måltider. Ett recept som bara finns i samma import importeras först, i receptdelen av förhandsgranskningen; sedan kan veckomenyn importeras. En standardmåltid som inte finns skapas (utan näring) och visas under *Läggs till*. Fler måltider (plus frysportioner) på en tillagning än den har portioner ger *fel*. Två måltider på samma dag och måltidstyp ger *fel* för den andra. En måltid som redan är registrerad (genomförd eller ej äten) rörs aldrig. En tillagning av samma recept samma dag som redan finns *hoppas över*, med sina måltider – så blir det inga dubbla ingredienser om samma meny importeras två gånger. Matsalsvärden kopieras från inställningarna. Importen kan ångras direkt efteråt.
+**Veckomeny:** ett recept som inte finns i biblioteket eller i samma import ger *fel* för den tillagningen och dess måltider. Ett recept som bara finns i samma import importeras först, i receptdelen av förhandsgranskningen; sedan kan veckomenyn importeras. En standardmåltid som inte finns skapas – med näringen ur `standardmaltider` om den finns där, annars utan näring – och visas under *Läggs till* med sin näring eller *Näring saknas*. En standardmåltid som redan finns ändras aldrig. Fler måltider (plus frysportioner) på en tillagning än den har portioner ger *fel*. Två måltider på samma dag och måltidstyp ger *fel* för den andra. En måltid som redan är registrerad (genomförd eller ej äten) rörs aldrig. En tillagning av samma recept samma dag som redan finns *hoppas över*, med sina måltider – så blir det inga dubbla ingredienser om samma meny importeras två gånger. Matsalsvärden kopieras från inställningarna. Importen kan ångras direkt efteråt.
 
 ## 9. Tolerant tolkning
 

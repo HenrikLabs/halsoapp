@@ -216,6 +216,27 @@ const INTERNA_FALT = new Set(['id', 'skapad', 'andrad', 'arExempel', 'arkiverad'
 const INGREDIENSFALT = new Set(['namn', 'mangd', 'enhet', 'kategori', 'basvara', 'anteckning'])
 const NARINGSFALT = ['kcal', 'protein', 'kolhydrater', 'fett', 'fiber'] as const
 
+/**
+ * Läser näringsvärden (recept och standardmåltider). Saknade eller oläsliga värden blir okända (null),
+ * aldrig 0, och ger en varning. Går värdena inte ihop läggs en varning till.
+ */
+export function tolkaNaring(radata: unknown, varningar: string[]): Naring {
+  const naring: Naring = { kcal: null, protein: null, kolhydrater: null, fett: null, fiber: null }
+  if (radata === undefined || radata === null) return naring
+  if (!arObjekt(radata)) {
+    varningar.push('Näringsvärdena kan inte läsas och sparas som okända.')
+    return naring
+  }
+  for (const f of NARINGSFALT) {
+    const v = tal(radata[f])
+    if (Number.isNaN(v) || (v !== null && v < 0)) varningar.push(`Näring: ${f} ”${String(radata[f])}” kan inte läsas och sparas som okänt.`)
+    else naring[f] = v
+  }
+  const rimlighet = rimlighetskontroll(naring)
+  if (rimlighet.status === 'avviker') varningar.push(`Näringen går inte ihop: ${rimlighetstext(rimlighet)}`)
+  return naring
+}
+
 /** Tal ur JSON-tal eller text (”80,5”, ”6 500”). undefined = saknas, NaN = ogiltigt. */
 function tal(v: unknown): number | null | typeof NaN {
   if (v === undefined || v === null || v === '') return null
@@ -329,20 +350,7 @@ export function valideraRecept(radata: unknown, nummer: number, nu: string, nytt
   }
   if (instruktioner.length === 0) fel.push('Instruktioner saknas.')
 
-  const naring: Naring = { kcal: null, protein: null, kolhydrater: null, fett: null, fiber: null }
-  if (radata.naringPerPortion !== undefined && radata.naringPerPortion !== null) {
-    if (!arObjekt(radata.naringPerPortion)) {
-      varningar.push('Näringsvärdena kan inte läsas och sparas som okända.')
-    } else {
-      for (const f of NARINGSFALT) {
-        const v = tal(radata.naringPerPortion[f])
-        if (Number.isNaN(v) || (v !== null && v < 0)) varningar.push(`Näring: ${f} ”${String(radata.naringPerPortion[f])}” kan inte läsas och sparas som okänt.`)
-        else naring[f] = v
-      }
-    }
-  }
-  const rimlighet = rimlighetskontroll(naring)
-  if (rimlighet.status === 'avviker') varningar.push(`Näringen går inte ihop: ${rimlighetstext(rimlighet)}`)
+  const naring = tolkaNaring(radata.naringPerPortion, varningar)
 
   const tid = (falt: 'aktivTidMin' | 'totalTidMin', etikett: string): number | null => {
     const v = tal(radata[falt])

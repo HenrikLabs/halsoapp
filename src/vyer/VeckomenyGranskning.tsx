@@ -5,6 +5,8 @@ import type { StadigDatabas } from '../db/databas'
 import { tidpunkt, formateraDatum } from '../lib/datum'
 import { korPlanandring, lasPlanlage, type Andring } from '../plan/andringar'
 import { MALTIDSNAMN } from '../plan/maltider'
+import { saknarNaring } from '../plan/naring'
+import { formateraKcal, formateraProtein } from '../lib/tal'
 import { raknaVeckomeny, tillampaVeckomeny, tolkaVeckomeny, vantarPaRecept, type Krockval, type Veckomenyplan } from '../plan/veckomeny'
 import { Grupp } from './DagsloggGranskning'
 
@@ -148,12 +150,28 @@ function Plan({ plan, krockval }: { plan: Veckomenyplan; krockval: Krockval }) {
           </li>
         ))}
         {plan.nyaStandard.map((n) => (
-          <li key={n} className="importrad">
-            <span>Ny standardmåltid: {n}</span>
-            <span className="svag">Utan näring – fyll i under Inställningar → Mat.</span>
+          <li key={n.namn} className="importrad">
+            <span>
+              Ny standardmåltid: {n.namn} <span className="svag">({MALTIDSNAMN[n.typ].toLowerCase()})</span>
+            </span>
+            {saknarNaring(n.naring) ? (
+              <span className="varningstext">Näring saknas – fyll i under Inställningar → Mat.</span>
+            ) : (
+              <span className="svag siffror">
+                {formateraKcal(n.naring.kcal)} kcal · {formateraProtein(n.naring.protein)} g protein
+              </span>
+            )}
+            {n.varningar.map((v) => (
+              <span key={v} className="varning">
+                {v}
+              </span>
+            ))}
           </li>
         ))}
       </Grupp>
+      {plan.befintligaStandard.length > 0 && (
+        <p className="falt-hjalp">Finns redan, din version behålls: {plan.befintligaStandard.join(', ')}.</p>
+      )}
       {krockar.length > 0 && (
         <Grupp rubrik={`Det finns redan en planerad måltid (${krockar.length}) – ${krockval === 'ersatt' ? 'ersätts' : 'behålls'}`}>
           {krockar.map((m) => (
