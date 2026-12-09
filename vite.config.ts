@@ -31,8 +31,8 @@ export default defineConfig({
         start_url: BAS,
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#F7F5F1',
-        theme_color: '#2E6B57',
+        background_color: '#F4F3EF',
+        theme_color: '#F4F3EF',
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
