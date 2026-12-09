@@ -254,7 +254,7 @@ Alla är rena funktioner med tester.
   5. Okänd mängd (`mangd: null`) visas som ”efter behov”, aldrig som 0.
   6. Lägg till återkommande och egna varor. Basvaror hamnar under ”Kolla hemma”.
   7. Kategori: användarens val i `varukategori` först, annars ingrediensens `kategori`, annars *Övrigt*. Sektionerna visas i butikens ordning.
-  8. Visa i lämplig enhet: 1 000 g eller mer som kg, 1 000 ml eller mer som l, annars dl eller ml.
+  8. Visa i lämplig enhet: 1 000 g eller mer som kg. Volymer räknas i ml men visas i köksmått: 1 000 ml eller mer som l, 50 ml eller mer som dl, 15 ml eller mer som msk, 5 ml eller mer som tsk, annars krm. Skedmått avrundas till halva.
 - **Påminnelser:** portion i frysen kopplad till en måltid i dag eller i morgon → ”ta fram”. Planerad tillagning i dag, eller försenad högst 7 dagar → ”laga”. Tillgänglig kylportion som legat `kylHallbarhetDagar` dagar eller mer (räknat från tining eller tillagning) → ”ät eller frys”.
 
 ## 6. Historik

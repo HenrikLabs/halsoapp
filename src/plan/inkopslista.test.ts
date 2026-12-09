@@ -86,7 +86,17 @@ describe('enheter', () => {
     expect(visaMangd('vikt', 150)).toBe('150 g')
     expect(visaMangd('volym', 1500)).toBe('1,5 l')
     expect(visaMangd('volym', 250)).toBe('2,5 dl')
-    expect(visaMangd('volym', 45)).toBe('45 ml')
+    // Köksmått för små volymer, räknat i ml i bakgrunden.
+    expect(visaMangd('volym', 60)).toBe('0,6 dl')
+    expect(visaMangd('volym', 50)).toBe('0,5 dl')
+    expect(visaMangd('volym', 45)).toBe('3 msk')
+    expect(visaMangd('volym', 22.5)).toBe('1 ½ msk')
+    expect(visaMangd('volym', 15)).toBe('1 msk')
+    expect(visaMangd('volym', 10)).toBe('2 tsk')
+    expect(visaMangd('volym', 7.5)).toBe('1 ½ tsk')
+    expect(visaMangd('volym', 5)).toBe('1 tsk')
+    expect(visaMangd('volym', 2)).toBe('2 krm')
+    expect(visaMangd('volym', 0.5)).toBe('½ krm')
     expect(visaMangd('st', 1.5)).toBe('1 ½ st')
   })
 
@@ -109,7 +119,7 @@ describe('inköpslistan', () => {
     expect(rad(l, 'gul lök')?.mangdtext).toBe('2 ½ st')
     expect(rad(l, 'gul lök')?.recept).toEqual(['Testgratäng', 'Testwok'])
     expect(rad(l, 'matlagningsgrädde')?.mangdtext).toBe('4 dl')
-    expect(rad(l, 'soja')?.mangdtext).toBe('45 ml')
+    expect(rad(l, 'soja')?.mangdtext).toBe('3 msk')
     expect(rad(l, 'chili')?.mangdtext).toBe('efter behov')
     expect(l.tillagningar).toBe(2)
   })
@@ -199,7 +209,7 @@ describe('scenario: gratäng på söndag, fyra portioner, tre äts och en fryses
     expect(rad(l, 'potatis')?.mangdtext).toBe('800 g')
     expect(rad(l, 'gul lök')?.mangdtext).toBe('1 st')
     expect(rad(l, 'matlagningsgrädde')?.mangdtext).toBe('2 dl')
-    expect(rad(l, 'salt')?.mangdtext).toBe('5 ml')
+    expect(rad(l, 'salt')?.mangdtext).toBe('1 tsk')
 
     // När gratängen är lagad (Ja på söndagen) försvinner den från listan.
     bekraftaDag(kopia, '2027-01-10')

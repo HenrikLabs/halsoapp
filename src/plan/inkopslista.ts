@@ -28,15 +28,21 @@ export function normaliseraMangd(mangd: number, enhet: Enhet | null): { grupp: E
   return { grupp: 'utan', mangd }
 }
 
-/** Mängd i läsbar enhet: 1 000 g eller mer som kg, 1 000 ml eller mer som l, 100 ml eller mer som dl. */
+/**
+ * Mängd i läsbar enhet. Volymer summeras i ml men visas i köksmått:
+ * 1 000 ml eller mer som l, 50 ml eller mer som dl, 15 ml eller mer som msk, 5 ml eller mer som tsk,
+ * annars krm. Skedmått avrundas till halva (”1 ½ msk”). Vikt: 1 000 g eller mer som kg.
+ */
 export function visaMangd(grupp: Enhetsgrupp, mangd: number): string {
   switch (grupp) {
     case 'vikt':
       return mangd >= 1000 ? formateraMangd(mangd / 1000, 'kg') : formateraMangd(mangd, 'g')
     case 'volym':
       if (mangd >= 1000) return formateraMangd(mangd / 1000, 'l')
-      if (mangd >= 100) return formateraMangd(mangd / 100, 'dl')
-      return formateraMangd(mangd, 'ml')
+      if (mangd >= 50) return formateraMangd(mangd / 100, 'dl')
+      if (mangd >= 15) return formateraMangd(mangd / 15, 'msk')
+      if (mangd >= 5) return formateraMangd(mangd / 5, 'tsk')
+      return formateraMangd(mangd, 'krm')
     case 'st':
       return formateraMangd(mangd, 'st')
     case 'utan':
