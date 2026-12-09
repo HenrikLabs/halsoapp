@@ -289,5 +289,22 @@ Ett tomt värde i inställningarna betyder *saknas*. Värdena kopieras till mål
 
 ### 2026-12-09 – Designfas: tre visuella riktningar (preliminärt)
 
-**Beslut:** Tre riktningar har tagits fram som skisser i `docs/design/`: A – Nordiskt lugn (rekommenderas), B – Klar precision och C – Varm och köksnära. Gemensamt för alla: trendvikten överst på Idag efter registrering, konsekventa markörer för äten, planerad, okänd och tom måltid, ”saknar näring” i dämpad grå i stället för bärnsten, och en rubrik som krymper vid rullning i Vecka. Väntar på användarens val.
+**Beslut:** Tre riktningar har tagits fram som skisser i `docs/design/`: A – Nordiskt lugn (rekommenderas), B – Klar precision och C – Varm och köksnära. Gemensamt för alla: trendvikten överst på Idag efter registrering, konsekventa markörer för äten, planerad, okänd och tom måltid, ”saknar näring” i dämpad grå i stället för bärnsten, och en rubrik som krymper vid rullning i Vecka. Användaren valde A med Inter – se nästa beslut.
 **Varför:** `DESIGNPRINCIPER.md`, avsnitt 10. Skisserna ändrar inga funktioner. Valet styr designsystemet som sedan används i alla vyer.
+
+### 2026-12-09 – Designsystem: riktning A med Inter
+
+**Beslut:** Användaren valde riktning A – Nordiskt lugn, med typsnittet Inter i stället för systemets. Designsystemet ligger i `src/stil/tokens.css` (färger, typskala, avstånd, rundning, rörelse) och `src/stil/stil.css`, och används i alla vyer. Inga funktioner är ändrade.
+
+- **Typsnitt:** Inter (variabelt, SIL Open Font License) följer med appen som en enda fil, ca 80 kB, med latinska tecken plus `≈`, `−`, `→`, `×`, `↑` och `↓`. Ingen hämtning från nätet.
+- **Ikoner:** Material Symbols Rounded (Apache 2.0) som inbäddade SVG-banor i `src/komponenter/ikondata.ts`, kontur som standard och fylld för vald flik.
+- **Recept:** utan bild visas en liten symbol bredvid namnet så att ingredienserna syns direkt; med bild visas bilden stort överst. Näringen per portion visas som fyra nyckeltal med `≈`.
+- **De tre små förslagen:** ”saknar näring” i dämpad grå i stället för bärnsten, en rubrik som krymper när man rullar i Vecka, och knappen **Planera** med text.
+- **Markörer för måltider:** fylld punkt = äten, ring = planerad, streckad ring = okänd, streck = inget planerat. Formen bär betydelsen, inte färgen.
+- **Färger:** en accent (gran-grön) för knappar och vald flik. Data (trendlinje och vägningar) i blågrått, aldrig grönt eller rött. Bärnsten bara för det som verkligen behöver uppmärksamhet. Ett test (`src/stil/tokens.test.ts`) kontrollerar att färgparen klarar 4,5:1 för text och 3:1 för grafik i både ljust och mörkt läge.
+- **Träffytor:** minst 48 × 48 px. Knappar som ser 40 px höga ut har en osynlig träffyta på 48 px.
+- **Rörelse:** alla övergångar använder tre tider (150, 220, 320 ms) och stängs av helt med `prefers-reduced-motion`.
+- **Appikon och statusfält:** ikonen och startskärmen följer den nya gran-gröna färgen. `theme-color` är `#F4F3EF` i ljust och `#131513` i mörkt läge, samma som bakgrunden.
+- **Inget temaval** i appen. Ljust och mörkt följer telefonen.
+
+**Varför:** `DESIGNPRINCIPER.md`. Inter ger samma utseende på alla telefoner och tydliga siffror med fast bredd. Allt följer med appen, så den fungerar helt offline och utan externa anrop.

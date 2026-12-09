@@ -1,7 +1,42 @@
-# Designfasen – tre visuella riktningar
+# Designfasen
 
-> Steg 1 av designfasen, före fas 7. Underlag: `docs/DESIGNPRINCIPER.md`, avsnitt 10.
-> **Bara skisser.** Ingenting i själva appen är ändrat. All data i bilderna är påhittad.
+## Resultat: riktning A med Inter
+
+Valet blev **A – Nordiskt lugn**, med typsnittet **Inter**. Bilderna nedan är tagna från den riktiga appen med påhittad data (onsdag 9 december 2026). Beslutet och detaljerna står i `docs/BESLUT.md`.
+
+![Efter designfasen, ljust läge](efter/oversikt-ljust.png)
+
+![Efter designfasen, mörkt läge](efter/oversikt-morkt.png)
+
+| Vy | Ljust | Mörkt |
+|---|---|---|
+| Idag | [idag-ljust](efter/idag-ljust.png) | [idag-morkt](efter/idag-morkt.png) |
+| Morgonregistreringen | [registrering-ljust](efter/registrering-ljust.png) | [registrering-morkt](efter/registrering-morkt.png) |
+| Vecka | [vecka-ljust](efter/vecka-ljust.png) | [vecka-morkt](efter/vecka-morkt.png) |
+| Vecka, rullad till i dag | [vecka-idag-ljust](efter/vecka-idag-ljust.png) | [vecka-idag-morkt](efter/vecka-idag-morkt.png) |
+| Handla | [handla-ljust](efter/handla-ljust.png) | [handla-morkt](efter/handla-morkt.png) |
+| Recept | [recept-ljust](efter/recept-ljust.png) | [recept-morkt](efter/recept-morkt.png) |
+| Kokläget | [koklage-ljust](efter/koklage-ljust.png) | [koklage-morkt](efter/koklage-morkt.png) |
+| Utveckling | [utveckling-ljust](efter/utveckling-ljust.png) | [utveckling-morkt](efter/utveckling-morkt.png) |
+
+**Det viktigaste som ändrats**
+
+- Inter och Material Symbols följer med appen. Inget hämtas från nätet.
+- Idag: trendvikten överst som ett kort efter morgonregistreringen, med morgonens värden längst ner.
+- Vecka: markörer för äten (●), planerad (○), okänd (◌) och inget planerat (–). Knappen **+ Planera** har text och följer med i en liten rubrik när man rullar.
+- Recept: en liten symbol bredvid namnet när bild saknas, så att ingredienserna syns direkt. Med bild visas bilden stort. Näringen som fyra nyckeltal.
+- ”Saknar näring” i dämpad grå i stället för bärnsten.
+- Rader som hör ihop ligger i tonade grupper. Data i blågrått, aldrig grönt eller rött.
+- Träffytor minst 48 px, kontrast enligt avsnitt 8 (kontrolleras av ett test), förstorad text (130 %) bryter inte layouten, och all rörelse stängs av med ”minska rörelse”.
+- Ny appikon och färg i statusfältet för ljust och mörkt läge.
+
+**Skapa om bilderna:** starta `npm run dev`, kör sedan `node docs/design/skisskod/skarmdumpar.mjs docs/design/efter` och `node docs/design/skisskod/efter-oversikt.mjs docs/design/efter`. Fler vyer för kontroll kan tas med namn, t.ex. `… docs/design/efter 1 kyl,sondag,importera`, och `STADIG_TEXT=1.3` ger förstorad text.
+
+---
+
+## Steg 1: tre visuella riktningar
+
+> Underlag: `docs/DESIGNPRINCIPER.md`, avsnitt 10. Skisserna nedan gjordes före valet och ändrade ingenting i appen. All data i bilderna är påhittad.
 
 Varje riktning visas med fyra skärmar i mobilstorlek (412 × 915 punkter, som en vanlig Android-telefon), i ljust och mörkt läge:
 
@@ -12,11 +47,11 @@ Varje riktning visas med fyra skärmar i mobilstorlek (412 × 915 punkter, som e
 
 Alla tre riktningarna har samma innehåll och samma funktioner som appen har i dag. Det som skiljer är färg, typsnitt, ikoner, rundning och täthet.
 
-**Välj en riktning** – eller säg vad du vill blanda, till exempel ”A, men med typsnittet från B”.
+Valet blev A, men med typsnittet Inter från B (se *Resultat* ovan).
 
 ---
 
-## A – Nordiskt lugn
+### A – Nordiskt lugn
 
 Varma grå toner, en djup gran-grön accent och systemets typsnitt (Roboto). Material 3-känsla: innehållet samlas i tonade grupper med rundade hörn, och den aktiva fliken får en ”pill”.
 
@@ -47,7 +82,7 @@ Varma grå toner, en djup gran-grön accent och systemets typsnitt (Roboto). Mat
 
 ---
 
-## B – Klar precision
+### B – Klar precision
 
 Kalla grå toner, indigo accent och typsnittet Inter som följer med appen. Platt och stram: hela rader med tunna linjer, rubriker i små versaler, mindre rundning och tätare innehåll.
 
@@ -77,7 +112,7 @@ Kalla grå toner, indigo accent och typsnittet Inter som följer med appen. Plat
 
 ---
 
-## C – Varm och köksnära
+### C – Varm och köksnära
 
 Varm benvit bas, en dämpad terrakotta som accent och typsnittet Figtree som följer med appen. Luftigt och mjukt: större rubriker, mycket luft, få linjer, stora rundningar.
 
@@ -107,7 +142,7 @@ Varm benvit bas, en dämpad terrakotta som accent och typsnittet Figtree som fö
 
 ---
 
-## Rekommendation: A – Nordiskt lugn
+### Rekommendation: A – Nordiskt lugn
 
 A uppfyller målbilden bäst: modern och professionell, men lugn. Den bygger på mönster du redan kan från Android, vilket forskningen i `DESIGNPRINCIPER.md` säger är viktigast för användbarheten, och den får en egen identitet genom den varma gråskalan, gran-accenten och de tonade grupperna. Viktgrafen och näringen visas i en neutral blågrå datafärg, aldrig i grönt eller rött.
 
@@ -115,7 +150,7 @@ Om du vill att appen ska se exakt likadan ut oavsett telefon kan A få ett medf�
 
 ---
 
-## Bedömning enligt avsnitt 10
+### Bedömning enligt avsnitt 10
 
 | Kriterium | A | B | C |
 |---|---|---|---|
@@ -148,7 +183,7 @@ Uträknad enligt WCAG för färgerna i bilderna. Krav enligt avsnitt 8: text 4,5
 
 ---
 
-## Gemensamt för alla riktningar
+### Gemensamt för alla riktningar
 
 Det här är förslag på hur innehållet visas. Inga funktioner ändras.
 
@@ -161,13 +196,13 @@ Det här är förslag på hur innehållet visas. Inga funktioner ändras.
 - **Navigationsfältet** visar ikon och etikett för alla fem flikar, fylld ikon och pill för den aktiva.
 - Alla träffytor är minst 48 × 48 punkter.
 
-## Att tänka på när designsystemet byggs
+### Att tänka på när designsystemet byggs
 
 - Tecknet ≈ finns inte i typsnittens latinska grunduppsättning. Om B eller C väljs ska ≈ och − tas med när typsnittet förbereds.
 - Ikonerna läggs in som SVG i appen. Material Symbols och Phosphor har öppna licenser (Apache 2.0 respektive MIT), och typsnitten Inter och Figtree har SIL Open Font License.
 - Kontrasten kontrolleras igen med de slutliga färgerna, och appen testas med 130 % textstorlek.
 
-## Så togs bilderna fram
+### Så togs bilderna fram
 
 Skisserna är statiska HTML-sidor som fotograferades med webbläsaren Chromium. Koden finns i `skisskod/`:
 
