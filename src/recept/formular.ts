@@ -2,6 +2,7 @@
 import type { Naring, Recept } from '../db/typer'
 import { formateraDecimal, tolkaDecimal } from '../lib/tal'
 import { ingrediensTillRad, tolkaIngredienstext } from './ingrediensrad'
+import { tolkaTaggtext } from './taggar'
 
 export const NARINGSFALT = ['kcal', 'protein', 'kolhydrater', 'fett', 'fiber'] as const
 
@@ -97,11 +98,7 @@ export function receptFranFormular(
 
   if (Object.keys(fel).length > 0 || !portioner.ok || portioner.varde === null) return { ok: false, fel }
 
-  const sett = new Set<string>()
-  const taggar = f.taggar
-    .split(',')
-    .map((t) => t.trim().toLocaleLowerCase('sv'))
-    .filter((t) => t !== '' && !sett.has(t) && sett.add(t))
+  const taggar = tolkaTaggtext(f.taggar)
 
   return {
     ok: true,

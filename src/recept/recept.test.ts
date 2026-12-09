@@ -5,10 +5,11 @@ import { extraheraInstruktion } from './aiInstruktion'
 import { bytesIDataUrl, malstorlek } from './bildstorlek'
 import { receptsymbol } from './kategori'
 import { ingrediensTillRad, tolkaIngrediensrad, tolkaIngredienstext, tolkaMangd } from './ingrediensrad'
-import { TOMT_FILTER, filtreraRecept, sorteraRecept, taggarIBiblioteket } from './lista'
+import { TOMT_FILTER, antalFilter, filtreraRecept, sorteraRecept, taggarIBiblioteket } from './lista'
 import { proteintathet, rimlighetskontroll, rimlighetstext } from './naring'
 import { formateraMangd, skalaIngredienser } from './skalning'
 import { kompakt, matcharSok, normaliseraNamn, sokform } from './sok'
+import { FORESLAGNA_TAGGAR, allaTaggar, tolkaTaggtext, vaxlaTaggIText } from './taggar'
 import { ingredienserISteg } from './steg'
 
 const ingrediens = (namn: string, mangd: number | null, enhet: Ingrediens['enhet']): Ingrediens => ({
@@ -220,6 +221,13 @@ describe('receptlistan', () => {
     expect(ids(filtreraRecept(recept, { ...TOMT_FILTER, maxKcal: 500 }))).toEqual(['a', 'e'])
     expect(ids(filtreraRecept(recept, { ...TOMT_FILTER, maxTid: 60 }))).toEqual(['a', 'e'])
     expect(ids(filtreraRecept(recept, { ...TOMT_FILTER, minBetyg: 4 }))).toEqual(['a', 'e'])
+    expect(ids(filtreraRecept(recept, { ...TOMT_FILTER, maxKolhydrater: 30 }))).toEqual(['b'])
+    expect(ids(filtreraRecept(recept, { ...TOMT_FILTER, maxKolhydrater: 40 }))).toEqual(['b', 'e'])
+  })
+
+  it('räknar taggar som valda filter', () => {
+    expect(antalFilter(TOMT_FILTER)).toBe(0)
+    expect(antalFilter({ ...TOMT_FILTER, taggar: ['keto'], maxKolhydrater: 20 })).toBe(2)
   })
 
   it('sorterar med okända värden sist', () => {
@@ -253,6 +261,38 @@ describe('receptlistan', () => {
   })
 })
 
+describe('taggar', () => {
+  it('föreslår lågkolhydrat och keto', () => {
+    expect(FORESLAGNA_TAGGAR).toContain('lågkolhydrat')
+    expect(FORESLAGNA_TAGGAR).toContain('keto')
+  })
+
+  it('tolkar taggfältet med gemener och utan dubbletter', () => {
+    expect(tolkaTaggtext(' Keto, lågkolhydrat ,keto,, Min  egen ')).toEqual(['keto', 'lågkolhydrat', 'min egen'])
+  })
+
+  it('lägger till och tar bort en tagg i fältet', () => {
+    expect(vaxlaTaggIText('vardag', 'Keto')).toBe('vardag, keto')
+    expect(vaxlaTaggIText('vardag, keto', 'keto')).toBe('vardag')
+    expect(vaxlaTaggIText('', 'helg')).toBe('helg')
+  })
+
+  it('visar förslagen först och sedan egna taggar i bokstavsordning', () => {
+    const alla = allaTaggar([
+      { tagg: 'gryta', antal: 2 },
+      { tagg: 'zucchini', antal: 1 },
+      { tagg: 'barnvänligt', antal: 3 },
+    ])
+    expect(alla.slice(0, FORESLAGNA_TAGGAR.length).map((t) => t.tagg)).toEqual([...FORESLAGNA_TAGGAR])
+    expect(alla.find((t) => t.tagg === 'gryta')).toEqual({ tagg: 'gryta', antal: 2, forslag: true })
+    expect(alla.find((t) => t.tagg === 'keto')?.antal).toBe(0)
+    expect(alla.slice(FORESLAGNA_TAGGAR.length)).toEqual([
+      { tagg: 'barnvänligt', antal: 3, forslag: false },
+      { tagg: 'zucchini', antal: 1, forslag: false },
+    ])
+  })
+})
+
 describe('bilder', () => {
   it('skalar ner utan att förstora och behåller proportionerna', () => {
     expect(malstorlek(4000, 3000, 720)).toEqual({ bredd: 720, hojd: 540 })
@@ -282,5 +322,12 @@ describe('AI-instruktionen i docs', () => {
     expect(text).not.toBeNull()
     expect(text).toContain('"format": "halsoapp"')
     expect(text).toContain('## Mina preferenser')
+  })
+
+  it('föreslår alla taggar och ber om konsekventa ingrediensnamn', async () => {
+    const { readFileSync } = await import('node:fs')
+    const text = extraheraInstruktion(readFileSync(new URL('../../docs/AI-INSTRUKTION.md', import.meta.url), 'utf8')) ?? ''
+    for (const tagg of FORESLAGNA_TAGGAR) expect(text).toContain(tagg)
+    for (const namn of ['"gul lök"', '"kycklingfilé"', '"krossade tomater"']) expect(text).toContain(namn)
   })
 })

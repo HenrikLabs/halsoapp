@@ -19,6 +19,7 @@ import {
   type Receptfilter,
   type Sortering,
 } from '../../recept/lista'
+import { allaTaggar } from '../../recept/taggar'
 import { Exempelmarkering, Miniatyr, faktatext } from './delar'
 import { KopieraInstruktion } from './KopieraInstruktion'
 
@@ -59,7 +60,8 @@ export function Receptlista({ db }: { db: StadigDatabas }) {
 
   const bilder = useMemo(() => new Map((miniatyrer ?? []).map((m) => [m.receptId, m.bild])), [miniatyrer])
   const medBild = useMemo(() => new Set(bilder.keys()), [bilder])
-  const taggar = useMemo(() => taggarIBiblioteket(recept ?? []).slice(0, 15), [recept])
+  const ibiblioteket = useMemo(() => taggarIBiblioteket(recept ?? []), [recept])
+  const taggar = ibiblioteket.slice(0, 15)
   const visade = useMemo(
     () => sorteraRecept(filtreraRecept(recept ?? [], { ...filter, sok }, medBild), sortering),
     [recept, filter, sok, medBild, sortering],
@@ -69,7 +71,7 @@ export function Receptlista({ db }: { db: StadigDatabas }) {
 
   const aktiva = recept.filter((r) => !r.arkiverad)
   const exempel = aktiva.filter((r) => r.arExempel).length
-  const harFilter = filter.sok.trim() !== '' || filter.favoriter || filter.snabbt || filter.taggar.length > 0 || antalFilter(filter) > 0
+  const harFilter = filter.sok.trim() !== '' || filter.favoriter || filter.snabbt || antalFilter(filter) > 0
 
   function vaxlaTagg(tagg: string) {
     setFilter({ ...filter, taggar: filter.taggar.includes(tagg) ? filter.taggar.filter((t) => t !== tagg) : [...filter.taggar, tagg] })
@@ -191,6 +193,7 @@ export function Receptlista({ db }: { db: StadigDatabas }) {
           onSortering={(s) => void valjSortering(s)}
           onStang={() => setVisaFilter(false)}
           antal={visade.length}
+          taggar={allaTaggar(ibiblioteket)}
         />
       )}
       {visaMeny && <Receptmeny onStang={() => setVisaMeny(false)} />}
@@ -233,6 +236,7 @@ function Receptrad({ recept: r, bild, sortering }: { recept: Recept; bild: strin
 const TIDER = [15, 30, 45, 60] as const
 const PROTEIN = [20, 30, 40] as const
 const KCAL = [400, 500, 600, 700] as const
+const KOLHYDRATER = [10, 20, 40] as const
 const BETYG = [3, 4, 5] as const
 
 function Filterval<T extends number>({
@@ -269,6 +273,7 @@ function Filterblad({
   onSortering,
   onStang,
   antal,
+  taggar,
 }: {
   filter: Receptfilter
   sortering: Sortering
@@ -276,7 +281,10 @@ function Filterblad({
   onSortering: (s: Sortering) => void
   onStang: () => void
   antal: number
+  taggar: { tagg: string; antal: number; forslag: boolean }[]
 }) {
+  const vaxla = (tagg: string) =>
+    onFilter({ ...filter, taggar: filter.taggar.includes(tagg) ? filter.taggar.filter((t) => t !== tagg) : [...filter.taggar, tagg] })
   return (
     <Blad rubrik="Filter och sortering" onStang={onStang}>
       <fieldset className="val" style={{ marginTop: 16 }}>
@@ -293,7 +301,19 @@ function Filterblad({
       <Filterval etikett="Tid högst" varden={TIDER} text={(v) => `${v} min`} varde={filter.maxTid} onAndra={(v) => onFilter({ ...filter, maxTid: v })} />
       <Filterval etikett="Protein minst, per portion" varden={PROTEIN} text={(v) => `${v} g`} varde={filter.minProtein} onAndra={(v) => onFilter({ ...filter, minProtein: v })} />
       <Filterval etikett="Energi högst, per portion" varden={KCAL} text={(v) => `${v} kcal`} varde={filter.maxKcal} onAndra={(v) => onFilter({ ...filter, maxKcal: v })} />
+      <Filterval etikett="Kolhydrater högst, per portion" varden={KOLHYDRATER} text={(v) => `${v} g`} varde={filter.maxKolhydrater} onAndra={(v) => onFilter({ ...filter, maxKolhydrater: v })} />
       <Filterval etikett="Betyg minst" varden={BETYG} text={(v) => `${v} ★`} varde={filter.minBetyg} onAndra={(v) => onFilter({ ...filter, minBetyg: v })} />
+      <fieldset className="val">
+        <legend className="falt-etikett">Taggar</legend>
+        <div className="val-knappar">
+          {taggar.map((t) => (
+            <button key={t.tagg} type="button" className="val-knapp" aria-pressed={filter.taggar.includes(t.tagg)} onClick={() => vaxla(t.tagg)}>
+              {t.tagg} <span className="siffror svag">{t.antal}</span>
+            </button>
+          ))}
+        </div>
+        <span className="falt-hjalp">Receptet måste ha alla valda taggar. Egna taggar skriver du på receptet.</span>
+      </fieldset>
       <fieldset className="val">
         <legend className="falt-etikett">Bild</legend>
         <div className="val-knappar">

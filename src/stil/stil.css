@@ -879,6 +879,13 @@ textarea.inmatning {
   scrollbar-width: none;
 }
 
+.chips-radbrytning {
+  flex-wrap: wrap;
+  margin: -4px 0 16px;
+  padding: 0;
+  overflow: visible;
+}
+
 .chips::-webkit-scrollbar {
   display: none;
 }

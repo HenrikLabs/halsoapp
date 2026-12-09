@@ -59,16 +59,18 @@ Flera kuvert kan skickas på en gång, antingen som en lista `[ {...}, {...} ]` 
 
 | Fält | Krävs | Kommentar |
 |---|---|---|
-| `namn` | ja | Råvarans namn i grundform: ”gul lök”, inte ”1 finhackad gul lök” |
+| `namn` | ja | Råvarans namn i grundform, enkelt och konsekvent: ”gul lök”, inte ”1 finhackad gul lök”. Se *Ingrediensnamn* nedan. |
 | `mangd` | nej | Tal för hela receptet. `null` = efter smak. |
 | `enhet` | nej | En av enheterna ovan |
 | `kategori` | nej | Se kategorilistan nedan |
 | `basvara` | nej | `true` för salt, peppar, olja, kryddor och liknande |
 | `anteckning` | nej | Hur den förbereds: ”finhackad”, ”riven” |
 
+**Ingrediensnamn.** Inköpslistan summerar ingredienser med samma namn (gemener, utan extra mellanslag) från alla recept. Därför ska samma råvara alltid ha samma enkla namn, till exempel ”gul lök”, ”kycklingfilé”, ”krossade tomater”. Mängd, märke och förberedelse hör inte till namnet – förberedelsen skrivs i `anteckning`. ”Kycklingfilé” och ”kycklingbröst” blir två olika varor på listan (synonymer hanteras inte i version 1).
+
 **Kategorier** (förslag – användaren kan byta namn och ordning i appen): Frukt och grönt, Kött och chark, Mejeri och ägg, Bröd, Skafferi, Fryst, Kryddor, Övrigt.
 
-**Taggar** (förslag): vardag, helg, gratäng, ugnsrätt, meal prep, gryta, soppa, sallad, pasta, proteinrikt, snabbt, frysvänligt.
+**Taggar** (förslag): vardag, helg, gratäng, ugnsrätt, meal prep, gryta, soppa, sallad, pasta, proteinrikt, lågkolhydrat, keto, snabbt, frysvänligt. Egna taggar är tillåtna. Taggar sparas med gemener, och dubbletter tas bort. I appen går det att filtrera på alla taggar, både förslagen och egna.
 
 **Exempel:**
 
