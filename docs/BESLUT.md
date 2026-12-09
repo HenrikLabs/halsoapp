@@ -264,12 +264,12 @@ Ett tomt värde i inställningarna betyder *saknas*. Värdena kopieras till mål
 
 ### 2026-12-09 – Veckorapportens vecka och jämförelse med målen
 
-**Beslut:** Rapporten gäller en ISO-vecka. Görs den på lördag eller söndag gäller den innevarande vecka, annars förra; veckan kan bytas. Målen och veckans snitt står överst. Snittet räknas **bara på dagar med komplett näring** (minst en måltid, alla bekräftade och med energi); övriga dagar räknas upp med orsak. Protein jämförs bara på dagar där proteinet är känt för alla måltider. Målet som gäller veckans söndag används. Fält som registreras morgonen efter (steg, energi, hunger, mättnad, kostplan) visas som *väntar* i stället för *saknas*. Rapporten skrivs med vanliga mellanslag så att den går lätt att klistra in.
+**Beslut:** Rapporten gäller en ISO-vecka. Görs den på lördag eller söndag gäller den innevarande vecka, annars förra; veckan kan bytas. Målen och veckans snitt står överst. Snittet räknas **bara på dagar med komplett näring** (minst en måltid, alla bekräftade och med energi); övriga dagar räknas upp med orsak. Protein jämförs bara på dagar där proteinet är känt för alla måltider. Målet som gäller veckans söndag används. Fält som registreras morgonen efter (steg, energi, hunger, mättnad, kostplan) visas som *väntar* i stället för *saknas*. Rapporten skrivs med vanliga mellanslag så att den går lätt att klistra in. Godkänt av användaren.
 **Varför:** Ett snitt där okända måltider räknas som 0 skulle se ut som undereating. Söndagens steg kan inte finnas förrän på måndagen.
 
 ### 2026-12-09 – Söndagsgenomgångens läge
 
-**Beslut:** Läget (`vecka`, `steg`, `startad`, `klar`) sparas i `meta` under `sondagsflode`. Idag visar **Starta** på söndagsdagen och **Fortsätt** så länge en påbörjad genomgång är högst 6 dagar gammal. Reflektion och frågor sparas per vecka (`rapporttext:<måndag>`). Steg 3 och 4 leder till de vanliga flikarna; en rad överst i Vecka, Handla och Importera leder tillbaka.
+**Beslut:** Läget (`vecka`, `steg`, `startad`, `klar`) sparas i `meta` under `sondagsflode`. Idag visar **Starta** på söndagsdagen och **Fortsätt** så länge en påbörjad genomgång är högst 6 dagar gammal. Reflektion och frågor sparas per vecka (`rapporttext:<måndag>`). Steg 3 och 4 leder till de vanliga flikarna; en rad överst i Vecka, Handla och Importera leder tillbaka. Godkänt av användaren.
 **Varför:** Ingen ny databasversion behövs, och planering och inköp görs i de vyer användaren redan känner.
 
 ### 2026-12-09 – Påminnelse om säkerhetskopia
