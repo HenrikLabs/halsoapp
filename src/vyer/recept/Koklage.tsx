@@ -8,11 +8,18 @@ import type { Recept } from '../../db/typer'
 import { IkonStang } from '../../komponenter/Ikoner'
 import { formateraDecimal } from '../../lib/tal'
 import { formateraMangd, skalaIngredienser } from '../../recept/skalning'
+import { tidpunkt } from '../../lib/datum'
+import { korPlanandring } from '../../plan/andringar'
+import { markeraLagad } from '../../plan/tillagning'
+import { useIdag } from '../../app/hooks'
+import type { Tillagning } from '../../db/typer'
 import { ingredienserISteg } from '../../recept/steg'
 
-export function Koklage({ db, id, portioner }: { db: StadigDatabas; id: string; portioner: number | null }) {
+export function Koklage({ db, id, portioner, tillagningId }: { db: StadigDatabas; id: string; portioner: number | null; tillagningId: string | null }) {
   const recept = useFraga(useCallback(() => db.recept.get(id).then((r) => r ?? null), [db, id]))
-  if (recept === undefined) return null
+  const tillagning = useFraga(useCallback(() => (tillagningId ? db.tillagning.get(tillagningId).then((t) => t ?? null) : Promise.resolve(null)), [db, tillagningId]))
+  const idag = useIdag()
+  if (recept === undefined || tillagning === undefined) return null
   if (recept === null) {
     return (
       <main className="sida">
@@ -28,16 +35,32 @@ export function Koklage({ db, id, portioner }: { db: StadigDatabas; id: string; 
     )
   }
   const giltiga = portioner !== null && portioner >= 1 && portioner <= 50 ? portioner : recept.portioner
-  return <Steg recept={recept} portioner={giltiga} />
+  const lagad =
+    tillagning && tillagning.status === 'planerad'
+      ? async () => {
+          await korPlanandring(db, tidpunkt(), (k) => markeraLagad(k, tillagning.id, idag, recept))
+        }
+      : null
+  return <Steg recept={recept} portioner={tillagning ? tillagning.portioner : giltiga} tillagning={tillagning} onLagad={lagad} />
 }
 
-function Steg({ recept: r, portioner }: { recept: Recept; portioner: number }) {
+function Steg({
+  recept: r,
+  portioner,
+  tillagning,
+  onLagad,
+}: {
+  recept: Recept
+  portioner: number
+  tillagning: Tillagning | null
+  onLagad: (() => Promise<void>) | null
+}) {
   // Steg 0 visar alla ingredienser, sedan ett steg per instruktion.
   const [steg, setSteg] = useState(0)
   const skarm = useHallSkarmenTand()
   const ingredienser = skalaIngredienser(r.ingredienser, r.portioner, portioner)
   const antal = r.instruktioner.length
-  const stang = useCallback(() => tillbaka('recept', r.id), [r.id])
+  const stang = useCallback(() => (tillagning ? tillbaka('vecka', 'tillagning', tillagning.id) : tillbaka('recept', r.id)), [r.id, tillagning])
 
   useEffect(() => {
     const tangent = (e: KeyboardEvent) => {
@@ -49,7 +72,11 @@ function Steg({ recept: r, portioner }: { recept: Recept; portioner: number }) {
     return () => document.removeEventListener('keydown', tangent)
   }, [antal, stang])
 
-  const nasta = () => (steg >= antal ? stang() : setSteg(steg + 1))
+  const nasta = () => {
+    if (steg < antal) setSteg(steg + 1)
+    else if (onLagad) void onLagad().then(stang)
+    else stang()
+  }
   const forra = () => setSteg(Math.max(0, steg - 1))
   const visade = steg === 0 ? ingredienser : ingredienserISteg(r.instruktioner[steg - 1] ?? '', ingredienser)
 
@@ -69,7 +96,7 @@ function Steg({ recept: r, portioner }: { recept: Recept; portioner: number }) {
         ))}
       </div>
 
-      <div className="koklage-innehall" onClick={(e) => (e.clientX > window.innerWidth / 2 ? nasta() : forra())}>
+      <div className="koklage-innehall" onClick={(e) => (e.clientX > window.innerWidth / 2 ? steg < antal && nasta() : forra())}>
         {steg === 0 && <p className="koklage-steg" style={{ marginBottom: 16 }}>{r.namn}</p>}
         {visade.length > 0 && (
           <ul className="koklage-ingredienser">
@@ -92,7 +119,7 @@ function Steg({ recept: r, portioner }: { recept: Recept; portioner: number }) {
           Föregående
         </button>
         <button type="button" className="knapp knapp-primar" onClick={nasta}>
-          {steg === 0 ? 'Börja' : steg >= antal ? 'Klar' : 'Nästa'}
+          {steg === 0 ? 'Börja' : steg >= antal ? (onLagad ? 'Klar – lagad' : 'Klar') : 'Nästa'}
         </button>
       </div>
     </div>

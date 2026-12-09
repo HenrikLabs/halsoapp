@@ -128,15 +128,6 @@ export function taBortTillagning(kopia: Arbetskopia, tillagningId: string): stri
   return null
 }
 
-/** Följer en planerad tillagning receptets aktuella näring? Lagade tillagningar är låsta. */
-export function uppdateraPlaneradNaring(kopia: Arbetskopia, recept: Pick<Recept, 'id' | 'namn' | 'naringPerPortion'>): void {
-  for (const t of kopia.alla('tillagning')) {
-    if (t.receptId !== recept.id || t.status !== 'planerad') continue
-    if (JSON.stringify(t.naringPerPortion) === JSON.stringify(recept.naringPerPortion) && t.receptNamn === recept.namn) continue
-    kopia.andra('tillagning', t.id, { naringPerPortion: { ...recept.naringPerPortion }, receptNamn: recept.namn })
-  }
-}
-
 /** Måltiderna som äter tillagningens portioner, i datumordning. */
 export function tillagningensMaltider(lage: Pick<Planlage, 'maltider' | 'portioner'>, tillagningId: string): Maltid[] {
   const egna = new Set(lage.portioner.filter((p) => p.tillagningId === tillagningId).map((p) => p.id))

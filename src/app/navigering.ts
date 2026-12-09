@@ -1,7 +1,8 @@
 /**
  * Enkel navigering med hash-adresser (#/idag). Fungerar på GitHub Pages utan
  * serverinställningar, även när en undersida laddas om.
- * Undersidor: #/recept/<id>, #/recept/<id>/laga, #/recept/ny, #/recept/bilder, #/importera.
+ * Undersidor: #/recept/<id>, #/recept/<id>/laga/<portioner>/<tillagning>, #/recept/ny, #/recept/bilder, #/importera,
+ * #/vecka/kyl, #/vecka/tillagning/<id>, #/installningar/mat, #/installningar/inkop.
  */
 import { useSyncExternalStore } from 'react'
 

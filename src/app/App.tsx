@@ -4,7 +4,8 @@ import { META_ONBOARDING_KLAR } from '../db/standard'
 import { Idag } from '../vyer/Idag'
 import { Installningar } from '../vyer/Installningar'
 import { Onboarding } from '../vyer/Onboarding'
-import { Handla, Vecka } from '../vyer/Tomma'
+import { Handla } from '../vyer/Tomma'
+import { VeckaVy } from '../vyer/vecka/VeckaVy'
 import { Import } from '../vyer/Import'
 import { ReceptVy } from '../vyer/recept/ReceptVy'
 import { Utveckling } from '../vyer/Utveckling'
@@ -52,7 +53,7 @@ function Skal({ db }: { db: StadigDatabas }) {
   return (
     <div className="skal">
       {vy === 'idag' && <Idag db={db} />}
-      {vy === 'vecka' && <Vecka />}
+      {vy === 'vecka' && <VeckaVy db={db} />}
       {vy === 'handla' && <Handla />}
       {vy === 'recept' && <ReceptVy db={db} />}
       {vy === 'utveckling' && <Utveckling db={db} />}
