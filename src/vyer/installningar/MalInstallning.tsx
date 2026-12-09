@@ -24,7 +24,7 @@ export function MalInstallning({ db }: { db: StadigDatabas }) {
       <header className="sidhuvud">
         <h1>Mål</h1>
       </header>
-      {aktivt ? <Malformular key={aktivt.id + aktivt.andrad} db={db} program={aktivt} datum={datum} /> : <NyttProgram db={db} datum={datum} />}
+      {aktivt ? <Malformular key={aktivt.id} db={db} program={aktivt} datum={datum} /> : <NyttProgram db={db} datum={datum} />}
     </main>
   )
 }

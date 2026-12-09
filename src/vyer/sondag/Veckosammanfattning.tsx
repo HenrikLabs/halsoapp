@@ -1,0 +1,115 @@
+/** Veckan som gått i korthet: målen, vikt, steg, mat och datakvalitet. Samma siffror som i rapporten. */
+import { MALAGE_TEXT, maltext, type Malage } from '../../db/program'
+import { formateraHeltal, formateraKcal, formateraProtein, formateraVikt } from '../../lib/tal'
+import { forandringstext } from '../../lib/vikt'
+import type { Veckorapport } from '../../rapport/veckodata'
+
+function Lage({ lage }: { lage: Malage | null }) {
+  if (!lage) return null
+  return <span className={lage === 'inom' ? 'bock' : 'svag'}> · {MALAGE_TEXT[lage]} målet</span>
+}
+
+export function Veckosammanfattning({ rapport: r }: { rapport: Veckorapport }) {
+  const j = r.jamforelse
+  const k = r.kvalitet
+  const m = k.maltider
+  return (
+    <>
+      <section className="sektion" aria-labelledby="rubrik-veckamal">
+        <h2 id="rubrik-veckamal" className="sektionsrubrik">
+          Mål
+        </h2>
+        <div className="rad siffror">
+          <span className="etikett">Energi</span>
+          <span>{maltext('kcal', r.mal.kcal)}</span>
+        </div>
+        <div className="rad siffror">
+          <span className="etikett">Protein</span>
+          <span>{maltext('protein', r.mal.protein)}</span>
+        </div>
+        {j.kompletta === 0 ? (
+          <p className="brodtext svag">Ingen dag har komplett näring, så veckan kan inte jämföras med målen.</p>
+        ) : (
+          <p className="brodtext siffror">
+            Snitt {formateraKcal(j.kcalSnitt)} kcal/dag
+            <Lage lage={j.kcalLage} />
+            {j.proteinSnitt !== null && (
+              <>
+                , {formateraProtein(j.proteinSnitt)} g protein
+                <Lage lage={j.proteinLage} />
+              </>
+            )}
+            <span className="svag">
+              {' '}
+              – räknat på {j.kompletta} av 7 dagar med komplett näring
+            </span>
+          </p>
+        )}
+        {!r.mal.kcal && !r.mal.protein && (
+          <p className="brodtext svag">
+            Ange mål i <a href="#/installningar/mal">Inställningar → Mål</a>.
+          </p>
+        )}
+      </section>
+
+      <section className="sektion" aria-labelledby="rubrik-veckavikt">
+        <h2 id="rubrik-veckavikt" className="sektionsrubrik">
+          Vikt och aktivitet
+        </h2>
+        <div className="rad siffror">
+          <span className="etikett">Veckomedel</span>
+          <span>{r.vikt.medel.medel !== null ? `${formateraVikt(r.vikt.medel.medel)} kg` : 'saknas'}</span>
+        </div>
+        <div className="rad siffror">
+          <span className="etikett">Trend</span>
+          <span>
+            {r.vikt.trend !== null ? `${formateraVikt(r.vikt.trend)} kg` : 'saknas'}
+            {r.vikt.forandring !== null && <span className="svag"> ({forandringstext(r.vikt.forandring)})</span>}
+          </span>
+        </div>
+        <div className="rad siffror">
+          <span className="etikett">Steg per dag</span>
+          <span>{r.steg.medel !== null ? `≈ ${formateraHeltal(Math.round(r.steg.medel / 10) * 10)}` : 'saknas'}</span>
+        </div>
+      </section>
+
+      <section className="sektion" aria-labelledby="rubrik-veckamat">
+        <h2 id="rubrik-veckamat" className="sektionsrubrik">
+          Mat
+        </h2>
+        <div className="rad siffror">
+          <span className="etikett">Registrerade måltider</span>
+          <span>{m.registrerade}</span>
+        </div>
+        {m.saknas > 0 && (
+          <div className="rad siffror">
+            <span className="etikett">Utan näring</span>
+            <span className="varningstext">{m.saknas}</span>
+          </div>
+        )}
+        {m.obekraftade > 0 && (
+          <div className="rad siffror">
+            <span className="etikett">Planerade, inte bekräftade</span>
+            <span className="varningstext">{m.obekraftade}</span>
+          </div>
+        )}
+        {r.avvikelser.length > 0 && (
+          <div className="rad siffror">
+            <span className="etikett">Avvikelser och kommentarer</span>
+            <span>{r.avvikelser.length}</span>
+          </div>
+        )}
+      </section>
+
+      <section className="sektion" aria-labelledby="rubrik-veckadata">
+        <h2 id="rubrik-veckadata" className="sektionsrubrik">
+          Datakvalitet
+        </h2>
+        <p className="brodtext siffror">
+          Vikt {k.vikt} av {k.morgondagar} dagar · steg {k.steg} av {k.kvallsdagar} · komplett näring {j.kompletta} av 7
+          {k.kvallsdagar < 7 && <span className="svag"> · söndagens steg m.m. registreras i morgon bitti</span>}
+        </p>
+      </section>
+    </>
+  )
+}

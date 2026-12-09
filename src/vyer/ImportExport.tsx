@@ -5,31 +5,43 @@ import { hashForVy } from '../app/navigering'
 import type { StadigDatabas } from '../db/databas'
 import { taBortExempelrecept } from '../db/recept'
 import { exporteraRecept } from '../recept/import'
-import { delaFil, laddaNer, skapaTextfil } from '../sakerhetskopia/dela'
+import { CSVTYP, delaFil, laddaNer, skapaTextfil } from '../sakerhetskopia/dela'
+import { lasPlanlage } from '../plan/andringar'
+import { historikCsv, kroppsmattCsv } from '../rapport/csv'
 import { KopieraInstruktion } from './recept/KopieraInstruktion'
 
 export function ImportExport({ db }: { db: StadigDatabas }) {
   const datum = useIdag()
   const recept = useFraga(useCallback(() => db.recept.toArray(), [db]))
   const [meddelande, setMeddelande] = useState<string | null>(null)
-  const [vantande, setVantande] = useState<File | null>(null)
+  const [vantande, setVantande] = useState<File[] | null>(null)
 
   if (!recept) return null
   const aktiva = recept.filter((r) => !r.arkiverad)
   const exempel = aktiva.filter((r) => r.arExempel).length
 
-  async function exportera(fil?: File) {
-    const f = fil ?? skapaTextfil(`stadig-recept-${datum}.txt`, exporteraRecept(recept ?? []))
-    const resultat = await delaFil(f)
+  async function dela(filer: File[], klart: string) {
+    const resultat = await delaFil(filer)
     if (resultat === 'delad') {
       setVantande(null)
-      setMeddelande(`${aktiva.length} recept är exporterade (utan bilder).`)
+      setMeddelande(klart)
     } else if (resultat === 'avbruten') {
       setVantande(null)
     } else {
-      setVantande(f)
+      setVantande(filer)
       setMeddelande(resultat === 'nekad' ? 'Filen är klar. Tryck på Dela nu.' : 'Den här webbläsaren kan inte dela filer. Ladda ner i stället.')
     }
+  }
+
+  async function exportera() {
+    await dela([skapaTextfil(`stadig-recept-${datum}.txt`, exporteraRecept(recept ?? []))], `${aktiva.length} recept är exporterade (utan bilder).`)
+  }
+
+  async function exporteraHistorik() {
+    const [dagsloggar, lage, matt] = await Promise.all([db.dagslogg.toArray(), lasPlanlage(db), db.kroppsmatt.toArray()])
+    const filer = [skapaTextfil(`stadig-historik-${datum}.csv`, historikCsv(dagsloggar, lage, datum), CSVTYP)]
+    if (matt.length > 0) filer.push(skapaTextfil(`stadig-kroppsmatt-${datum}.csv`, kroppsmattCsv(matt), CSVTYP))
+    await dela(filer, filer.length === 1 ? 'Historiken är exporterad.' : 'Historiken och kroppsmåtten är exporterade.')
   }
 
   async function taBortExempel() {
@@ -39,7 +51,7 @@ export function ImportExport({ db }: { db: StadigDatabas }) {
 
   return (
     <>
-      <p className="brodtext">Recept från AI-coachen, dagslogg i radformat eller filer. Du granskar allt innan något sparas.</p>
+      <p className="brodtext">Recept från AI-coachen, dagslogg i radformat eller filer. Du granskar allt innan något sparas. Historiken (en rad per dag) och kroppsmåtten exporteras som CSV-filer som öppnas i Excel eller Google Kalkylark.</p>
       <div className="knapprad">
         <a className="knapp knapp-primar" href={hashForVy('importera')}>
           Importera
@@ -48,18 +60,21 @@ export function ImportExport({ db }: { db: StadigDatabas }) {
         <button type="button" className="knapp" disabled={aktiva.length === 0} onClick={() => void exportera()}>
           Exportera receptbiblioteket
         </button>
+        <button type="button" className="knapp" onClick={() => void exporteraHistorik()}>
+          Exportera historik (CSV)
+        </button>
         {vantande && (
           <>
-            <button type="button" className="knapp knapp-primar" onClick={() => void exportera(vantande)}>
+            <button type="button" className="knapp knapp-primar" onClick={() => void dela(vantande, 'Filen är delad.')}>
               Dela nu
             </button>
             <button
               type="button"
               className="knapp knapp-text"
               onClick={() => {
-                laddaNer(vantande)
+                vantande.forEach(laddaNer)
                 setVantande(null)
-                setMeddelande('Filen är nedladdad. Du hittar den i Nedladdningar.')
+                setMeddelande(vantande.length === 1 ? 'Filen är nedladdad. Du hittar den i Nedladdningar.' : 'Filerna är nedladdade. Du hittar dem i Nedladdningar.')
               }}
             >
               Ladda ner i stället

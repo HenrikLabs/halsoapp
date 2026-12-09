@@ -1,29 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ImportExport } from './ImportExport'
 import { MorgonInstallning } from './MorgonInstallning'
-import { useIdag } from '../app/hooks'
 import { gaTill, hashForVy, undervagFranHash, useHash } from '../app/navigering'
 import { InkopInstallning } from './installningar/InkopInstallning'
 import { MalInstallning } from './installningar/MalInstallning'
 import { MatInstallning } from './installningar/MatInstallning'
-import { lasMeta, type StadigDatabas } from '../db/databas'
+import type { StadigDatabas } from '../db/databas'
 import { begarBestandigLagring, lasLagringsstatus, type Lagringsstatus } from '../db/lagring'
 import { bildstatistik } from '../db/recept'
 import { IkonPil, IkonTillbaka } from '../komponenter/Ikoner'
 import { datumForTidpunkt, formateraDatum } from '../lib/datum'
 import { formateraBytes, formateraHeltal } from '../lib/tal'
-import { sedanText, tabellnamn } from '../lib/text'
+import { tabellnamn } from '../lib/text'
+import { SparaSakerhetskopia } from '../komponenter/SparaSakerhetskopia'
+import { aterstallSakerhetskopia } from '../sakerhetskopia/databaskopia'
 import {
-  META_SENASTE_SAKERHETSKOPIA,
-  aterstallSakerhetskopia,
-  markeraSakerhetskopiaSparad,
-  skapaSakerhetskopia,
-} from '../sakerhetskopia/databaskopia'
-import { delaFil, laddaNer, skapaTextfil } from '../sakerhetskopia/dela'
-import {
-  filnamn,
   sammanfatta,
-  tillText,
   tolkaSakerhetskopia,
   type Sakerhetskopia,
   type Sammanfattning,
@@ -45,69 +37,15 @@ export function Installningar({ db }: { db: StadigDatabas }) {
 }
 
 function Huvudsida({ db }: { db: StadigDatabas }) {
-  const datum = useIdag()
-  const [senaste, setSenaste] = useState<string | null>(null)
-  const [exportmeddelande, setExportmeddelande] = useState<string | null>(null)
-  const [exporterar, setExporterar] = useState(false)
-  /** Färdig fil som väntar på ett nytt tryck, om delningen nekades eller inte stöds. */
-  const [vantandeFil, setVantandeFil] = useState<{ fil: File; kanDela: boolean } | null>(null)
   const [aterstallning, setAterstallning] = useState<Aterstallning>({ steg: 'vila' })
   const [lagring, setLagring] = useState<Lagringsstatus | null>(null)
   const [bilder, setBilder] = useState<{ antal: number; bytes: number } | null>(null)
   const filval = useRef<HTMLInputElement>(null)
 
-  const lasSenaste = useCallback(
-    () => lasMeta<string>(db, META_SENASTE_SAKERHETSKOPIA).then((v) => setSenaste(v ?? null)),
-    [db],
-  )
-
   useEffect(() => {
-    void lasSenaste()
     void lasLagringsstatus().then(setLagring)
     void bildstatistik(db).then(setBilder)
-  }, [lasSenaste, db])
-
-  async function sparad(meddelande: string) {
-    setVantandeFil(null)
-    await markeraSakerhetskopiaSparad(db)
-    await lasSenaste()
-    setExportmeddelande(meddelande)
-  }
-
-  async function dela(fil: File) {
-    const resultat = await delaFil(fil)
-    if (resultat === 'delad') {
-      await sparad('Säkerhetskopian är skickad. Kontrollera att den hamnade där du valde, t.ex. i Google Drive.')
-    } else if (resultat === 'avbruten') {
-      setVantandeFil({ fil, kanDela: true })
-      setExportmeddelande(null)
-    } else if (resultat === 'nekad') {
-      setVantandeFil({ fil, kanDela: true })
-      setExportmeddelande('Säkerhetskopian är klar. Tryck på Dela nu för att öppna delningsmenyn.')
-    } else {
-      setVantandeFil({ fil, kanDela: false })
-      setExportmeddelande('Den här webbläsaren kan inte dela filer. Ladda ner säkerhetskopian i stället.')
-    }
-  }
-
-  async function exportera() {
-    setExporterar(true)
-    setExportmeddelande(null)
-    setVantandeFil(null)
-    try {
-      const kopia = await skapaSakerhetskopia(db)
-      await dela(skapaTextfil(filnamn(datum), tillText(kopia)))
-    } catch (e) {
-      setExportmeddelande(`Det gick inte att skapa säkerhetskopian: ${(e as Error).message}`)
-    } finally {
-      setExporterar(false)
-    }
-  }
-
-  async function laddaNerVantande(fil: File) {
-    laddaNer(fil)
-    await sparad('Säkerhetskopian är nedladdad. Du hittar den i Nedladdningar.')
-  }
+  }, [db])
 
   async function filVald(fil: File | undefined) {
     if (!fil) return
@@ -153,33 +91,11 @@ function Huvudsida({ db }: { db: StadigDatabas }) {
         <h2 id="rubrik-kopia" className="sektionsrubrik">
           Säkerhetskopia
         </h2>
-        <div className="rad">
-          <span className="etikett">Senaste säkerhetskopia</span>
-          <span>{sedanText(senaste, datum)}</span>
-        </div>
         <p className="brodtext">
           All data finns bara i den här telefonen. Spara en säkerhetskopia varje vecka, till exempel i Google Drive.
           Receptbilderna följer med i kopian.
         </p>
-        <div className="knapprad">
-          <button type="button" className="knapp knapp-primar" disabled={exporterar} onClick={() => void exportera()}>
-            Spara säkerhetskopia
-          </button>
-          {exportmeddelande && (
-            <p className="ruta ruta-info" role="status">
-              {exportmeddelande}
-            </p>
-          )}
-          {vantandeFil?.kanDela && (
-            <button type="button" className="knapp knapp-primar" onClick={() => void dela(vantandeFil.fil)}>
-              Dela nu
-            </button>
-          )}
-          {vantandeFil && (
-            <button type="button" className="knapp knapp-text" onClick={() => void laddaNerVantande(vantandeFil.fil)}>
-              Ladda ner i stället
-            </button>
-          )}
+        <SparaSakerhetskopia db={db}>
           <button type="button" className="knapp" onClick={() => filval.current?.click()}>
             Återställ från fil
           </button>
@@ -190,7 +106,7 @@ function Huvudsida({ db }: { db: StadigDatabas }) {
             accept=".txt,.json,text/plain,application/json"
             onChange={(e) => void filVald(e.target.files?.[0])}
           />
-        </div>
+        </SparaSakerhetskopia>
         <Aterstallningsvy
           tillstand={aterstallning}
           onBekrafta={(k) => void bekraftaAterstallning(k)}

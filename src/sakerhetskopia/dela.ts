@@ -18,23 +18,52 @@ export type Delningsresultat =
 
 export const TEXTTYP = 'text/plain'
 
-export function skapaTextfil(filnamn: string, text: string): File {
-  return new File([text], filnamn, { type: TEXTTYP })
+/** CSV delas som text/csv, som Chrome på Android tillåter. */
+export const CSVTYP = 'text/csv'
+
+export function skapaTextfil(filnamn: string, text: string, typ: string = TEXTTYP): File {
+  return new File([text], filnamn, { type: typ })
 }
 
-/** Försöker öppna delningsmenyn. Laddar aldrig ner något själv. */
-export async function delaFil(fil: File, nav: Navigator = navigator): Promise<Delningsresultat> {
-  if (typeof nav.share !== 'function' || typeof nav.canShare !== 'function' || !nav.canShare({ files: [fil] })) {
+function resultatAvFel(e: unknown): Delningsresultat {
+  const namn = (e as Error).name
+  if (namn === 'AbortError') return 'avbruten'
+  if (namn === 'NotAllowedError') return 'nekad'
+  return 'ejStod'
+}
+
+/** Försöker öppna delningsmenyn med en eller flera filer. Laddar aldrig ner något själv. */
+export async function delaFil(fil: File | File[], nav: Navigator = navigator): Promise<Delningsresultat> {
+  const filer = Array.isArray(fil) ? fil : [fil]
+  if (typeof nav.share !== 'function' || typeof nav.canShare !== 'function' || !nav.canShare({ files: filer })) {
     return 'ejStod'
   }
   try {
-    await nav.share({ files: [fil], title: fil.name })
+    await nav.share({ files: filer, title: filer[0]?.name ?? '' })
     return 'delad'
   } catch (e) {
-    const namn = (e as Error).name
-    if (namn === 'AbortError') return 'avbruten'
-    if (namn === 'NotAllowedError') return 'nekad'
-    return 'ejStod'
+    return resultatAvFel(e)
+  }
+}
+
+/** Delar text (t.ex. veckorapporten) via delningsmenyn, så att den kan klistras in i en chatt. */
+export async function delaText(text: string, titel: string, nav: Navigator = navigator): Promise<Delningsresultat> {
+  if (typeof nav.share !== 'function') return 'ejStod'
+  try {
+    await nav.share({ text, title: titel })
+    return 'delad'
+  } catch (e) {
+    return resultatAvFel(e)
+  }
+}
+
+/** Kopierar text till urklipp. Sant om det lyckades. */
+export async function kopieraText(text: string, nav: Navigator = navigator): Promise<boolean> {
+  try {
+    await nav.clipboard.writeText(text)
+    return true
+  } catch {
+    return false
   }
 }
 

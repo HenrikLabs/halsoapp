@@ -13,6 +13,7 @@ import { Tomt } from '../komponenter/Tomt'
 import { arGiltigtDatum, formateraDatum } from '../lib/datum'
 import { byggInkopslista, forvaldPeriod, type Varurad } from '../plan/inkopslista'
 import { useAngra } from './vecka/stod'
+import { SondagRad } from './sondag/stod'
 
 type Lage = 'handla' | 'hemma' | 'ordna'
 
@@ -60,6 +61,7 @@ export function Handla({ db }: { db: StadigDatabas }) {
 
   return (
     <main className="sida">
+      <SondagRad db={db} />
       <header className="sidhuvud">
         <div>
           <h1>Handla</h1>

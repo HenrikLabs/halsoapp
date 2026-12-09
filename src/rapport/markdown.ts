@@ -44,7 +44,7 @@ function ovrigtMal(m: Mal): string {
   return delar.join(': ')
 }
 
-function cell(dag: Rapportdag, varde: string | null, vantar: boolean): string {
+function cell(varde: string | null, vantar: boolean): string {
   if (varde !== null) return varde
   return vantar ? 'väntar' : SAKNAS
 }
@@ -142,7 +142,7 @@ export function veckorapportMarkdown(r: Veckorapport, reflektion: string, fragor
     const l = d.logg
     const steg = l?.steg != null ? `${l.stegStatus === 'uppskattat' ? '≈ ' : ''}${formateraHeltal(l.steg)}` : null
     rad(
-      `| ${kortDag(d.datum)} ${formateraDatum(d.datum, 'kort').split(' ').slice(1).join(' ')} | ${cell(d, l?.vikt != null ? formateraVikt(l.vikt) : null, d.vantarImorse)} | ${cell(d, steg, d.vantarIgar)} | ${cell(d, sovn(l), d.vantarImorse)} | ${cell(d, skala(l?.energi ?? null), d.vantarIgar)} | ${cell(d, skala(l?.hunger ?? null), d.vantarIgar)} | ${cell(d, skala(l?.mattnad ?? null), d.vantarIgar)} | ${cell(d, l?.foljsamhet ? FOLJSAMHET[l.foljsamhet] : null, d.vantarIgar)} | ${d.vantarImorse && d.maltider.length === 0 ? 'väntar' : dagensNaring(d)} |`,
+      `| ${kortDag(d.datum)} ${formateraDatum(d.datum, 'kort').split(' ').slice(1).join(' ')} | ${cell(l?.vikt != null ? formateraVikt(l.vikt) : null, d.vantarImorse)} | ${cell(steg, d.vantarIgar)} | ${cell(sovn(l), d.vantarImorse)} | ${cell(skala(l?.energi ?? null), d.vantarIgar)} | ${cell(skala(l?.hunger ?? null), d.vantarIgar)} | ${cell(skala(l?.mattnad ?? null), d.vantarIgar)} | ${cell(l?.foljsamhet ? FOLJSAMHET[l.foljsamhet] : null, d.vantarIgar)} | ${d.vantarImorse && d.maltider.length === 0 ? 'väntar' : dagensNaring(d)} |`,
     )
   }
   rad('')
