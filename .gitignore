@@ -10,3 +10,6 @@ coverage
 *.export.json
 *.csv
 *.backup.txt
+
+# Paket för skisskoden i docs/design (följer inte med appen)
+docs/design/skisskod/paket
