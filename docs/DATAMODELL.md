@@ -153,8 +153,9 @@ En rad per portion. Skapas när tillagningen planeras.
 | `plats` | `'kyl' \| 'frys'` | |
 | `status` | `'kommande' \| 'tillganglig' \| 'uppaten' \| 'kastad'` | *kommande* tills tillagningen är lagad |
 | `frystDatum` | datum \| null | |
+| `tinadDatum` | datum \| null | Dagen portionen togs ur frysen. Kylhållbarheten räknas därifrån. (Schemaversion 3.) |
 
-En portion är kopplad till högst en måltid (via `Maltid.portionId`). Portioner utan måltid är rester i kyl eller frys.
+En portion är kopplad till högst en måltid som är planerad eller genomförd (via `Maltid.innehall.portionId`, med index från schemaversion 3). En måltid som *inte åts* släpper portionen. Portioner utan måltid är rester i kyl eller frys.
 
 ### Måltid
 
@@ -165,6 +166,7 @@ En portion är kopplad till högst en måltid (via `Maltid.portionId`). Portione
 | `typ` | `'frukost' \| 'lunch' \| 'middag' \| 'mellanmal'` | |
 | `innehall` | se nedan | |
 | `status` | `'planerad' \| 'genomford' \| 'ej_aten'` | *ej_aten* bara om användaren säger det |
+| `planerat` | innehåll \| null | Det som var planerat när användaren valde *Åt något annat*. `null` = inget avsteg. (Schemaversion 3.) |
 
 **Innehåll** – ett av:
 
@@ -183,10 +185,10 @@ En portion är kopplad till högst en måltid (via `Maltid.portionId`). Portione
 | Tabell | Innehåll |
 |---|---|
 | `inkopsperiod` (en rad) | `fran`, `till` – vilka tillagningar listan gäller. Förval: i dag till och med nästa söndag. |
-| `inkopsstatus` | Per varunyckel: `avbockad`, `finnsHemma`. Varunyckel = normaliserat namn + enhetsgrupp. |
-| `egenVara` | `{ id, text, kategori, avbockad }` |
+| `inkopsstatus` | Per varunyckel: `avbockad`, `finnsHemma`. Varunyckel = normaliserat namn (en rad per vara, även när den har flera enhetsgrupper). Saknas raden är varan varken avbockad eller hemma. |
+| `egenVara` | `{ id, text, kategori, avbockad }` – tas bort av *Börja om* när den är avbockad |
 | `aterkommandeVara` | `{ id, namn, mangd, enhet, kategori, aktiv }` – läggs till varje lista |
-| `basvara` | Normaliserade namn som hamnar under ”Kolla hemma” |
+| `basvara` | Namn som hamnar under ”Kolla hemma”. Jämförs normaliserat. |
 | `kategori` | `{ id, namn, ordning }` – butikens ordning |
 | `varukategori` | Normaliserat namn → kategori-id. Sparas när användaren flyttar en vara. |
 
@@ -218,7 +220,7 @@ Progressionsförslag räknas fram och sparas först när användaren godkänt de
 
 ### Meta (nyckel–värde)
 
-`schemaversion`, `senasteSakerhetskopia`, `senasteOgonblicksbild`, `exempeldataBorttagen`, `exempelreceptSkapade` (exempelrecepten har lagts in en gång), `morgonfalt` (vilka frivilliga fält som visas direkt i morgonregistreringen, standard `["energi", "hunger"]`), `receptsortering` (senast vald sortering i receptlistan), `sondagsflode` (pågående steg).
+`schemaversion`, `senasteSakerhetskopia`, `senasteOgonblicksbild`, `exempeldataBorttagen`, `exempelreceptSkapade` (exempelrecepten har lagts in en gång), `morgonfalt` (vilka frivilliga fält som visas direkt i morgonregistreringen, standard `["energi", "hunger"]`), `receptsortering` (senast vald sortering i receptlistan), `sondagsflode` (pågående steg), `veckomall` (`{ frukostId, matsalDagar, matsalStorlek }` – standardfrukost och matsalsluncher för *Fyll i standardmåltider*), `inkopsstartdataSkapad` (butikens kategorier och basvaror har lagts in en gång).
 
 ## 4. Relationer
 
@@ -249,9 +251,11 @@ Alla är rena funktioner med tester.
   2. Skala varje ingrediens: `mangd × tillagning.portioner / recept.portioner`.
   3. Normalisera: g, kg → g. ml, dl, l, msk (15 ml), tsk (5 ml), krm (1 ml) → ml. st för sig.
   4. Summera per normaliserat namn (gemener, utan extra mellanslag) och enhetsgrupp. Olika grupper slås aldrig ihop: `2 st + 150 g`.
-  5. Lägg till återkommande och egna varor. Basvaror hamnar under ”Kolla hemma”.
-  6. Visa i lämplig enhet: 1 000 g eller mer som kg, 1 000 ml eller mer som l, annars dl eller ml.
-- **Påminnelser:** portion i frysen kopplad till en måltid i morgon → ”ta fram”. Planerad tillagning i dag → ”laga”. Tillgänglig kylportion äldre än `kylHallbarhetDagar` → ”ät eller frys”.
+  5. Okänd mängd (`mangd: null`) visas som ”efter behov”, aldrig som 0.
+  6. Lägg till återkommande och egna varor. Basvaror hamnar under ”Kolla hemma”.
+  7. Kategori: användarens val i `varukategori` först, annars ingrediensens `kategori`, annars *Övrigt*. Sektionerna visas i butikens ordning.
+  8. Visa i lämplig enhet: 1 000 g eller mer som kg, 1 000 ml eller mer som l, annars dl eller ml.
+- **Påminnelser:** portion i frysen kopplad till en måltid i dag eller i morgon → ”ta fram”. Planerad tillagning i dag, eller försenad högst 7 dagar → ”laga”. Tillgänglig kylportion som legat `kylHallbarhetDagar` dagar eller mer (räknat från tining eller tillagning) → ”ät eller frys”.
 
 ## 6. Historik
 
@@ -262,7 +266,7 @@ Alla är rena funktioner med tester.
 
 ## 7. Versioner och migreringar
 
-- Databasen har ett versionsnummer (Dexie `db.version(n)`). Version 1 skapas i fas 2. Version 2 (fas 4) lägger till `receptbild` och `receptminiatyr`; migreringen rör inga befintliga poster.
+- Databasen har ett versionsnummer (Dexie `db.version(n)`). Version 1 skapas i fas 2. Version 2 (fas 4) lägger till `receptbild` och `receptminiatyr`; migreringen rör inga befintliga poster. Version 3 (fas 5) lägger till `Portion.tinadDatum`, `Maltid.planerat` och index på `maltid.innehall.portionId`; migreringen sätter de nya fälten till `null`.
 - **Varje schemaändring:** ny version + migrering + test som migrerar data från föregående version.
 - **Migreringar är rena funktioner** på vanliga objekt (`migrera1till2(data) → data`). Samma funktioner används när databasen uppgraderas och när en äldre säkerhetskopia återställs.
 - **Ögonblicksbild före migrering:** hela databasen sparas som JSON i en separat databas (`halsoapp-ogonblicksbilder`) innan uppgraderingen. De tre senaste sparas. Misslyckas migreringen kan den återställas.

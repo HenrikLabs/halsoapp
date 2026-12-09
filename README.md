@@ -63,6 +63,29 @@ Vikten sparas på dagens datum. Stegen sparas på **gårdagens** datum, eftersom
 - **Nytt recept:** tryck **+** uppe till höger → **Nytt recept**.
 - **Exempelrecepten** är märkta *Exempel* och tas bort med **Ta bort exempelrecepten**.
 
+## Planera veckan
+
+- **Laga ett recept:** **Vecka → + → Laga ett recept.** Välj recept, dag och antal portioner. Appen föreslår vilka middagar portionerna räcker till och hur många som fryses. Ändra om du vill och tryck **Godkänn**.
+- **Fylla en måltid:** tryck på en tom rad (frukost, lunch, middag) och välj en portion, en standardmåltid, matsal, äts ute eller okänt.
+- **Ändra en måltid:** tryck på den. Där finns **Åt något annat**, **Byt**, **Flytta** och **Ta bort**.
+- **Snabbt:** **Kopiera förra veckan** och **Fyll i standardmåltider** finns under **+** i Vecka. Standardfrukost och matsalsdagar väljer du i **Inställningar → Mat**.
+- **Kyl och frys:** **Vecka → Kyl och frys** visar portionerna. Tryck på en portion för att flytta den, äta den i dag, slänga den eller ta bort den.
+- **Ångra:** efter varje ändring visas **Ångra** en stund längst ner.
+
+På **Idag** ser du vad som ska göras (ta fram ur frysen, laga, ät eller frys) och dagens mat. Svarar du **Ja** på ”Följde du kostplanen i går?” räknas gårdagens planerade måltider som uppätna.
+
+## Handla
+
+**Handla** visar ingredienserna för det som ska lagas från i dag till och med nästa söndag, sorterade i butikens ordning. Samma vara från flera recept blir en rad.
+
+- Tryck på en vara när den ligger i korgen. Tryck igen för att ångra.
+- **⋮ → Markera det som finns hemma** innan du går och handlar.
+- **Lägg till vara** för sådant som inte står i något recept.
+- **⋮ → Börja om** inför nästa handling.
+- Ordningen på kategorierna, basvaror och varor du köper varje vecka ändrar du i **Inställningar → Inköp**.
+
+Listan finns i telefonen och fungerar utan nät.
+
 ## Importera recept från AI-coachen
 
 1. **Recept → + → Kopiera instruktion till AI-coach.** Klistra in hos coachen och fyll i dina preferenser där.
@@ -71,6 +94,8 @@ Vikten sparas på dagens datum. Stegen sparas på **gårdagens** datum, eftersom
 4. Kontrollera listan och tryck **Importera**.
 
 Finns ett recept redan väljer du **Hoppa över**, **Ersätt** eller **Kopia**. Du kan också välja en eller flera filer.
+
+En **veckomeny** från coachen importeras på samma sätt (eller via **Vecka → + → Importera veckomeny**). Nya recept i menyn importeras först, sedan menyn. Finns det redan en planerad måltid väljer du **Behåll befintliga** eller **Ersätt**.
 
 ## Bilder på recept
 

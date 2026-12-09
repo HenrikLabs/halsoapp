@@ -56,9 +56,10 @@ En veckomeny har "tillagningar" och "maltider".
   - "portion" med "tillagning": ref
   - "standard" med "standard": standardmåltidens namn
   - "matsal" med "storlek": "latt", "normal" eller "stor", och valfri "beskrivning"
-  - "ute" med valfri "beskrivning"
+  - "ute" med valfri "beskrivning" och valfritt "kcal"
   - "okant"
 - Ingredienserna räknas per tillagning, inte per måltid. Planera hellre en tillagning med flera portioner som äts flera dagar (och kanske en portion i frysen) än en ny rätt varje dag.
+- En portion kan inte ätas före dagen den lagas. Antalet måltider plus "frys" får inte vara fler än "portioner".
 - Recept som jag inte redan har ska följa med i samma veckomeny i listan "recept".
 
 ## Program och träningsprogram

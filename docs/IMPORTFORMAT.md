@@ -129,7 +129,7 @@ En veckomeny består av **tillagningar** (vad som lagas, när och hur många por
 | `portioner` | ja | |
 | `frys` | nej | Antal portioner som fryses direkt. Förval 0. |
 
-Portioner som inte används av någon måltid och inte fryses hamnar i kylen som rester.
+Portioner som inte används av någon måltid och inte fryses hamnar i kylen som rester. En portion kan inte ätas före dagen den lagas.
 
 **Måltid:**
 
@@ -140,8 +140,9 @@ Portioner som inte används av någon måltid och inte fryses hamnar i kylen som
 | `sort` | ja | `"portion"`, `"standard"`, `"matsal"`, `"ute"`, `"okant"` |
 | `tillagning` | om `portion` | En `ref` |
 | `standard` | om `standard` | Standardmåltidens namn |
-| `storlek` | om `matsal` | `"latt"`, `"normal"`, `"stor"` |
+| `storlek` | om `matsal` | `"latt"`, `"normal"`, `"stor"`. Saknas den används `"normal"`. |
 | `beskrivning` | nej | För matsal och ute |
+| `kcal` | nej | För ute: uppskattad energi. Saknas den är näringen okänd. |
 
 En veckomeny kan också ha `recept` – en lista med nya recept i samma format som i avsnitt 3 – och ett valfritt `namn`.
 
@@ -337,7 +338,7 @@ I appen heter grupperna *Läggs till*, *Finns redan med annat innehåll*, *Hoppa
 | `portioner` | 1–50 |
 | `datum` | Giltigt datum. Framtida datum i dagslogg → varning. |
 
-**Veckomeny:** ett recept som inte finns i biblioteket eller i samma import ger *fel* för den tillagningen och dess måltider. En standardmåltid som inte finns skapas (utan näring) och visas under *Läggs till*. Fler måltider på en tillagning än den har portioner ger *fel*.
+**Veckomeny:** ett recept som inte finns i biblioteket eller i samma import ger *fel* för den tillagningen och dess måltider. Ett recept som bara finns i samma import importeras först, i receptdelen av förhandsgranskningen; sedan kan veckomenyn importeras. En standardmåltid som inte finns skapas (utan näring) och visas under *Läggs till*. Fler måltider (plus frysportioner) på en tillagning än den har portioner ger *fel*. Två måltider på samma dag och måltidstyp ger *fel* för den andra. En måltid som redan är registrerad (genomförd eller ej äten) rörs aldrig. En tillagning av samma recept samma dag som redan finns *hoppas över*, med sina måltider – så blir det inga dubbla ingredienser om samma meny importeras två gånger. Matsalsvärden kopieras från inställningarna. Importen kan ångras direkt efteråt.
 
 ## 9. Tolerant tolkning
 
