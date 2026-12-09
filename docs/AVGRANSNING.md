@@ -36,7 +36,7 @@
 
 **Söndag och rapport**
 - Söndagsflödet i fem steg, kan pausas.
-- Veckorapport i Markdown, kopiera eller dela.
+- Veckorapport i Markdown, kopiera eller dela. Mål för energi och protein överst, jämförda med dagar som har komplett näring.
 - Export av historik som CSV och receptbibliotek som JSON.
 
 **Träning och vanor**

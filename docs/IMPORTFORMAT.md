@@ -197,7 +197,7 @@ Resultat: gratängen lagas en gång (ingredienser för 4 portioner på inköpsli
 | `sort` | nej | `"huvud"` (förval) eller `"utmaning"` |
 | `startdatum`, `slutdatum` | nej | `slutdatum: null` = tills vidare |
 | `beskrivning` | nej | |
-| `mal` | nej | Lista: `typ` (`vikt`, `steg`, `kcal`, `protein`, `pass`, `vana`, `annat`), `varde`, `enhet`, `text` |
+| `mal` | nej | Lista: `typ` (`vikt`, `steg`, `kcal`, `protein`, `pass`, `vana`, `annat`), `varde` eller intervallet `min`/`max` (t.ex. energi `min: 1800, max: 2000`, protein `min: 120`), `enhet`, `text` |
 
 ```json
 {

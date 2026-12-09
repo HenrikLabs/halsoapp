@@ -257,6 +257,31 @@ Ett tomt värde i inställningarna betyder *saknas*. Värdena kopieras till mål
 **Beslut:** Volymer summeras fortfarande i ml, men visas i köksmått: 1 000 ml eller mer som l, 50 ml eller mer som dl, 15 ml eller mer som msk, 5 ml eller mer som tsk, annars krm. Skedmått avrundas till halva (”1 ½ msk”).
 **Varför:** Användarens önskemål. ”1 tsk salt” är lättare att förstå än ”5 ml”. Gränsen 50 ml gör att ”0,5 dl” används i stället för ”3 ½ msk”.
 
+### 2026-12-09 – Mål för energi och protein (schemaversion 4)
+
+**Beslut:** Ett mål i programmet kan vara ett intervall (`min`, `max`) och har en giltighetsdag (`fran`). Energi och protein anges i *Inställningar → Mål* som ”från–till”; bara ”från” betyder *minst*, bara ”till” *högst*. Ett första mål gäller sedan programmets start, ett ändrat mål från ändringsdagen – gamla mål ligger kvar för de dagar de gällde. Varje ändring loggas som händelse och syns i veckorapporten. Saknas aktivt program kan ett skapas på samma sida. Appen ändrar aldrig målen själv.
+**Varför:** Användarens önskemål: coachen ska kunna jämföra veckan med målen. Intervall passar energi bättre än ett exakt tal, och protein är oftast ett minimum.
+
+### 2026-12-09 – Veckorapportens vecka och jämförelse med målen
+
+**Beslut:** Rapporten gäller en ISO-vecka. Görs den på lördag eller söndag gäller den innevarande vecka, annars förra; veckan kan bytas. Målen och veckans snitt står överst. Snittet räknas **bara på dagar med komplett näring** (minst en måltid, alla bekräftade och med energi); övriga dagar räknas upp med orsak. Protein jämförs bara på dagar där proteinet är känt för alla måltider. Målet som gäller veckans söndag används. Fält som registreras morgonen efter (steg, energi, hunger, mättnad, kostplan) visas som *väntar* i stället för *saknas*. Rapporten skrivs med vanliga mellanslag så att den går lätt att klistra in.
+**Varför:** Ett snitt där okända måltider räknas som 0 skulle se ut som undereating. Söndagens steg kan inte finnas förrän på måndagen.
+
+### 2026-12-09 – Söndagsgenomgångens läge
+
+**Beslut:** Läget (`vecka`, `steg`, `startad`, `klar`) sparas i `meta` under `sondagsflode`. Idag visar **Starta** på söndagsdagen och **Fortsätt** så länge en påbörjad genomgång är högst 6 dagar gammal. Reflektion och frågor sparas per vecka (`rapporttext:<måndag>`). Steg 3 och 4 leder till de vanliga flikarna; en rad överst i Vecka, Handla och Importera leder tillbaka.
+**Varför:** Ingen ny databasversion behövs, och planering och inköp görs i de vyer användaren redan känner.
+
+### 2026-12-09 – Påminnelse om säkerhetskopia
+
+**Beslut:** Idag visar en lugn rad när senaste säkerhetskopian är äldre än 7 dagar eller aldrig tagits.
+**Varför:** Söndagsgenomgången tar en kopia varje vecka; raden syns bara när det rytmen brutits.
+
+### 2026-12-09 – Historik som CSV
+
+**Beslut:** En fil med en rad per dag (från första till sista registrerade dagen, luckor som tomma rader) och en fil med kroppsmått. Semikolon, decimalkomma, UTF-8 med BOM och CRLF, så att filerna öppnas rätt i svenska Excel och Google Kalkylark. Text som börjar med `=`, `+`, `-` eller `@` får en apostrof först. Delas som `text/csv` eller laddas ner.
+**Varför:** Svenska kalkylprogram tolkar komma som decimaltecken. Tomma celler gör att saknat aldrig blir 0.
+
 ### 2026-12-09 – Näring för standardmåltider i veckomenyn
 
 **Beslut:** En veckomeny kan ha listan `standardmaltider` med namn, typ, beskrivning och näring. En standardmåltid som saknas i appen skapas med den näringen; en som redan finns ändras aldrig (din version behålls, och förhandsgranskningen säger det). Saknas näringen helt skapas den utan näring. Standardmåltider utan energi (kcal okänt) markeras **Näring saknas** i veckan, i Idag, i måltidsbladet, i förhandsgranskningen och i *Inställningar → Mat*. AI-instruktionen ber coachen skicka med näringen.
