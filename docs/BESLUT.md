@@ -201,3 +201,63 @@ Ett tomt värde i inställningarna betyder *saknas*. Värdena kopieras till mål
 
 **Beslut:** Kokläget visar ingredienserna först och sedan ett steg per skärm, med stegets ingredienser i skalade mängder. Tryck på höger eller vänster halva för att bläddra. Skärmen hålls tänd med Wake Lock, som begärs igen när appen visas; stöds det inte står det i kokläget. Tre exempelrecept (märkta *Exempel*, källa ”Exempel”) läggs in en gång när biblioteket är tomt. *Ta bort exempelrecepten* tar bort dem med bilder, men arkiverar ett exempelrecept som redan används i en tillagning.
 **Varför:** Enligt `FASER.md`. Exempelrecepten visar hur appen fungerar utan att bli kvar som skräp.
+
+### 2026-12-09 – Taggar: förslagslista och egna taggar
+
+**Beslut:** Taggarna *lågkolhydrat* och *keto* läggs till bland förslagen (`src/recept/taggar.ts`), i importformatet och i AI-instruktionen. Egna taggar har alltid gått att använda; nu visas **alla** taggar med antal recept i filterbladet, och receptredigeringen föreslår taggar som knappar. Nytt filter *Kolhydrater högst, per portion* (10/20/40 g). AI-instruktionen får inga gränsvärden i gram för keto och lågkolhydrat.
+**Varför:** Användarens önskemål. Taggen är coachens bedömning, filtret är exakt – de kompletterar varandra.
+
+### 2026-12-09 – Enkla och konsekventa ingrediensnamn
+
+**Beslut:** AI-instruktionen och importformatet kräver enkla ingrediensnamn i grundform, alltid samma för samma råvara (”gul lök”, ”kycklingfilé”, ”krossade tomater”), utan mängd, märke eller förberedelse.
+**Varför:** Användarens önskemål. Inköpslistan summerar per normaliserat namn, så olika namn för samma råvara blir olika rader.
+
+### 2026-12-09 – Fas 5: schemaversion 3
+
+**Beslut:** `Portion.tinadDatum`, `Maltid.planerat` och index på `maltid.innehall.portionId`. Inga nya tabeller. Veckomall och startdata för inköp sparas i `meta`.
+**Varför:** Kylhållbarheten för en upptinad portion räknas från tiningen. Veckorapporten (fas 6) kan visa ”planerat X, åt Y”.
+
+### 2026-12-09 – Ångra för allt i planen
+
+**Beslut:** Varje ändring i planen samlas som en lista `{ tabell, nyckel, före, efter }` i en arbetskopia och skrivs i en transaktion. *Ångra* skriver tillbaka *före*. Dagsloggens ångra bygger på samma mekanism. Kvittot med Ångra visas efter bland annat åt något annat, flytta/byt, ta bort måltid, släng/ta bort portion, markera lagad, kopiera vecka, fyll i standardmåltider, import av veckomeny, *Börja om* i inköpslistan och *Ja* i morgonregistreringen.
+**Varför:** Ett enda sätt att ångra, testat en gång, i stället för specialfall per knapp.
+
+### 2026-12-09 – Släng och ta bort portion
+
+**Beslut:** *Släng* sparar portionen som *kastad* (den syns i historiken). *Ta bort* betyder att portionen aldrig fanns: den raderas och tillagningens antal portioner minskar (och tillagningen försvinner vid 0).
+**Varför:** Att kasta mat är information för veckorapporten. Ett felräknat antal är det inte.
+
+### 2026-12-09 – Förslag på fördelning och kylhållbarhet
+
+**Beslut:** När en tillagning planeras föreslås middag samma dag och de följande dagarna så länge kylhållbarheten räcker (förval 3 dagar = dag 0, 1 och 2), bara på lediga middagar. Resten fryses. Allt kan ändras innan *Godkänn*. Påminnelsen *Ät eller frys* kommer när en kylportion legat lika många dagar som hållbarheten.
+**Varför:** Gratängscenariot ska gå på några tryck: söndag, 4 portioner → sön, mån, tis och 1 i frysen.
+
+### 2026-12-09 – Ja i morgonregistreringen bekräftar gårdagen
+
+**Beslut:** *Ja* på ”Följde du kostplanen i går?” markerar gårdagens planerade måltider som genomförda (portioner blir uppätna, tillagningen lagad om den inte redan var det). *Delvis* och *Nej* sparar och öppnar gårdagens måltider så att avstegen kan anges med två tryck. Allt kan ångras.
+**Varför:** Planerat ska aldrig se ut som känt utan att användaren har bekräftat det, men bekräftelsen ska kosta ett tryck.
+
+### 2026-12-09 – Inköpslistan
+
+**Beslut:** En rad per vara (normaliserat namn), med enhetsgrupperna bredvid varandra: ”2 st + 150 g”. Okänd mängd visas som ”efter behov”, aldrig 0. Avbockning och ”finns hemma” sparas per vara. *Börja om* nollställer bockarna och tar bort avbockade egna varor (kan ångras) – en vanlig ”töm korgen” skulle få köpta varor att dyka upp igen. Kategorier sorteras med upp/ner-knappar i stället för dra och släpp. En vara som flyttas till en annan kategori hamnar där även nästa gång. Förvald period: i dag till och med nästa söndag (på en söndag: till och med söndagen veckan efter).
+**Varför:** Säkrare med tummen i butiken. Listan ska aldrig tyst slå ihop olika enheter.
+
+### 2026-12-09 – Import av veckomeny
+
+**Beslut:** Veckomenyer importeras med förhandsgranskning. Recept i samma meny importeras först i receptdelen; först därefter kan menyn importeras. Saknade standardmåltider skapas utan näring. Krock med en planerad måltid: *Behåll befintliga* (förval) eller *Ersätt*, för alla på en gång. En registrerad måltid rörs aldrig. En tillagning av samma recept samma dag som redan finns hoppas över med sina måltider.
+**Varför:** Inget skrivs över utan bekräftelse, och samma meny två gånger ska inte ge dubbla ingredienser på inköpslistan.
+
+### 2026-12-09 – Planera från receptsidan
+
+**Beslut:** Receptsidan har knappen **Planera**, som öppnar samma blad som *Vecka → + → Laga ett recept* med receptet redan valt (dag, portioner, fördelning, Godkänn). Kvittot har Ångra. Arkiverade recept visar inte knappen.
+**Varför:** Användarens önskemål. Ofta väljer man rätten först och dagen sedan.
+
+### 2026-12-09 – Köksmått på inköpslistan
+
+**Beslut:** Volymer summeras fortfarande i ml, men visas i köksmått: 1 000 ml eller mer som l, 50 ml eller mer som dl, 15 ml eller mer som msk, 5 ml eller mer som tsk, annars krm. Skedmått avrundas till halva (”1 ½ msk”).
+**Varför:** Användarens önskemål. ”1 tsk salt” är lättare att förstå än ”5 ml”. Gränsen 50 ml gör att ”0,5 dl” används i stället för ”3 ½ msk”.
+
+### 2026-12-09 – Näring för standardmåltider i veckomenyn
+
+**Beslut:** En veckomeny kan ha listan `standardmaltider` med namn, typ, beskrivning och näring. En standardmåltid som saknas i appen skapas med den näringen; en som redan finns ändras aldrig (din version behålls, och förhandsgranskningen säger det). Saknas näringen helt skapas den utan näring. Standardmåltider utan energi (kcal okänt) markeras **Näring saknas** i veckan, i Idag, i måltidsbladet, i förhandsgranskningen och i *Inställningar → Mat*. AI-instruktionen ber coachen skicka med näringen.
+**Varför:** Användarens önskemål. Planerat ska inte se komplett ut när näringen är okänd, och import ska inte skriva över något utan bekräftelse.

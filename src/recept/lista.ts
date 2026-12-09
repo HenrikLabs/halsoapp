@@ -30,6 +30,7 @@ export interface Receptfilter {
   maxTid: number | null
   minProtein: number | null
   maxKcal: number | null
+  maxKolhydrater: number | null
   minBetyg: number | null
   bild: 'alla' | 'med' | 'utan'
   arkiverade: boolean
@@ -43,14 +44,15 @@ export const TOMT_FILTER: Receptfilter = {
   maxTid: null,
   minProtein: null,
   maxKcal: null,
+  maxKolhydrater: null,
   minBetyg: null,
   bild: 'alla',
   arkiverade: false,
 }
 
-/** Antal valda filter utöver sökning, snabbfilter och taggar – visas på knappen ”Filter”. */
+/** Antal valda filter utöver sökning och snabbfilter – visas på knappen ”Filter”. Taggar räknas också. */
 export function antalFilter(f: Receptfilter): number {
-  return [f.maxTid, f.minProtein, f.maxKcal, f.minBetyg].filter((v) => v !== null).length + (f.bild !== 'alla' ? 1 : 0) + (f.arkiverade ? 1 : 0)
+  return [f.maxTid, f.minProtein, f.maxKcal, f.maxKolhydrater, f.minBetyg].filter((v) => v !== null).length + (f.bild !== 'alla' ? 1 : 0) + (f.arkiverade ? 1 : 0) + f.taggar.length
 }
 
 /** Tid för sortering och filter: total tid, annars aktiv tid. null = okänd. */
@@ -87,9 +89,10 @@ export function filtreraRecept(recept: readonly Recept[], f: Receptfilter, medBi
     }
     const tid = receptTid(r)
     if (f.maxTid !== null && (tid === null || tid > f.maxTid)) return false
-    const { protein, kcal } = r.naringPerPortion
+    const { protein, kcal, kolhydrater } = r.naringPerPortion
     if (f.minProtein !== null && (protein === null || protein < f.minProtein)) return false
     if (f.maxKcal !== null && (kcal === null || kcal > f.maxKcal)) return false
+    if (f.maxKolhydrater !== null && (kolhydrater === null || kolhydrater > f.maxKolhydrater)) return false
     if (f.minBetyg !== null && (r.betyg === null || r.betyg < f.minBetyg)) return false
     if (f.bild === 'med' && !medBild.has(r.id)) return false
     if (f.bild === 'utan' && medBild.has(r.id)) return false

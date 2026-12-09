@@ -164,6 +164,8 @@ export interface Portion extends Spara {
   plats: 'kyl' | 'frys'
   status: 'kommande' | 'tillganglig' | 'uppaten' | 'kastad'
   frystDatum: Datum | null
+  /** Dagen portionen togs ur frysen. Kylhållbarheten räknas därifrån. (Schemaversion 3.) */
+  tinadDatum: Datum | null
 }
 
 export type Maltidstyp = 'frukost' | 'lunch' | 'middag' | 'mellanmal'
@@ -187,6 +189,8 @@ export interface Maltid extends Spara {
   typ: Maltidstyp
   innehall: Maltidsinnehall
   status: 'planerad' | 'genomford' | 'ej_aten'
+  /** Det som var planerat när användaren valde ”Åt något annat”. null = inget avsteg. (Schemaversion 3.) */
+  planerat: Maltidsinnehall | null
 }
 
 export interface Standardmaltid extends Spara {

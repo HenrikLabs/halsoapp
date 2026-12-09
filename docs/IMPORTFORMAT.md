@@ -59,16 +59,18 @@ Flera kuvert kan skickas på en gång, antingen som en lista `[ {...}, {...} ]` 
 
 | Fält | Krävs | Kommentar |
 |---|---|---|
-| `namn` | ja | Råvarans namn i grundform: ”gul lök”, inte ”1 finhackad gul lök” |
+| `namn` | ja | Råvarans namn i grundform, enkelt och konsekvent: ”gul lök”, inte ”1 finhackad gul lök”. Se *Ingrediensnamn* nedan. |
 | `mangd` | nej | Tal för hela receptet. `null` = efter smak. |
 | `enhet` | nej | En av enheterna ovan |
 | `kategori` | nej | Se kategorilistan nedan |
 | `basvara` | nej | `true` för salt, peppar, olja, kryddor och liknande |
 | `anteckning` | nej | Hur den förbereds: ”finhackad”, ”riven” |
 
+**Ingrediensnamn.** Inköpslistan summerar ingredienser med samma namn (gemener, utan extra mellanslag) från alla recept. Därför ska samma råvara alltid ha samma enkla namn, till exempel ”gul lök”, ”kycklingfilé”, ”krossade tomater”. Mängd, märke och förberedelse hör inte till namnet – förberedelsen skrivs i `anteckning`. ”Kycklingfilé” och ”kycklingbröst” blir två olika varor på listan (synonymer hanteras inte i version 1).
+
 **Kategorier** (förslag – användaren kan byta namn och ordning i appen): Frukt och grönt, Kött och chark, Mejeri och ägg, Bröd, Skafferi, Fryst, Kryddor, Övrigt.
 
-**Taggar** (förslag): vardag, helg, gratäng, ugnsrätt, meal prep, gryta, soppa, sallad, pasta, proteinrikt, snabbt, frysvänligt.
+**Taggar** (förslag): vardag, helg, gratäng, ugnsrätt, meal prep, gryta, soppa, sallad, pasta, proteinrikt, lågkolhydrat, keto, snabbt, frysvänligt. Egna taggar är tillåtna. Taggar sparas med gemener, och dubbletter tas bort. I appen går det att filtrera på alla taggar, både förslagen och egna.
 
 **Exempel:**
 
@@ -127,7 +129,7 @@ En veckomeny består av **tillagningar** (vad som lagas, när och hur många por
 | `portioner` | ja | |
 | `frys` | nej | Antal portioner som fryses direkt. Förval 0. |
 
-Portioner som inte används av någon måltid och inte fryses hamnar i kylen som rester.
+Portioner som inte används av någon måltid och inte fryses hamnar i kylen som rester. En portion kan inte ätas före dagen den lagas.
 
 **Måltid:**
 
@@ -138,8 +140,20 @@ Portioner som inte används av någon måltid och inte fryses hamnar i kylen som
 | `sort` | ja | `"portion"`, `"standard"`, `"matsal"`, `"ute"`, `"okant"` |
 | `tillagning` | om `portion` | En `ref` |
 | `standard` | om `standard` | Standardmåltidens namn |
-| `storlek` | om `matsal` | `"latt"`, `"normal"`, `"stor"` |
+| `storlek` | om `matsal` | `"latt"`, `"normal"`, `"stor"`. Saknas den används `"normal"`. |
 | `beskrivning` | nej | För matsal och ute |
+| `kcal` | nej | För ute: uppskattad energi. Saknas den är näringen okänd. |
+
+**Standardmåltid** (valfri lista `standardmaltider`):
+
+| Fält | Krävs | Kommentar |
+|---|---|---|
+| `namn` | ja | Samma namn som måltiderna använder i `standard` |
+| `typ` | nej | `"frukost"`, `"lunch"`, `"middag"`, `"mellanmal"`. Saknas den tas typen från första måltiden som använder den. |
+| `beskrivning` | nej | |
+| `naring` | nej | `kcal`, `protein`, `kolhydrater`, `fett`, `fiber` per gång – samma regler som receptets näring |
+
+En standardmåltid som redan finns i appen (samma namn) ändras inte – din version behålls. En som saknas skapas med näringen ur listan. Saknas den i listan också skapas den utan näring och markeras *Näring saknas* i appen tills du fyller i den.
 
 En veckomeny kan också ha `recept` – en lista med nya recept i samma format som i avsnitt 3 – och ett valfritt `namn`.
 
@@ -153,6 +167,9 @@ En veckomeny kan också ha `recept` – en lista med nya recept i samma format s
   "data": [
     {
       "namn": "Exempelvecka",
+      "standardmaltider": [
+        { "namn": "Havregrynsgröt", "typ": "frukost", "beskrivning": "med bär och mjölk", "naring": { "kcal": 350, "protein": 15, "kolhydrater": 50, "fett": 8, "fiber": 6 } }
+      ],
       "tillagningar": [
         { "ref": "gratang", "recept": "Kycklinggratäng med potatis", "datum": "2027-01-10", "portioner": 4, "frys": 1 }
       ],
@@ -335,7 +352,7 @@ I appen heter grupperna *Läggs till*, *Finns redan med annat innehåll*, *Hoppa
 | `portioner` | 1–50 |
 | `datum` | Giltigt datum. Framtida datum i dagslogg → varning. |
 
-**Veckomeny:** ett recept som inte finns i biblioteket eller i samma import ger *fel* för den tillagningen och dess måltider. En standardmåltid som inte finns skapas (utan näring) och visas under *Läggs till*. Fler måltider på en tillagning än den har portioner ger *fel*.
+**Veckomeny:** ett recept som inte finns i biblioteket eller i samma import ger *fel* för den tillagningen och dess måltider. Ett recept som bara finns i samma import importeras först, i receptdelen av förhandsgranskningen; sedan kan veckomenyn importeras. En standardmåltid som inte finns skapas – med näringen ur `standardmaltider` om den finns där, annars utan näring – och visas under *Läggs till* med sin näring eller *Näring saknas*. En standardmåltid som redan finns ändras aldrig. Fler måltider (plus frysportioner) på en tillagning än den har portioner ger *fel*. Två måltider på samma dag och måltidstyp ger *fel* för den andra. En måltid som redan är registrerad (genomförd eller ej äten) rörs aldrig. En tillagning av samma recept samma dag som redan finns *hoppas över*, med sina måltider – så blir det inga dubbla ingredienser om samma meny importeras två gånger. Matsalsvärden kopieras från inställningarna. Importen kan ångras direkt efteråt.
 
 ## 9. Tolerant tolkning
 

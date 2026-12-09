@@ -11,8 +11,25 @@ export const META_EXEMPELRECEPT_SKAPADE = 'exempelreceptSkapade'
 
 const nyttId = () => crypto.randomUUID()
 
+/**
+ * Planerade tillagningar följer receptets namn och näring; lagade är låsta (DATAMODELL.md, Tillagning).
+ * Körs inne i en transaktion som omfattar tillagning.
+ */
+async function uppdateraPlaneradeTillagningar(db: StadigDatabas, recept: readonly Recept[], nu: string): Promise<void> {
+  for (const r of recept) {
+    const planerade = await db.tillagning.where('receptId').equals(r.id).filter((t) => t.status === 'planerad').toArray()
+    for (const t of planerade) {
+      if (t.receptNamn === r.namn && JSON.stringify(t.naringPerPortion) === JSON.stringify(r.naringPerPortion)) continue
+      await db.tillagning.put({ ...t, receptNamn: r.namn, naringPerPortion: { ...r.naringPerPortion }, andrad: nu })
+    }
+  }
+}
+
 export async function sparaRecept(db: StadigDatabas, recept: Recept): Promise<void> {
-  await db.recept.put(recept)
+  await db.transaction('rw', [db.recept, db.tillagning], async () => {
+    await db.recept.put(recept)
+    await uppdateraPlaneradeTillagningar(db, [recept], recept.andrad)
+  })
 }
 
 /** Ändrar några fält (t.ex. betyg eller favorit). */
@@ -92,9 +109,12 @@ export async function bildstatistik(db: StadigDatabas): Promise<{ antal: number;
 export async function importeraRecept(db: StadigDatabas, skrivning: Receptskrivning, nu: Date = new Date()): Promise<number> {
   const antal = skrivning.nya.length + skrivning.ersatta.length
   if (antal === 0) return 0
-  await db.transaction('rw', [db.recept, db.handelse], async () => {
+  await db.transaction('rw', [db.recept, db.handelse, db.tillagning], async () => {
     if (skrivning.nya.length > 0) await db.recept.bulkAdd(skrivning.nya)
-    if (skrivning.ersatta.length > 0) await db.recept.bulkPut(skrivning.ersatta)
+    if (skrivning.ersatta.length > 0) {
+      await db.recept.bulkPut(skrivning.ersatta)
+      await uppdateraPlaneradeTillagningar(db, skrivning.ersatta, tidpunkt(nu))
+    }
     const delar = [
       skrivning.nya.length > 0 ? `${skrivning.nya.length} nya` : null,
       skrivning.ersatta.length > 0 ? `${skrivning.ersatta.length} ersatta` : null,

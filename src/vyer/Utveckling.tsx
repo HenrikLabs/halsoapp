@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useFraga, useIdag } from '../app/hooks'
-import { angraAndringar, type Lagringsandring } from '../db/dagslogg'
+import { angra, type Andring } from '../plan/andringar'
 import type { StadigDatabas } from '../db/databas'
 import { aktivtHuvudprogram } from '../db/program'
 import type { Dagslogg } from '../db/typer'
@@ -62,7 +62,7 @@ function Viktflik({ db }: { db: StadigDatabas }) {
   const [period, setPeriod] = useState<Period>('4v')
   const [redigera, setRedigera] = useState<Registreringslage | null>(null)
   const [oppenVecka, setOppenVecka] = useState<Datum | null>(null)
-  const [senaste, setSenaste] = useState<Lagringsandring[] | null>(null)
+  const [senaste, setSenaste] = useState<Andring[] | null>(null)
   const stang = useCallback(() => setRedigera(null), [])
   const kvittoKlart = useCallback(() => setSenaste(null), [])
 
@@ -176,7 +176,7 @@ function Viktflik({ db }: { db: StadigDatabas }) {
           text="Sparat"
           atgard="Ångra"
           onAtgard={() => {
-            void angraAndringar(db, senaste)
+            void angra(db, senaste)
             setSenaste(null)
           }}
           onKlar={kvittoKlart}

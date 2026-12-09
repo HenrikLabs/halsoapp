@@ -1,31 +1,32 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useFraga, useIdag } from '../app/hooks'
 import { hashForVy } from '../app/navigering'
-import { angraAndringar, morgonDatum, type Lagringsandring } from '../db/dagslogg'
+import { morgonDatum } from '../db/dagslogg'
 import type { StadigDatabas } from '../db/databas'
 import { aktivtHuvudprogram, programvecka } from '../db/program'
 import type { Dagslogg } from '../db/typer'
 import { IkonInstallningar, IkonPil } from '../komponenter/Ikoner'
-import { Kvitto } from '../komponenter/Kvitto'
 import { Viktgraf } from '../komponenter/Viktgraf'
 import { dagarMellan, formateraDatum, isoVecka, laggTillDagar } from '../lib/datum'
 import { formateraHeltal, formateraVikt } from '../lib/tal'
 import { forandringstext, trendforandring, trendserie, trendVid, viktmatningar } from '../lib/vikt'
 import { Registrering, type Registreringslage } from './Registrering'
+import { MatIdag, AttGora, Gardagen } from './IdagPlan'
+import { useAngra } from './vecka/stod'
 
 export function Idag({ db }: { db: StadigDatabas }) {
   const datum = useIdag()
   const program = useFraga(useCallback(() => db.program.toArray(), [db]))
   const loggar = useFraga(useCallback(() => db.dagslogg.toArray(), [db]))
   const [registrering, setRegistrering] = useState<Registreringslage | null>(null)
-  const [senaste, setSenaste] = useState<Lagringsandring[] | null>(null)
+  const { kor, visa, kvitto } = useAngra(db)
+  const [gardagen, setGardagen] = useState<string | null>(null)
 
   const aktivt = program ? aktivtHuvudprogram(program, datum) : null
   const vecka = isoVecka(datum).vecka
   const pv = aktivt ? programvecka(aktivt, datum) : null
 
   const stang = useCallback(() => setRegistrering(null), [])
-  const kvittoKlart = useCallback(() => setSenaste(null), [])
 
   return (
     <main className="sida">
@@ -51,32 +52,26 @@ export function Idag({ db }: { db: StadigDatabas }) {
       {loggar && (
         <>
           <Morgon loggar={loggar} datum={datum} onOppna={() => setRegistrering({ sort: 'morgon', idag: datum })} />
-          <Vikt loggar={loggar} datum={datum} />
         </>
       )}
+      <AttGora db={db} idag={datum} />
+      <MatIdag db={db} idag={datum} />
+      {loggar && <Vikt loggar={loggar} datum={datum} />}
+      {gardagen && <Gardagen db={db} idag={datum} datum={gardagen} kor={kor} onStang={() => setGardagen(null)} />}
 
       {registrering && (
         <Registrering
           db={db}
           lage={registrering}
           onStang={stang}
-          onSparad={(andringar) => {
+          onSparad={(andringar, foljsamhet) => {
             setRegistrering(null)
-            setSenaste(andringar.length > 0 ? andringar : null)
+            if (andringar.length > 0) visa('Sparat', andringar)
+            if (foljsamhet.varde === 'delvis' || foljsamhet.varde === 'nej') setGardagen(foljsamhet.datum)
           }}
         />
       )}
-      {senaste && (
-        <Kvitto
-          text="Sparat"
-          atgard="Ångra"
-          onAtgard={() => {
-            void angraAndringar(db, senaste)
-            setSenaste(null)
-          }}
-          onKlar={kvittoKlart}
-        />
-      )}
+      {kvitto}
     </main>
   )
 }

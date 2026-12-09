@@ -2,9 +2,9 @@ import { Dexie } from 'dexie'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FIKTIVT_RECEPT, fiktivDagslogg, uniktNamn } from '../test/fiktivdata'
 import { lasAllaTabeller, oppnaDatabas, type StadigDatabas } from './databas'
-import { MIGRERINGAR, MIGRERING_1_TILL_2, type Migrering } from './migreringar'
+import { MIGRERINGAR, MIGRERING_1_TILL_2, MIGRERING_2_TILL_3, type Migrering } from './migreringar'
 import { BEHALL_ANTAL, listaOgonblicksbilder, sparaOgonblicksbild } from './ogonblicksbild'
-import { SCHEMA_V1, SCHEMA_V2, SCHEMAVERSIONER, type Schemaversion } from './schema'
+import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMAVERSIONER, type Schemaversion } from './schema'
 
 /** Låtsad version 2 som bara finns i testerna: ny tabell och nytt fält i dagsloggen. */
 const TEST_V2: Schemaversion = {
@@ -97,7 +97,7 @@ describe('databasen', () => {
     const fore = await lasAllaTabeller(v1)
     v1.close()
 
-    const v2 = await oppnaDatabas(namn, SCHEMAVERSIONER, MIGRERINGAR)
+    const v2 = await oppnaDatabas(namn, [SCHEMA_V1, SCHEMA_V2], [MIGRERING_1_TILL_2])
     oppna.push(v2)
     expect(v2.verno).toBe(2)
     const efter = await lasAllaTabeller(v2)
@@ -115,6 +115,49 @@ describe('databasen', () => {
     const data = { recept: [FIKTIVT_RECEPT] }
     expect(MIGRERING_1_TILL_2.migrera(data)).toEqual({ recept: [FIKTIVT_RECEPT], receptbild: [], receptminiatyr: [] })
     expect(data).toEqual({ recept: [FIKTIVT_RECEPT] })
+  })
+
+  it('riktiga version 3: migrerar portioner och måltider från version 2 utan att något försvinner', async () => {
+    const namn = uniktNamn()
+    const v2 = await oppnaDatabas(namn, [SCHEMA_V1, SCHEMA_V2], [MIGRERING_1_TILL_2])
+    const nu = '2027-01-10T18:00:00+01:00'
+    await v2.recept.put(FIKTIVT_RECEPT)
+    await v2.dagslogg.put(fiktivDagslogg('2027-01-11', 80, 6500))
+    await v2.tillagning.put({
+      id: 't1', receptId: FIKTIVT_RECEPT.id, receptNamn: FIKTIVT_RECEPT.namn, naringPerPortion: FIKTIVT_RECEPT.naringPerPortion,
+      datum: '2027-01-10', portioner: 2, status: 'lagad', lagadDatum: '2027-01-10', skapad: nu, andrad: nu,
+    })
+    const gammalPortion = { id: 'p1', tillagningId: 't1', plats: 'frys', status: 'tillganglig', frystDatum: '2027-01-10', skapad: nu, andrad: nu }
+    const gammalMaltid = { id: 'm1', datum: '2027-01-11', typ: 'middag', innehall: { sort: 'portion', portionId: 'p1' }, status: 'planerad', skapad: nu, andrad: nu }
+    await v2.portion.put(gammalPortion as never)
+    await v2.maltid.put(gammalMaltid as never)
+    const fore = await lasAllaTabeller(v2)
+    v2.close()
+
+    const v3 = await oppnaDatabas(namn, SCHEMAVERSIONER, MIGRERINGAR)
+    oppna.push(v3)
+    expect(v3.verno).toBe(3)
+    const efter = await lasAllaTabeller(v3)
+    for (const tabell of Object.keys(SCHEMA_V2.tabeller).filter((t) => t !== 'portion' && t !== 'maltid')) {
+      expect(efter[tabell], tabell).toEqual(fore[tabell])
+    }
+    expect(efter.portion).toEqual([{ ...gammalPortion, tinadDatum: null }])
+    expect(efter.maltid).toEqual([{ ...gammalMaltid, planerat: null }])
+    expect(Object.keys(efter).sort()).toEqual(Object.keys(SCHEMA_V3.tabeller).sort())
+    expect(await v3.maltid.where('innehall.portionId').equals('p1').count()).toBe(1)
+
+    const bilder = await listaOgonblicksbilder(namn)
+    expect(bilder[0]?.schemaversion).toBe(2)
+    expect(bilder[0]?.data.portion).toEqual([gammalPortion])
+  })
+
+  it('migreringen 2 → 3 är en ren funktion som inte skriver över befintliga värden', () => {
+    const data = { portion: [{ id: 'p', tinadDatum: '2027-01-02' }, { id: 'q' }], maltid: [{ id: 'm' }] }
+    expect(MIGRERING_2_TILL_3.migrera(data)).toEqual({
+      portion: [{ id: 'p', tinadDatum: '2027-01-02' }, { id: 'q', tinadDatum: null }],
+      maltid: [{ id: 'm', planerat: null }],
+    })
+    expect(MIGRERING_2_TILL_3.migrera({})).toEqual({ portion: [], maltid: [] })
   })
 
   it('en ny databas finns inte förrän den öppnats', async () => {

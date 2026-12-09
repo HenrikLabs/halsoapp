@@ -25,8 +25,23 @@ export const MIGRERING_1_TILL_2: Migrering = {
   }),
 }
 
+/**
+ * Version 2 → 3: portioner får tinadDatum och måltider får planerat (det som var planerat
+ * innan användaren valde ”Åt något annat”). Befintliga poster får null – okänt.
+ */
+export const MIGRERING_2_TILL_3: Migrering = {
+  fran: 2,
+  till: 3,
+  beskrivning: 'Lägger till tiningsdatum på portioner och planerat innehåll på måltider',
+  migrera: (data) => ({
+    ...data,
+    portion: (data.portion ?? []).map((p) => ({ tinadDatum: null, ...(p as object) })),
+    maltid: (data.maltid ?? []).map((m) => ({ planerat: null, ...(m as object) })),
+  }),
+}
+
 /** Alla migreringar i ordning. */
-export const MIGRERINGAR: Migrering[] = [MIGRERING_1_TILL_2]
+export const MIGRERINGAR: Migrering[] = [MIGRERING_1_TILL_2, MIGRERING_2_TILL_3]
 
 /**
  * Migrerar data steg för steg från en schemaversion till en annan.

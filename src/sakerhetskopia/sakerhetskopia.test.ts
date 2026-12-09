@@ -178,7 +178,7 @@ describe('säkerhetskopia: version 2 med receptbilder', () => {
     expect(aterstalld.receptbild).toEqual([FIKTIV_RECEPTBILD])
   })
 
-  it('en kopia från version 1 återställs i version 2', async () => {
+  it('en kopia från version 1 återställs i senaste versionen', async () => {
     const v1 = await nyDatabas()
     await fyllMedFiktivData(v1)
     const original = await lasAllaTabeller(v1)
@@ -186,12 +186,29 @@ describe('säkerhetskopia: version 2 med receptbilder', () => {
 
     const tolkad = tolkaSakerhetskopia(text)
     if (!tolkad.ok) throw new Error(tolkad.fel)
-    expect(tolkad.kopia.schemaversion).toBe(2)
+    expect(tolkad.kopia.schemaversion).toBe(3)
 
     const mal = await nyV2()
     await aterstallSakerhetskopia(mal, tolkad.kopia)
     const aterstalld = await lasAllaTabeller(mal)
-    expect(aterstalld).toEqual({ ...original, receptbild: [], receptminiatyr: [] })
+    expect(aterstalld).toEqual({ ...original, receptbild: [], receptminiatyr: [], portion: [], maltid: [] })
+  })
+})
+
+describe('säkerhetskopia: version 2 till 3', () => {
+  it('en kopia från version 2 med portioner och måltider får de nya fälten som null', () => {
+    const text = JSON.stringify({
+      format: 'halsoapp-sakerhetskopia', version: 1, schemaversion: 2, exporterad: '',
+      data: {
+        portion: [{ id: 'p1', tillagningId: 't1', plats: 'kyl', status: 'tillganglig', frystDatum: null }],
+        maltid: [{ id: 'm1', datum: '2027-01-11', typ: 'lunch', innehall: { sort: 'okant' }, status: 'planerad' }],
+      },
+    })
+    const tolkad = tolkaSakerhetskopia(text)
+    if (!tolkad.ok) throw new Error(tolkad.fel)
+    expect(tolkad.kopia.schemaversion).toBe(3)
+    expect(tolkad.kopia.data.portion?.[0]).toMatchObject({ id: 'p1', tinadDatum: null })
+    expect(tolkad.kopia.data.maltid?.[0]).toMatchObject({ id: 'm1', planerat: null })
   })
 })
 

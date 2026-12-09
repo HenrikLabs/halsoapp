@@ -50,7 +50,19 @@ export const SCHEMA_V2: Schemaversion = {
   },
 }
 
-export const SCHEMAVERSIONER: Schemaversion[] = [SCHEMA_V1, SCHEMA_V2]
+/**
+ * Version 3 (fas 5): måltider kan slås upp via portionen (index på innehall.portionId).
+ * Nya fält utan index: portion.tinadDatum och maltid.planerat.
+ */
+export const SCHEMA_V3: Schemaversion = {
+  version: 3,
+  tabeller: {
+    ...SCHEMA_V2.tabeller,
+    maltid: 'id, datum, [datum+typ], innehall.portionId',
+  },
+}
+
+export const SCHEMAVERSIONER: Schemaversion[] = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3]
 
 export function senasteVersion(versioner: Schemaversion[] = SCHEMAVERSIONER): Schemaversion {
   const senaste = versioner.at(-1)

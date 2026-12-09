@@ -11,7 +11,7 @@ import { Receptsida } from './Receptsida'
 
 export function ReceptVy({ db }: { db: StadigDatabas }) {
   const hash = useHash()
-  const [id, under, extra] = undervagFranHash(hash)
+  const [id, under, extra, tillagningId] = undervagFranHash(hash)
 
   useEffect(() => {
     void laggTillExempelreceptOmTomt(db)
@@ -26,6 +26,6 @@ export function ReceptVy({ db }: { db: StadigDatabas }) {
   if (id === 'ny') return <Receptredigering db={db} id={null} />
   if (id === 'bilder') return <Bilder db={db} />
   if (under === 'redigera') return <Receptredigering db={db} id={id} />
-  if (under === 'laga') return <Koklage db={db} id={id} portioner={extra ? Number(extra) : null} />
+  if (under === 'laga') return <Koklage db={db} id={id} portioner={extra ? Number(extra) : null} tillagningId={tillagningId ?? null} />
   return <Receptsida db={db} id={id} />
 }

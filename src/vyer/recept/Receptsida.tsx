@@ -1,6 +1,6 @@
 /** Ett recept: bild, näring, portionsskalning, ingredienser, steg och handlingar. */
 import { useCallback, useRef, useState } from 'react'
-import { useFraga } from '../../app/hooks'
+import { useFraga, useIdag } from '../../app/hooks'
 import { gaTill, hashForVy, tillbaka } from '../../app/navigering'
 import type { StadigDatabas } from '../../db/databas'
 import {
@@ -20,6 +20,8 @@ import { komprimeraBild } from '../../recept/bildkomprimering'
 import { receptsymbol, SYMBOLNAMN } from '../../recept/kategori'
 import { rimlighetskontroll, rimlighetstext } from '../../recept/naring'
 import { formateraMangd, skalaIngredienser } from '../../recept/skalning'
+import { Tillagningsblad } from '../vecka/Tillagningsblad'
+import { useAngra, usePlanlage, useProfil } from '../vecka/stod'
 import { Exempelmarkering, tidText } from './delar'
 
 type Kvittotext = { text: string; angra?: () => Promise<void> }
@@ -51,6 +53,11 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
   const [nyBild, setNyBild] = useState<{ bild: Komprimeradbild } | { fel: string } | { arbetar: true } | null>(null)
   const filval = useRef<HTMLInputElement>(null)
   const stangKvitto = useCallback(() => setKvitto(null), [])
+  const [planera, setPlanera] = useState(false)
+  const idag = useIdag()
+  const lage = usePlanlage(db)
+  const profil = useProfil(db)
+  const { kor, kvitto: planKvitto } = useAngra(db)
 
   const skalade = skalaIngredienser(r.ingredienser, r.portioner, portioner)
   const rimlighet = rimlighetskontroll(r.naringPerPortion)
@@ -259,6 +266,11 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
 
       <section className="sektion" aria-label="Ändra receptet">
         <div className="knapprad" style={{ marginTop: 0 }}>
+          {!r.arkiverad && (
+            <button type="button" className="knapp" onClick={() => setPlanera(true)} disabled={!lage}>
+              Planera
+            </button>
+          )}
           <a className="knapp" href={hashForVy('recept', r.id, 'redigera')}>
             Redigera
           </a>
@@ -287,6 +299,20 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
           </a>
         </div>
       )}
+
+      {planera && lage && (
+        <Tillagningsblad
+          db={db}
+          lage={lage}
+          profil={profil}
+          idag={idag}
+          startdatum={idag}
+          receptId={r.id}
+          kor={kor}
+          onStang={() => setPlanera(false)}
+        />
+      )}
+      {planKvitto}
 
       {nyBild && (
         <Blad rubrik={bild ? 'Byt bild' : 'Ny bild'} onStang={() => setNyBild(null)}>

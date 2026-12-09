@@ -11,7 +11,9 @@ import { tolkaDecimal } from '../../lib/tal'
 import { NARINGSFALT, formularFranRecept, receptFranFormular, type Receptformular, type Receptformularfel } from '../../recept/formular'
 import { tolkaIngredienstext } from '../../recept/ingrediensrad'
 import { rimlighetskontroll, rimlighetstext } from '../../recept/naring'
+import { taggarIBiblioteket } from '../../recept/lista'
 import { formateraMangd } from '../../recept/skalning'
+import { allaTaggar, tolkaTaggtext, vaxlaTaggIText } from '../../recept/taggar'
 
 export function Receptredigering({ db, id }: { db: StadigDatabas; id: string | null }) {
   const befintligt = useFraga(useCallback(() => (id ? db.recept.get(id).then((r) => r ?? null) : Promise.resolve(null)), [db, id]))
@@ -42,6 +44,9 @@ function Formular({ db, bas, nytt }: { db: StadigDatabas; bas: Recept; nytt: boo
   const [f, setF] = useState<Receptformular>(() => formularFranRecept(bas))
   const [fel, setFel] = useState<Receptformularfel>({})
   const [sparar, setSparar] = useState(false)
+  const bibliotek = useFraga(useCallback(() => db.recept.toArray(), [db]))
+  const taggval = useMemo(() => allaTaggar(taggarIBiblioteket(bibliotek ?? [])).map((t) => t.tagg), [bibliotek])
+  const valdaTaggar = tolkaTaggtext(f.taggar)
   const satt = <K extends keyof Receptformular>(k: K, v: Receptformular[K]) => setF((x) => ({ ...x, [k]: v }))
 
   const rader = useMemo(() => tolkaIngredienstext(f.ingredienser, bas.ingredienser), [f.ingredienser, bas.ingredienser])
@@ -162,9 +167,16 @@ function Formular({ db, bas, nytt }: { db: StadigDatabas; bas: Recept; nytt: boo
           </span>
         </fieldset>
 
-        <Falt etikett="Taggar" hjalp="Skilj med kommatecken: vardag, gratäng, meal prep">
+        <Falt etikett="Taggar" hjalp="Tryck på en tagg, eller skriv egna med kommatecken emellan.">
           <input className="inmatning" value={f.taggar} onChange={(e) => satt('taggar', e.target.value)} autoComplete="off" />
         </Falt>
+        <div className="chips chips-radbrytning" role="group" aria-label="Föreslagna taggar">
+          {taggval.map((t) => (
+            <button key={t} type="button" className="chip" aria-pressed={valdaTaggar.includes(t)} onClick={() => satt('taggar', vaxlaTaggIText(f.taggar, t))}>
+              {t}
+            </button>
+          ))}
+        </div>
         <Falt etikett="Tillagningssätt" hjalp="T.ex. ugn, gryta, stekpanna">
           <input className="inmatning" value={f.tillagningssatt} onChange={(e) => satt('tillagningssatt', e.target.value)} autoComplete="off" />
         </Falt>

@@ -45,7 +45,8 @@ Kräver Node 22.
 - `src/db` – Dexie-databas, schema, migreringar, ögonblicksbilder, typer
 - `src/sakerhetskopia` – export, kontroll och återställning
 - `src/app` – skal, navigering (`#/idag`), banner för ny version
-- `src/vyer` – en fil per vy
+- `src/plan` – rena funktioner för veckoplanen: ångra (`andringar.ts`), tillagningar, portioner, måltider, näring, påminnelser, inköpslista, veckomeny
+- `src/vyer` – en fil per vy; `src/vyer/vecka` och `src/vyer/recept` har egna mappar, `src/vyer/installningar` undersidorna Mat och Inköp
 - `src/komponenter` – återanvändbara komponenter
 - `src/test` – uppenbart påhittad testdata
 

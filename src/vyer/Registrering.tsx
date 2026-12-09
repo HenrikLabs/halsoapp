@@ -8,8 +8,11 @@ import {
   byggMorgonregistrering,
   morgonDatum,
   sparaAndringar,
+  tillAndringar,
   type Lagringsandring,
 } from '../db/dagslogg'
+import { korPlanandring, type Andring } from '../plan/andringar'
+import { bekraftaDag } from '../plan/maltider'
 import type { StadigDatabas } from '../db/databas'
 import { MORGONFALT, lasMorgonfalt, merText, type Morgonfalt } from '../db/morgonfalt'
 import type { Dagslogg } from '../db/typer'
@@ -19,6 +22,14 @@ import { formateraDatum, tidpunkt, type Datum } from '../lib/datum'
 import { formularFran, tolkaFormular, type Dagsformular, type Formularfel } from './registreringValidering'
 
 export type Registreringslage = { sort: 'morgon'; idag: Datum } | { sort: 'dag'; datum: Datum }
+
+/** Följsamheten som sparades och för vilken dag – Delvis och Nej öppnar dagens måltider efteråt. */
+export interface Sparadfoljsamhet {
+  datum: Datum
+  varde: 'ja' | 'delvis' | 'nej' | null
+}
+
+export type Sparadfunktion = (andringar: Andring[], foljsamhet: Sparadfoljsamhet) => void
 
 const FOLJSAMHET = [
   { varde: 'ja', text: 'Ja' },
@@ -44,7 +55,7 @@ export function Registrering({
   db: StadigDatabas
   lage: Registreringslage
   onStang: () => void
-  onSparad: (andringar: Lagringsandring[]) => void
+  onSparad: Sparadfunktion
 }) {
   const [laddat, setLaddat] = useState<Laddat | null>(null)
 
@@ -106,7 +117,7 @@ function Formular({
   db: StadigDatabas
   lage: Registreringslage
   laddat: Laddat
-  onSparad: (andringar: Lagringsandring[]) => void
+  onSparad: Sparadfunktion
 }) {
   const [f, setF] = useState<Dagsformular>(laddat.formular)
   const [fel, setFel] = useState<Formularfel>({})
@@ -144,7 +155,11 @@ function Formular({
         andringar = a ? [a] : []
       }
       await sparaAndringar(db, andringar)
-      onSparad(andringar)
+      // Ja på kostplanen bekräftar dagens planerade måltider (BESLUT.md). Ångra tar tillbaka båda.
+      const foljsamhetsdag = lage.sort === 'morgon' ? morgonDatum(lage.idag).igar : lage.datum
+      const varde = tolkning.falt.foljsamhet ?? null
+      const maltider = varde === 'ja' ? await korPlanandring(db, nu, (k) => bekraftaDag(k, foljsamhetsdag)) : []
+      onSparad([...tillAndringar(andringar), ...maltider], { datum: foljsamhetsdag, varde })
     } catch (err) {
       setSparfel(`Det gick inte att spara: ${(err as Error).message}`)
       setSparar(false)

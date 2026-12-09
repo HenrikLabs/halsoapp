@@ -1,0 +1,270 @@
+/** Vecka-fliken: måndag–söndag med måltider och tillagningar, näring per dag och vecka. */
+import { useState } from 'react'
+import { useIdag } from '../../app/hooks'
+import { hashForVy } from '../../app/navigering'
+import type { StadigDatabas } from '../../db/databas'
+import type { Maltid, Maltidstyp } from '../../db/typer'
+import { Blad } from '../../komponenter/Blad'
+import { IkonPil, IkonPlus } from '../../komponenter/Ikoner'
+import { formateraDatum, isoVecka, laggTillDagar, veckansMandag, type Datum } from '../../lib/datum'
+import type { Planlage } from '../../plan/andringar'
+import { MALTIDSNAMN, fyllStandardvecka, kopieraVecka, maltidPa, type Plats } from '../../plan/maltider'
+import { dagsnaring, maltidsnaring, veckonaring } from '../../plan/naring'
+import { inventering } from '../../plan/portioner'
+import { Maltidsblad } from './Maltidsblad'
+import { Naringstext, maltidsnamn, nyttId, useAngra, usePlanlage, useProfil, useVeckomall } from './stod'
+import { Tillagningsblad } from './Tillagningsblad'
+
+/** Vald vecka överlever att man öppnar en tillagning och går tillbaka. */
+let sparadMandag: Datum | null = null
+
+const VISADE_TYPER: Maltidstyp[] = ['frukost', 'lunch', 'middag']
+
+export function Veckoplan({ db }: { db: StadigDatabas }) {
+  const idag = useIdag()
+  const lage = usePlanlage(db)
+  const profil = useProfil(db)
+  const mall = useVeckomall(db)
+  const { kor, kvitto } = useAngra(db)
+  const [mandag, setMandagState] = useState(() => sparadMandag ?? veckansMandag(idag))
+  const [plats, setPlats] = useState<Plats | null>(null)
+  const [tillagning, setTillagning] = useState<{ plats?: Plats } | null>(null)
+  const [meny, setMeny] = useState(false)
+
+  const setMandag = (m: Datum) => {
+    sparadMandag = m
+    setMandagState(m)
+  }
+
+  if (!lage) return null
+  const sondag = laggTillDagar(mandag, 6)
+  const vecka = isoVecka(mandag).vecka
+  const dagar = Array.from({ length: 7 }, (_, i) => laggTillDagar(mandag, i))
+  const iKylFrys = inventering(lage, idag).reduce(
+    (s, g) => ({ kyl: s.kyl + g.kyl.filter((r) => !r.maltid).length, frys: s.frys + g.frys.filter((r) => !r.maltid).length }),
+    { kyl: 0, frys: 0 },
+  )
+  const harPlan = lage.maltider.some((m) => m.datum >= mandag && m.datum <= sondag) || lage.tillagningar.some((t) => t.datum >= mandag && t.datum <= sondag)
+
+  async function kopieraForra() {
+    setMeny(false)
+    const fran = laggTillDagar(mandag, -7)
+    await kor('Förra veckan kopierad', (k) => {
+      const r = kopieraVecka(k, fran, mandag, profil ?? undefined, nyttId)
+      if (r.maltider === 0 && r.tillagningar === 0) return r.hoppadeOver > 0 ? 'Veckan är redan planerad – inget kopierades.' : 'Förra veckan har ingen plan att kopiera.'
+    })
+  }
+
+  async function fyllStandard() {
+    setMeny(false)
+    if (!mall) return
+    await kor('Standardmåltider ifyllda', (k) => {
+      const antal = fyllStandardvecka(k, mandag, mall, profil ?? undefined, lage?.standardmaltider ?? [], nyttId)
+      if (antal === 0) return mall.frukostId || mall.matsalDagar.length > 0 ? 'Inga tomma platser att fylla.' : 'Välj standardfrukost och matsalsdagar i Inställningar → Mat.'
+    })
+  }
+
+  return (
+    <main className="sida">
+      <header className="sidhuvud">
+        <div>
+          <h1>Vecka {vecka}</h1>
+          <p className="underrubrik siffror">
+            {formateraDatum(mandag, 'kort')} – {formateraDatum(sondag, 'kort')}
+          </p>
+        </div>
+        <button type="button" className="ikonknapp" onClick={() => setMeny(true)}>
+          <IkonPlus etikett="Planera" />
+        </button>
+      </header>
+
+      <div className="veckobyte">
+        <button type="button" className="knapp knapp-text" onClick={() => setMandag(laggTillDagar(mandag, -7))}>
+          ‹ Förra
+        </button>
+        {mandag !== veckansMandag(idag) && (
+          <button type="button" className="knapp knapp-text" onClick={() => setMandag(veckansMandag(idag))}>
+            Denna vecka
+          </button>
+        )}
+        <button type="button" className="knapp knapp-text" onClick={() => setMandag(laggTillDagar(mandag, 7))}>
+          Nästa ›
+        </button>
+      </div>
+
+      <section className="sektion" aria-label="Veckans näring">
+        <p className="underrubrik">
+          <Naringstext summa={veckonaring(lage, mandag)} />
+        </p>
+        <a className="sektionslank" href={hashForVy('vecka', 'kyl')}>
+          <span>
+            Kyl och frys
+            <span className="svag siffror">
+              {' '}
+              · {iKylFrys.kyl} lediga i kylen, {iKylFrys.frys} i frysen
+            </span>
+          </span>
+          <IkonPil />
+        </a>
+      </section>
+
+      {!harPlan && (
+        <div className="ruta" style={{ marginBottom: 8 }}>
+          <p>Ingen plan för veckan än.</p>
+          <div className="knapprad" style={{ marginTop: 8 }}>
+            <button type="button" className="knapp knapp-primar" onClick={() => setTillagning({})}>
+              Laga ett recept
+            </button>
+            <button type="button" className="knapp" onClick={() => void kopieraForra()}>
+              Kopiera förra veckan
+            </button>
+          </div>
+        </div>
+      )}
+
+      {dagar.map((d) => (
+        <Dag key={d} datum={d} idag={idag} lage={lage} onPlats={setPlats} />
+      ))}
+
+      {plats && (
+        <Maltidsblad
+          lage={lage}
+          profil={profil}
+          idag={idag}
+          plats={plats}
+          kor={kor}
+          onStang={() => setPlats(null)}
+          onNyTillagning={(p) => {
+            setPlats(null)
+            setTillagning({ plats: p })
+          }}
+        />
+      )}
+      {tillagning && (
+        <Tillagningsblad
+          db={db}
+          lage={lage}
+          profil={profil}
+          idag={idag}
+          startdatum={tillagning.plats?.datum ?? (mandag > idag ? mandag : idag)}
+          startplats={tillagning.plats}
+          kor={kor}
+          onStang={() => setTillagning(null)}
+        />
+      )}
+      {meny && (
+        <Blad rubrik="Planera" onStang={() => setMeny(false)}>
+          <ul className="meny-lista">
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  setMeny(false)
+                  setTillagning({})
+                }}
+              >
+                <span>
+                  Laga ett recept
+                  <small>Portionerna fördelas på middagar och frysen</small>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button type="button" onClick={() => void kopieraForra()}>
+                <span>
+                  Kopiera förra veckan
+                  <small>Bara tomma platser fylls</small>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button type="button" onClick={() => void fyllStandard()}>
+                <span>
+                  Fyll i standardmåltider
+                  <small>Standardfrukost och matsalslunch enligt Inställningar → Mat</small>
+                </span>
+              </button>
+            </li>
+            <li>
+              <a href={hashForVy('importera')}>
+                <span>
+                  Importera veckomeny
+                  <small>Klistra in svaret från AI-coachen</small>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a href={hashForVy('vecka', 'kyl')}>
+                <span>Kyl och frys</span>
+              </a>
+            </li>
+          </ul>
+        </Blad>
+      )}
+      {kvitto}
+    </main>
+  )
+}
+
+function Dag({ datum, idag, lage, onPlats }: { datum: Datum; idag: Datum; lage: Planlage; onPlats: (p: Plats) => void }) {
+  const tillagningar = lage.tillagningar.filter((t) => t.datum === datum && t.status !== 'struken')
+  const typer = maltidPa(lage, { datum, typ: 'mellanmal' }) ? [...VISADE_TYPER, 'mellanmal' as const] : VISADE_TYPER
+  const harMaltid = lage.maltider.some((m) => m.datum === datum)
+  return (
+    <section className={`sektion dag${datum === idag ? ' dag-idag' : ''}`} aria-label={formateraDatum(datum, 'lang')}>
+      <div className="dagrubrik-rad">
+        <h2 className="dagrubrik">
+          {formateraDatum(datum, 'lang')}
+          {datum === idag && <span className="svag"> · i dag</span>}
+        </h2>
+        {!typer.includes('mellanmal') && (
+          <button type="button" className="knapp knapp-text knapp-liten" onClick={() => onPlats({ datum, typ: 'mellanmal' })}>
+            + Mellanmål
+          </button>
+        )}
+      </div>
+      {tillagningar.map((t) => (
+        <a key={t.id} className="planrad planrad-laga" href={hashForVy('vecka', 'tillagning', t.id)}>
+          <span className="planrad-typ">Laga</span>
+          <span className="planrad-innehall">
+            {t.receptNamn}
+            <span className="svag siffror">
+              {' '}
+              · {t.portioner} port.{t.status === 'lagad' ? ' ✓' : ''}
+            </span>
+          </span>
+        </a>
+      ))}
+      {typer.map((typ) => (
+        <Maltidsrad key={typ} typ={typ} maltid={maltidPa(lage, { datum, typ })} lage={lage} onTryck={() => onPlats({ datum, typ })} />
+      ))}
+      {harMaltid && (
+        <p className="dagnaring">
+          <Naringstext summa={dagsnaring(lage, datum)} kort />
+        </p>
+      )}
+    </section>
+  )
+}
+
+/** En portion eller standardmåltid utan näring markeras, så att det syns varför dagen är ofullständig. */
+function naringSaknas(maltid: Maltid, lage: Planlage): boolean {
+  const sort = maltid.innehall.sort
+  return maltid.status !== 'ej_aten' && (sort === 'portion' || sort === 'standard') && maltidsnaring(maltid, lage).grupp === 'saknas'
+}
+
+export function Maltidsrad({ typ, maltid, lage, onTryck }: { typ: Maltidstyp; maltid: Maltid | undefined; lage: Planlage; onTryck: () => void }) {
+  const klass = !maltid ? 'tom' : maltid.status === 'planerad' ? 'planerat' : maltid.status === 'ej_aten' ? 'ej-aten' : ''
+  return (
+    <button type="button" className="planrad" onClick={onTryck}>
+      <span className="planrad-typ">{MALTIDSNAMN[typ]}</span>
+      <span className={`planrad-innehall ${klass}`}>
+        {maltid ? maltidsnamn(maltid, lage) : '+'}
+        {maltid && naringSaknas(maltid, lage) && <span className="varningstext"> · näring saknas</span>}
+        {maltid?.status === 'genomford' && <span className="bock"> ✓</span>}
+        {maltid?.status === 'ej_aten' && <span className="svag"> · åts inte</span>}
+        {maltid?.planerat && <span className="svag"> · planerat {maltidsnamn({ innehall: maltid.planerat }, lage).toLocaleLowerCase('sv')}</span>}
+      </span>
+    </button>
+  )
+}

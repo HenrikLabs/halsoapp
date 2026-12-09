@@ -8,6 +8,7 @@ import {
   bildstatistik,
   dupliceraRecept,
   importeraRecept,
+  sparaRecept,
   laggTillExempelreceptOmTomt,
   sparaReceptbild,
   taBortExempelrecept,
@@ -118,5 +119,23 @@ describe('recept i databasen', () => {
     expect((await db.recept.get(FIKTIVT_RECEPT.id))?.portioner).toBe(6)
     const [h] = await db.handelse.toArray()
     expect(h).toMatchObject({ datum: '2027-01-10', typ: 'import', text: 'Importerade recept: 1 nya, 1 ersatta.' })
+  })
+})
+
+describe('planerade tillagningar följer receptet', () => {
+  it('ny näring och nytt namn följer med till planerade men inte lagade tillagningar', async () => {
+    const db = await oppnaDatabas(uniktNamn())
+    const nu = '2027-01-10T18:00:00+01:00'
+    const bas = { receptId: FIKTIVT_RECEPT.id, receptNamn: FIKTIVT_RECEPT.namn, naringPerPortion: FIKTIVT_RECEPT.naringPerPortion, datum: '2027-01-10', portioner: 4, lagadDatum: null, skapad: nu, andrad: nu }
+    await db.recept.put(FIKTIVT_RECEPT)
+    await db.tillagning.bulkPut([
+      { ...bas, id: 'planerad', status: 'planerad' },
+      { ...bas, id: 'lagad', status: 'lagad', lagadDatum: '2027-01-03' },
+    ])
+    const nyNaring = { ...FIKTIVT_RECEPT.naringPerPortion, kcal: 600 }
+    await sparaRecept(db, { ...FIKTIVT_RECEPT, namn: 'Nytt namn', naringPerPortion: nyNaring, andrad: '2027-01-11T08:00:00+01:00' })
+    expect(await db.tillagning.get('planerad')).toMatchObject({ receptNamn: 'Nytt namn', naringPerPortion: nyNaring })
+    expect(await db.tillagning.get('lagad')).toMatchObject({ receptNamn: FIKTIVT_RECEPT.namn, naringPerPortion: FIKTIVT_RECEPT.naringPerPortion })
+    db.close()
   })
 })
