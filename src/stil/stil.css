@@ -1578,3 +1578,24 @@ textarea.inmatning {
   border-color: var(--accent);
   background: var(--accent);
 }
+
+/* Inställningar: ordning upp/ner */
+
+.ordningsrad {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tryckyta);
+}
+
+.ordningsrad-namn {
+  flex: 1;
+  min-height: var(--tryckyta);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}

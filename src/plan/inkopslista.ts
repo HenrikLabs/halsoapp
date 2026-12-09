@@ -243,3 +243,15 @@ export const STANDARDKATEGORIER = ['Frukt och grönt', 'Kött och chark', 'Mejer
 
 /** Vanliga basvaror vid första start. Hamnar under ”Kolla hemma”. */
 export const STANDARDBASVAROR = ['salt', 'svartpeppar', 'peppar', 'olja', 'olivolja', 'rapsolja', 'smör', 'vatten', 'socker', 'vetemjöl', 'buljongtärning']
+
+/**
+ * Flyttar en kategori ett steg upp (−1) eller ner (+1) i butikens ordning.
+ * Ger kategorierna med ordningen numrerad 0, 1, 2 … Längst upp eller ner händer inget.
+ */
+export function flyttaIOrdning<T extends { id: string; ordning: number }>(lista: readonly T[], id: string, riktning: -1 | 1): T[] {
+  const sorterad = [...lista].sort((a, b) => a.ordning - b.ordning)
+  const i = sorterad.findIndex((k) => k.id === id)
+  const j = i + riktning
+  if (i >= 0 && j >= 0 && j < sorterad.length) [sorterad[i], sorterad[j]] = [sorterad[j]!, sorterad[i]!]
+  return sorterad.map((k, ordning) => ({ ...k, ordning }))
+}

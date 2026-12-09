@@ -1,16 +1,15 @@
 /** Gemensamt för planens vyer: läsning, ångra-kvitto, näringstext och måltidstext. */
 import { useCallback, useState, type ReactNode } from 'react'
 import { useFraga } from '../../app/hooks'
-import { lasMeta, type StadigDatabas } from '../../db/databas'
+import type { StadigDatabas } from '../../db/databas'
+import { lasVeckomall } from '../../db/mat'
 import type { Maltid, Profil } from '../../db/typer'
 import { Kvitto } from '../../komponenter/Kvitto'
 import { tidpunkt } from '../../lib/datum'
 import { formateraKcal, formateraProtein } from '../../lib/tal'
 import { angra, korPlanandring, lasPlanlage, type Andring, type Arbetskopia, type Planlage } from '../../plan/andringar'
-import { STANDARD_VECKOMALL, type Veckomall } from '../../plan/maltider'
+import type { Veckomall } from '../../plan/maltider'
 import { atetSumma, maltidsnaring, type Naringssumma } from '../../plan/naring'
-
-export const META_VECKOMALL = 'veckomall'
 
 export function usePlanlage(db: StadigDatabas): Planlage | undefined {
   return useFraga(useCallback(() => lasPlanlage(db), [db]))
@@ -21,7 +20,7 @@ export function useProfil(db: StadigDatabas): Profil | null | undefined {
 }
 
 export function useVeckomall(db: StadigDatabas): Veckomall | undefined {
-  return useFraga(useCallback(() => lasMeta<Veckomall>(db, META_VECKOMALL).then((m) => ({ ...STANDARD_VECKOMALL, ...m })), [db]))
+  return useFraga(useCallback(() => lasVeckomall(db), [db]))
 }
 
 export const nyttId = () => crypto.randomUUID()

@@ -4,10 +4,10 @@
  */
 import { tidpunkt, type Datum } from '../lib/datum'
 import { tillampa, type Andring } from '../plan/andringar'
-import { STANDARDBASVAROR, STANDARDKATEGORIER, forvaldPeriod, type Inkopsindata, type Varurad } from '../plan/inkopslista'
+import { STANDARDBASVAROR, STANDARDKATEGORIER, flyttaIOrdning, forvaldPeriod, type Inkopsindata, type Varurad } from '../plan/inkopslista'
 import { normaliseraNamn } from '../recept/sok'
 import { lasMeta, sattMeta, type StadigDatabas } from './databas'
-import type { Inkopsperiod, Inkopsstatus } from './typer'
+import type { AterkommandeVara, Inkopsperiod, Inkopsstatus } from './typer'
 
 export const META_INKOPSSTARTDATA = 'inkopsstartdataSkapad'
 
@@ -123,4 +123,64 @@ export async function borjaOm(db: StadigDatabas): Promise<Andring[]> {
   ]
   await tillampa(db, andringar)
   return andringar
+}
+
+// Inställningar → Inköp
+
+export async function flyttaKategori(db: StadigDatabas, id: string, riktning: -1 | 1, nu: string = tidpunkt()): Promise<void> {
+  await db.transaction('rw', db.kategori, async () => {
+    const fore = await db.kategori.toArray()
+    const efter = flyttaIOrdning(fore, id, riktning)
+    const andrade = efter.filter((k) => fore.find((f) => f.id === k.id)?.ordning !== k.ordning)
+    await db.kategori.bulkPut(andrade.map((k) => ({ ...k, andrad: nu })))
+  })
+}
+
+/** Lägger till en kategori sist, eller byter namn på en befintlig. Tomt namn sparas inte. */
+export async function sparaKategori(db: StadigDatabas, id: string | null, namn: string, nu: string = tidpunkt()): Promise<void> {
+  const n = namn.trim()
+  if (n === '') return
+  await db.transaction('rw', db.kategori, async () => {
+    if (id) {
+      await db.kategori.update(id, { namn: n, andrad: nu })
+      return
+    }
+    const alla = await db.kategori.toArray()
+    const ordning = alla.reduce((max, k) => Math.max(max, k.ordning + 1), 0)
+    await db.kategori.add({ id: nyttId(), namn: n, ordning, skapad: nu, andrad: nu })
+  })
+}
+
+/** Tar bort en kategori. Varor som låg där hamnar under Övrigt tills de flyttas. */
+export async function taBortKategori(db: StadigDatabas, id: string): Promise<void> {
+  await db.transaction('rw', [db.kategori, db.varukategori], async () => {
+    await db.kategori.delete(id)
+    await db.varukategori.filter((v) => v.kategoriId === id).delete()
+  })
+}
+
+export async function laggTillBasvara(db: StadigDatabas, namn: string, nu: string = tidpunkt()): Promise<void> {
+  const n = namn.trim()
+  if (n === '') return
+  const finns = (await db.basvara.toArray()).some((b) => normaliseraNamn(b.namn) === normaliseraNamn(n))
+  if (!finns) await db.basvara.add({ namn: n, skapad: nu, andrad: nu })
+}
+
+export async function taBortBasvara(db: StadigDatabas, namn: string): Promise<void> {
+  await db.basvara.delete(namn)
+}
+
+export async function sparaAterkommandeVara(
+  db: StadigDatabas,
+  vara: Omit<AterkommandeVara, 'id' | 'skapad' | 'andrad'> & { id: string | null },
+  nu: string = tidpunkt(),
+): Promise<void> {
+  const namn = vara.namn.trim()
+  if (namn === '') return
+  const fore = vara.id ? await db.aterkommandeVara.get(vara.id) : undefined
+  await db.aterkommandeVara.put({ ...vara, namn, id: fore?.id ?? nyttId(), skapad: fore?.skapad ?? nu, andrad: nu })
+}
+
+export async function taBortAterkommandeVara(db: StadigDatabas, id: string): Promise<void> {
+  await db.aterkommandeVara.delete(id)
 }

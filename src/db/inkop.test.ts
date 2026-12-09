@@ -1,9 +1,23 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { angra } from '../plan/andringar'
-import { byggInkopslista } from '../plan/inkopslista'
+import { byggInkopslista, flyttaIOrdning } from '../plan/inkopslista'
 import { fiktivtRecept, uniktNamn } from '../test/fiktivdata'
 import { oppnaDatabas, type StadigDatabas } from './databas'
-import { aktuellPeriod, andraVarustatus, borjaOm, flyttaVara, laggTillEgenVara, laggTillInkopsstartdata, lasInkopsindata, sattPeriod } from './inkop'
+import {
+  aktuellPeriod,
+  andraVarustatus,
+  borjaOm,
+  flyttaKategori,
+  flyttaVara,
+  laggTillBasvara,
+  laggTillEgenVara,
+  laggTillInkopsstartdata,
+  lasInkopsindata,
+  sattPeriod,
+  sparaAterkommandeVara,
+  sparaKategori,
+  taBortKategori,
+} from './inkop'
 
 const NU = '2027-01-10T18:00:00+01:00'
 const IDAG = '2027-01-10' // en söndag
@@ -101,5 +115,46 @@ describe('inköpslistan i databasen', () => {
     await flyttaVara(db, lok, skafferi.id, NU)
     const sektion = (await lista(db)).sektioner.find((s) => s.kategoriId === skafferi.id)!
     expect(sektion.rader.map((r) => r.namn)).toContain('gul lök')
+  })
+})
+
+describe('inställningar för inköp', () => {
+  it('flyttar kategorier upp och ner, längst upp händer inget', () => {
+    const k = [
+      { id: 'a', ordning: 0 },
+      { id: 'b', ordning: 1 },
+      { id: 'c', ordning: 5 },
+    ]
+    expect(flyttaIOrdning(k, 'c', -1).map((x) => `${x.id}${x.ordning}`)).toEqual(['a0', 'c1', 'b2'])
+    expect(flyttaIOrdning(k, 'a', -1).map((x) => x.id)).toEqual(['a', 'b', 'c'])
+    expect(flyttaIOrdning(k, 'c', 1).map((x) => x.id)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('ny kategori hamnar sist, borttagen kategori släpper sina varor', async () => {
+    const db = await nyDatabas()
+    await sparaKategori(db, null, '  Apotek ', NU)
+    const alla = (await db.kategori.toArray()).sort((a, b) => a.ordning - b.ordning)
+    const apotek = alla.at(-1)!
+    expect(apotek.namn).toBe('Apotek')
+    await flyttaKategori(db, apotek.id, -1, NU)
+    const efter = (await db.kategori.toArray()).sort((a, b) => a.ordning - b.ordning)
+    expect(efter.at(-2)!.id).toBe(apotek.id)
+
+    const lok = (await lista(db)).sektioner.flatMap((s) => s.rader).find((r) => r.namn === 'gul lök')!
+    await flyttaVara(db, lok, apotek.id, NU)
+    await taBortKategori(db, apotek.id)
+    expect(await db.varukategori.count()).toBe(0)
+    expect((await lista(db)).sektioner.flatMap((s) => s.rader).map((r) => r.namn)).toContain('gul lök')
+  })
+
+  it('basvaror läggs inte till två gånger, återkommande varor kommer med på listan', async () => {
+    const db = await nyDatabas()
+    const fore = await db.basvara.count()
+    await laggTillBasvara(db, 'Salt', NU)
+    expect(await db.basvara.count()).toBe(fore)
+    await sparaAterkommandeVara(db, { id: null, namn: 'mellanmjölk', mangd: 3, enhet: 'l', kategori: null, aktiv: true }, NU)
+    const rad = (await lista(db)).sektioner.flatMap((s) => s.rader).find((r) => r.namn === 'mellanmjölk')!
+    expect(rad.aterkommande).toBe(true)
+    expect(rad.mangdtext).toBe('3 l')
   })
 })

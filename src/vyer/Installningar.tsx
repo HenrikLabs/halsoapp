@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ImportExport } from './ImportExport'
 import { MorgonInstallning } from './MorgonInstallning'
 import { useIdag } from '../app/hooks'
-import { gaTill } from '../app/navigering'
+import { gaTill, hashForVy, undervagFranHash, useHash } from '../app/navigering'
+import { InkopInstallning } from './installningar/InkopInstallning'
+import { MatInstallning } from './installningar/MatInstallning'
 import { lasMeta, type StadigDatabas } from '../db/databas'
 import { begarBestandigLagring, lasLagringsstatus, type Lagringsstatus } from '../db/lagring'
 import { bildstatistik } from '../db/recept'
-import { IkonTillbaka } from '../komponenter/Ikoner'
+import { IkonPil, IkonTillbaka } from '../komponenter/Ikoner'
 import { datumForTidpunkt, formateraDatum } from '../lib/datum'
 import { formateraBytes, formateraHeltal } from '../lib/tal'
 import { sedanText, tabellnamn } from '../lib/text'
@@ -34,6 +36,13 @@ type Aterstallning =
   | { steg: 'fel'; fel: string }
 
 export function Installningar({ db }: { db: StadigDatabas }) {
+  const [sida] = undervagFranHash(useHash())
+  if (sida === 'mat') return <MatInstallning db={db} />
+  if (sida === 'inkop') return <InkopInstallning db={db} />
+  return <Huvudsida db={db} />
+}
+
+function Huvudsida({ db }: { db: StadigDatabas }) {
   const datum = useIdag()
   const [senaste, setSenaste] = useState<string | null>(null)
   const [exportmeddelande, setExportmeddelande] = useState<string | null>(null)
@@ -185,6 +194,36 @@ export function Installningar({ db }: { db: StadigDatabas }) {
           onBekrafta={(k) => void bekraftaAterstallning(k)}
           onAvbryt={() => setAterstallning({ steg: 'vila' })}
         />
+      </section>
+
+      <section className="sektion" aria-labelledby="rubrik-plan">
+        <h2 id="rubrik-plan" className="sektionsrubrik">
+          Mat och inköp
+        </h2>
+        <ul className="lista">
+          <li>
+            <a className="listrad" href={hashForVy('installningar', 'mat')}>
+              <span>
+                Mat
+                <small className="svag" style={{ display: 'block' }}>
+                  Standardmåltider, veckomall, matsal och kyl
+                </small>
+              </span>
+              <IkonPil />
+            </a>
+          </li>
+          <li>
+            <a className="listrad" href={hashForVy('installningar', 'inkop')}>
+              <span>
+                Inköp
+                <small className="svag" style={{ display: 'block' }}>
+                  Kategorier, basvaror och återkommande varor
+                </small>
+              </span>
+              <IkonPil />
+            </a>
+          </li>
+        </ul>
       </section>
 
       <section className="sektion" aria-labelledby="rubrik-morgon">
