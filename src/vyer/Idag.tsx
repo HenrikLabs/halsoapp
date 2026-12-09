@@ -1,11 +1,11 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useFraga, useIdag } from '../app/hooks'
 import { gaTill, hashForVy } from '../app/navigering'
 import { morgonDatum } from '../db/dagslogg'
 import type { StadigDatabas } from '../db/databas'
 import { aktivtHuvudprogram, programvecka } from '../db/program'
 import type { Dagslogg } from '../db/typer'
-import { IkonInstallningar, IkonPil } from '../komponenter/Ikoner'
+import { IkonBock, IkonInstallningar, IkonPil } from '../komponenter/Ikoner'
 import { Viktgraf } from '../komponenter/Viktgraf'
 import { dagarMellan, formateraDatum, isoVecka, laggTillDagar } from '../lib/datum'
 import { formateraHeltal, formateraVikt } from '../lib/tal'
@@ -54,14 +54,14 @@ export function Idag({ db }: { db: StadigDatabas }) {
       </header>
 
       <Sondagskort db={db} datum={datum} />
-      {loggar && (
-        <>
-          <Morgon loggar={loggar} datum={datum} onOppna={() => setRegistrering({ sort: 'morgon', idag: datum })} />
-        </>
-      )}
+      {loggar && <Morgon loggar={loggar} datum={datum} onOppna={() => setRegistrering({ sort: 'morgon', idag: datum })} />}
       <AttGora db={db} idag={datum} />
       <MatIdag db={db} idag={datum} />
-      {loggar && <Vikt loggar={loggar} datum={datum} />}
+      {loggar && morgonvarden(loggar, datum).vikt === null && morgonvarden(loggar, datum).steg === null && (
+        <section className="sektion">
+          <Trendkort loggar={loggar} datum={datum} />
+        </section>
+      )}
       <Sakerhetskopiarad db={db} datum={datum} />
       {gardagen && <Gardagen db={db} idag={datum} datum={gardagen} kor={kor} onStang={() => setGardagen(null)} />}
 
@@ -83,12 +83,7 @@ export function Idag({ db }: { db: StadigDatabas }) {
 }
 
 function Morgon({ loggar, datum, onOppna }: { loggar: Dagslogg[]; datum: string; onOppna: () => void }) {
-  const { imorse, igar } = morgonDatum(datum)
-  const idagLogg = loggar.find((l) => l.datum === imorse)
-  const igarLogg = loggar.find((l) => l.datum === igar)
-  const vikt = idagLogg?.vikt ?? null
-  const steg = igarLogg?.steg ?? null
-  const stegText = steg === null ? '–' : `${igarLogg?.stegStatus === 'uppskattat' ? '≈ ' : ''}${formateraHeltal(steg)}`
+  const { vikt, steg, stegText } = morgonvarden(loggar, datum)
 
   if (vikt === null && steg === null) {
     return (
@@ -104,48 +99,68 @@ function Morgon({ loggar, datum, onOppna }: { loggar: Dagslogg[]; datum: string;
     )
   }
 
+  const rad = (
+    <button type="button" className="morgonrad" onClick={onOppna} aria-label="Ändra morgonens registrering">
+      <span className="morgonrad-text siffror">
+        {vikt !== null && steg !== null && (
+          <span className="bockrund">
+            <IkonBock />
+          </span>
+        )}
+        <span>
+          Vikt i morse {vikt === null ? '–' : formateraVikt(vikt)} · Steg i går {stegText}
+        </span>
+      </span>
+      <IkonPil />
+    </button>
+  )
+
   return (
     <section className="sektion">
-      <button type="button" className="morgonrad" onClick={onOppna} aria-label="Ändra morgonens registrering">
-        <span className="siffror">
-          Vikt {vikt === null ? '–' : formateraVikt(vikt)} · Steg i går {stegText}
-          {vikt !== null && steg !== null && <span className="bock"> ✓</span>}
-        </span>
-        <IkonPil />
-      </button>
+      <Trendkort loggar={loggar} datum={datum} rad={rad} />
     </section>
   )
 }
 
-function Vikt({ loggar, datum }: { loggar: Dagslogg[]; datum: string }) {
+/** Vikten i morse och stegen i går, som de visas på Idag. */
+function morgonvarden(loggar: Dagslogg[], datum: string) {
+  const { imorse, igar } = morgonDatum(datum)
+  const idagLogg = loggar.find((l) => l.datum === imorse)
+  const igarLogg = loggar.find((l) => l.datum === igar)
+  const vikt = idagLogg?.vikt ?? null
+  const steg = igarLogg?.steg ?? null
+  const stegText = steg === null ? '–' : `${igarLogg?.stegStatus === 'uppskattat' ? '≈ ' : ''}${formateraHeltal(steg)}`
+  return { vikt, steg, stegText }
+}
+
+/** Trendvikten som stort tal med graf. Med rad: kortet överst med morgonens värden längst ner. */
+function Trendkort({ loggar, datum, rad }: { loggar: Dagslogg[]; datum: string; rad?: ReactNode }) {
   const matningar = useMemo(() => viktmatningar(loggar), [loggar])
   const serie = useMemo(() => trendserie(matningar), [matningar])
   const trend = trendVid(serie, datum)
-  if (trend === null) return null
+  if (trend === null) return rad ? <div className="trendkort">{rad}</div> : null
   const veckoforandring = trendforandring(serie, laggTillDagar(datum, -7), datum)
   const fran = laggTillDagar(datum, -13)
   const sistaVagning = matningar.filter((m) => m.datum <= datum).at(-1)?.datum
 
   return (
-    <section className="sektion" aria-labelledby="rubrik-vikt">
+    <div className="trendkort" role="group" aria-labelledby="rubrik-vikt">
       <a className="sektionslank" href={hashForVy('utveckling')}>
-        <h2 id="rubrik-vikt" className="sektionsrubrik">
-          Vikt
-        </h2>
+        <span id="rubrik-vikt">Trendvikt</span>
         <IkonPil />
       </a>
       <p className="stortal siffror">
-        {formateraVikt(trend)} <span className="stortal-enhet">kg trend</span>
+        {formateraVikt(trend)}
+        <span className="stortal-enhet">kg</span>
       </p>
-      {veckoforandring !== null && (
-        <p className="underrubrik siffror">{forandringstext(veckoforandring)} senaste veckan</p>
-      )}
+      {veckoforandring !== null && <p className="trendforandring">{forandringstext(veckoforandring)} senaste veckan</p>}
       {sistaVagning && dagarMellan(sistaVagning, datum) > 3 && (
-        <p className="underrubrik">Senaste vägning {formateraDatum(sistaVagning, 'kort')}</p>
+        <p className="trendforandring">Senaste vägning {formateraDatum(sistaVagning, 'kort')}</p>
       )}
       <Viktgraf matningar={matningar} serie={serie} fran={fran} till={datum} kompakt />
-      <p className="graf-fot">14 dagar</p>
-    </section>
+      <p className="graf-fot">Senaste 14 dagarna</p>
+      {rad}
+    </div>
   )
 }
 
