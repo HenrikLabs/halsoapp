@@ -213,8 +213,13 @@ p {
   margin-top: var(--s-5);
 }
 
-.sektion:first-of-type {
+.sidhuvud + .sektion,
+.sektion:first-child {
   margin-top: 0;
+}
+
+.veckobyte + .sektion {
+  margin-top: var(--s-2);
 }
 
 .sektionsrubrik {
@@ -1070,6 +1075,7 @@ select.inmatning {
 .trendkort .morgonrad .bockrund .ikon {
   width: 16px;
   height: 16px;
+  color: var(--accent-text);
 }
 
 .morgonrad-text {
@@ -1561,6 +1567,14 @@ select.inmatning {
   vertical-align: 1px;
 }
 
+.recepthuvud .underrubrik {
+  margin-top: var(--s-1);
+}
+
+.receptbeskrivning {
+  margin-top: var(--s-2);
+}
+
 .handlingsrad {
   display: flex;
   align-items: center;
@@ -1632,6 +1646,13 @@ select.inmatning {
   font-weight: var(--v-halvfet);
   letter-spacing: -0.02em;
   white-space: nowrap;
+}
+
+.nyckeltal strong small {
+  font-size: 0.75em;
+  font-weight: var(--v-medel);
+  color: var(--text-svag);
+  letter-spacing: 0;
 }
 
 .nyckeltal span {
