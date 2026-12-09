@@ -61,7 +61,7 @@ Både huvudprogram och utmaningar. Huvudprogram får inte överlappa varandra; u
 | `vanaId` | string \| null | Utmaning kopplad till en vana |
 | `arkiverad` | boolean | |
 
-**Mal:** `{ id, typ: 'vikt' | 'steg' | 'kcal' | 'protein' | 'pass' | 'vana' | 'annat', varde: number | null, enhet: string | null, text: string }`.
+**Mal:** `{ id, typ: 'vikt' | 'steg' | 'kcal' | 'protein' | 'pass' | 'vana' | 'annat', varde: number | null, min: number | null, max: number | null, fran: Datum | null, enhet: string | null, text: string }`. `varde` är ett enskilt målvärde, `min`/`max` ett intervall (bara `min` = minst, bara `max` = högst). `fran` = dagen målet gäller från; `null` = sedan programmets start. Ett nytt mål av samma typ ersätter det gamla från sin dag, så gamla veckor behåller sitt mål (schemaversion 4).
 Ändras ett mål sparas en händelse (se *Händelse*) så att rapporten kan visa vad som ändrats.
 
 ### Dagslogg (nyckel: `datum`)
@@ -220,7 +220,7 @@ Progressionsförslag räknas fram och sparas först när användaren godkänt de
 
 ### Meta (nyckel–värde)
 
-`schemaversion`, `senasteSakerhetskopia`, `senasteOgonblicksbild`, `exempeldataBorttagen`, `exempelreceptSkapade` (exempelrecepten har lagts in en gång), `morgonfalt` (vilka frivilliga fält som visas direkt i morgonregistreringen, standard `["energi", "hunger"]`), `receptsortering` (senast vald sortering i receptlistan), `sondagsflode` (pågående steg), `veckomall` (`{ frukostId, matsalDagar, matsalStorlek }` – standardfrukost och matsalsluncher för *Fyll i standardmåltider*), `inkopsstartdataSkapad` (butikens kategorier och basvaror har lagts in en gång).
+`schemaversion`, `senasteSakerhetskopia`, `senasteOgonblicksbild`, `exempeldataBorttagen`, `exempelreceptSkapade` (exempelrecepten har lagts in en gång), `morgonfalt` (vilka frivilliga fält som visas direkt i morgonregistreringen, standard `["energi", "hunger"]`), `receptsortering` (senast vald sortering i receptlistan), `sondagsflode` (`{ vecka, steg, startad, klar }` – söndagsgenomgångens läge), `rapporttext:<måndag>` (`{ reflektion, fragor }` för veckans rapport), `veckomall` (`{ frukostId, matsalDagar, matsalStorlek }` – standardfrukost och matsalsluncher för *Fyll i standardmåltider*), `inkopsstartdataSkapad` (butikens kategorier och basvaror har lagts in en gång).
 
 ## 4. Relationer
 
@@ -266,7 +266,7 @@ Alla är rena funktioner med tester.
 
 ## 7. Versioner och migreringar
 
-- Databasen har ett versionsnummer (Dexie `db.version(n)`). Version 1 skapas i fas 2. Version 2 (fas 4) lägger till `receptbild` och `receptminiatyr`; migreringen rör inga befintliga poster. Version 3 (fas 5) lägger till `Portion.tinadDatum`, `Maltid.planerat` och index på `maltid.innehall.portionId`; migreringen sätter de nya fälten till `null`.
+- Databasen har ett versionsnummer (Dexie `db.version(n)`). Version 1 skapas i fas 2. Version 2 (fas 4) lägger till `receptbild` och `receptminiatyr`; migreringen rör inga befintliga poster. Version 3 (fas 5) lägger till `Portion.tinadDatum`, `Maltid.planerat` och index på `maltid.innehall.portionId`; migreringen sätter de nya fälten till `null`. Version 4 (fas 6) lägger till `min`, `max` och `fran` på programmens mål; migreringen sätter dem till `null` och rör inga tabeller.
 - **Varje schemaändring:** ny version + migrering + test som migrerar data från föregående version.
 - **Migreringar är rena funktioner** på vanliga objekt (`migrera1till2(data) → data`). Samma funktioner används när databasen uppgraderas och när en äldre säkerhetskopia återställs.
 - **Ögonblicksbild före migrering:** hela databasen sparas som JSON i en separat databas (`halsoapp-ogonblicksbilder`) innan uppgraderingen. De tre senaste sparas. Misslyckas migreringen kan den återställas.

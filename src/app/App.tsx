@@ -9,6 +9,8 @@ import { VeckaVy } from '../vyer/vecka/VeckaVy'
 import { Import } from '../vyer/Import'
 import { ReceptVy } from '../vyer/recept/ReceptVy'
 import { Utveckling } from '../vyer/Utveckling'
+import { Rapportsida } from '../vyer/rapport/Rapportsida'
+import { Sondagsgenomgang } from '../vyer/sondag/Sondagsgenomgang'
 import { Bottenmeny } from './Bottenmeny'
 import { useDatabas } from './hooks'
 import { useVy } from './navigering'
@@ -59,6 +61,8 @@ function Skal({ db }: { db: StadigDatabas }) {
       {vy === 'utveckling' && <Utveckling db={db} />}
       {vy === 'installningar' && <Installningar db={db} />}
       {vy === 'importera' && <Import db={db} />}
+      {vy === 'rapport' && <Rapportsida db={db} />}
+      {vy === 'sondag' && <Sondagsgenomgang db={db} />}
       <Bottenmeny aktiv={vy} />
     </div>
   )

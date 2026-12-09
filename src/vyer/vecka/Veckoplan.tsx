@@ -1,7 +1,7 @@
 /** Vecka-fliken: måndag–söndag med måltider och tillagningar, näring per dag och vecka. */
 import { useState } from 'react'
 import { useIdag } from '../../app/hooks'
-import { hashForVy } from '../../app/navigering'
+import { gaTill, hashForVy } from '../../app/navigering'
 import type { StadigDatabas } from '../../db/databas'
 import type { Maltid, Maltidstyp } from '../../db/typer'
 import { Blad } from '../../komponenter/Blad'
@@ -14,9 +14,16 @@ import { inventering } from '../../plan/portioner'
 import { Maltidsblad } from './Maltidsblad'
 import { Naringstext, maltidsnamn, nyttId, useAngra, usePlanlage, useProfil, useVeckomall } from './stod'
 import { Tillagningsblad } from './Tillagningsblad'
+import { SondagRad } from '../sondag/stod'
 
 /** Vald vecka överlever att man öppnar en tillagning och går tillbaka. */
 let sparadMandag: Datum | null = null
+
+/** Öppna Vecka-fliken på en viss vecka (t.ex. nästa vecka från söndagsgenomgången). */
+export function visaVecka(mandag: Datum): void {
+  sparadMandag = mandag
+  gaTill('vecka')
+}
 
 const VISADE_TYPER: Maltidstyp[] = ['frukost', 'lunch', 'middag']
 
@@ -66,6 +73,7 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
 
   return (
     <main className="sida">
+      <SondagRad db={db} />
       <header className="sidhuvud">
         <div>
           <h1>Vecka {vecka}</h1>
@@ -96,6 +104,15 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
         <p className="underrubrik">
           <Naringstext summa={veckonaring(lage, mandag)} />
         </p>
+        {mandag <= veckansMandag(idag) && (
+          <a className="sektionslank" href={hashForVy('rapport', mandag)}>
+            <span>
+              Veckorapport
+              <span className="svag"> · till coachen</span>
+            </span>
+            <IkonPil />
+          </a>
+        )}
         <a className="sektionslank" href={hashForVy('vecka', 'kyl')}>
           <span>
             Kyl och frys

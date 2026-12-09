@@ -45,7 +45,7 @@ export const FIKTIVT_PROGRAM: T.Program = {
   beskrivning: null,
   startdatum: '2027-01-11',
   slutdatum: null,
-  mal: [{ id: 'mal-1', typ: 'steg', varde: 8000, enhet: 'steg per dag', text: 'Teststeg' }],
+  mal: [{ id: 'mal-1', typ: 'steg', varde: 8000, min: null, max: null, fran: null, enhet: 'steg per dag', text: 'Teststeg' }],
   vanaId: null,
   arkiverad: false,
 }

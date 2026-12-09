@@ -1611,3 +1611,101 @@ textarea.inmatning {
   padding-left: 0;
   padding-right: 0;
 }
+
+/* Två fält bredvid varandra (från – till) */
+
+.faltpar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* Söndagsgenomgången */
+
+.sondagskort {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radie);
+  background: var(--accent-svag);
+}
+
+.sondagskort small {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+}
+
+.sondagrad {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--radie);
+  background: var(--accent-svag);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+}
+
+.sondagrad-atgard {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.stegrad {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.stegrad li {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--linje);
+}
+
+.stegrad li.gjort,
+.stegrad li.aktivt {
+  background: var(--accent);
+}
+
+.stegrad li.gjort {
+  opacity: 0.5;
+}
+
+.stegknappar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.stegknappar .knapp-primar {
+  min-width: 8rem;
+}
+
+.rapporttext {
+  margin: 0;
+  padding: 12px;
+  overflow-x: auto;
+  border-radius: var(--radie);
+  background: var(--linje);
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

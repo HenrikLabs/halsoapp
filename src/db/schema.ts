@@ -62,7 +62,16 @@ export const SCHEMA_V3: Schemaversion = {
   },
 }
 
-export const SCHEMAVERSIONER: Schemaversion[] = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3]
+/**
+ * Version 4 (fas 6): mål i programmet får intervall (min, max) och giltighetsdag (fran).
+ * Tabellerna är oförändrade – fälten ligger inne i program.mal utan index.
+ */
+export const SCHEMA_V4: Schemaversion = {
+  version: 4,
+  tabeller: { ...SCHEMA_V3.tabeller },
+}
+
+export const SCHEMAVERSIONER: Schemaversion[] = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4]
 
 export function senasteVersion(versioner: Schemaversion[] = SCHEMAVERSIONER): Schemaversion {
   const senaste = versioner.at(-1)

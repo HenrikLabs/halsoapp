@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { delaFil, skapaTextfil, TEXTTYP } from './dela'
+import { CSVTYP, delaFil, delaText, kopieraText, skapaTextfil, TEXTTYP } from './dela'
 
 function nav(delning: Partial<Pick<Navigator, 'share' | 'canShare'>>): Navigator {
   return delning as Navigator
@@ -40,5 +40,35 @@ describe('delaFil', () => {
     const share = vi.fn()
     expect(await delaFil(fil, nav({ share, canShare: () => false }))).toBe('ejStod')
     expect(share).not.toHaveBeenCalled()
+  })
+})
+
+describe('delaText och kopieraText', () => {
+  it('delar texten med titel', async () => {
+    const share = vi.fn().mockResolvedValue(undefined)
+    expect(await delaText('# Rapport', 'Veckorapport', nav({ share }))).toBe('delad')
+    expect(share).toHaveBeenCalledWith({ text: '# Rapport', title: 'Veckorapport' })
+  })
+
+  it('utan delningsmeny ges ”ejStod”, och avbrott räknas som avbrutet', async () => {
+    expect(await delaText('x', 'y', nav({}))).toBe('ejStod')
+    const share = vi.fn().mockRejectedValue(fel('AbortError'))
+    expect(await delaText('x', 'y', nav({ share }))).toBe('avbruten')
+  })
+
+  it('kopierar till urklipp och säger till om det misslyckas', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    expect(await kopieraText('text', { clipboard: { writeText } } as unknown as Navigator)).toBe(true)
+    expect(writeText).toHaveBeenCalledWith('text')
+    expect(await kopieraText('text', {} as Navigator)).toBe(false)
+  })
+
+  it('delar flera filer på en gång', async () => {
+    const share = vi.fn().mockResolvedValue(undefined)
+    const a = skapaTextfil('a.csv', 'a', CSVTYP)
+    const b = skapaTextfil('b.csv', 'b', CSVTYP)
+    expect(await delaFil([a, b], nav({ share, canShare: () => true }))).toBe('delad')
+    expect(share).toHaveBeenCalledWith({ files: [a, b], title: 'a.csv' })
+    expect(a.type).toBe('text/csv')
   })
 })

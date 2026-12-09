@@ -28,6 +28,7 @@ import { VeckomenyGranskning } from './VeckomenyGranskning'
 import { useAngra } from './vecka/stod'
 import type { Andring } from '../plan/andringar'
 import { KopieraInstruktion } from './recept/KopieraInstruktion'
+import { SondagRad } from './sondag/stod'
 
 interface Granskning {
   tolkning: Texttolkning
@@ -140,6 +141,7 @@ export function Import({ db }: { db: StadigDatabas }) {
 
   return (
     <main className="sida">
+      <SondagRad db={db} />
       <button type="button" className="tillbaka" onClick={() => tillbaka('recept')}>
         <IkonTillbaka /> Tillbaka
       </button>

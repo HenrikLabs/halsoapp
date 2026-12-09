@@ -44,7 +44,7 @@ Gör det en gång i veckan, till exempel på söndagar.
 
 Filen heter till exempel `stadig-2027-01-10.backup.txt`. Den slutar på `.txt` eftersom Chrome på Android inte kan dela `.json`-filer. Innehållet är detsamma. Äldre kopior som slutar på `.backup.json` går fortfarande att återställa.
 
-I Inställningar ser du hur länge sedan den senaste säkerhetskopian sparades.
+I Inställningar ser du hur länge sedan den senaste säkerhetskopian sparades. Är det mer än en vecka sedan visas en påminnelse längst ner på Idag.
 
 **Viktigt:** Om du rensar webbplatsdata för appen i Chrome, avinstallerar appen eller byter telefon försvinner all data. Bara en säkerhetskopia kan få tillbaka den.
 
@@ -85,6 +85,28 @@ På **Idag** ser du vad som ska göras (ta fram ur frysen, laga, ät eller frys)
 - Ordningen på kategorierna, basvaror och varor du köper varje vecka ändrar du i **Inställningar → Inköp**.
 
 Listan finns i telefonen och fungerar utan nät.
+
+## Söndagsgenomgången
+
+På söndagar visas **Söndagsgenomgång – Starta** överst på Idag. Den tar cirka 10 minuter och har fem steg:
+
+1. **Veckan som gått** – målen, vikt, steg, mat och vad som saknas.
+2. **Rapport till coachen** – skriv gärna en rad om veckan och dina frågor. Tryck **Dela** och välj din AI-coach, eller **Kopiera** och klistra in.
+3. **Planera nästa vecka** – kopiera veckan som gått, importera coachens svar eller planera själv.
+4. **Inköpslista** – markera det som finns hemma.
+5. **Säkerhetskopia** – spara till Google Drive. Tryck sedan **Klar**.
+
+Tryck **Pausa** för att avbryta. Idag visar då **Fortsätt**. När du är i Vecka, Handla eller Importera leder raden överst tillbaka.
+
+Rapporten för vilken vecka som helst finns också under **Vecka → Veckorapport**.
+
+## Mål för energi och protein
+
+**Kugghjulet → Mål.** Skriv energi i kcal per dag och protein i gram per dag. Fyll i både *från* och *till* för ett intervall, bara *från* för ”minst” eller bara *till* för ”högst”. Målen står överst i veckorapporten. Där jämförs bara dagar där alla måltider är bekräftade och har näring.
+
+## Exportera historiken
+
+**Kugghjulet → Exportera historik (CSV).** Du får en fil med en rad per dag (vikt, trend, steg, sömn, näring m.m.) och, om du har mätt, en fil med kroppsmått. Filerna öppnas i Excel eller Google Kalkylark. Tomma celler betyder att värdet saknas.
 
 ## Importera recept från AI-coachen
 

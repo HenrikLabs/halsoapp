@@ -2,15 +2,16 @@
  * Enkel navigering med hash-adresser (#/idag). Fungerar på GitHub Pages utan
  * serverinställningar, även när en undersida laddas om.
  * Undersidor: #/recept/<id>, #/recept/<id>/laga/<portioner>/<tillagning>, #/recept/ny, #/recept/bilder, #/importera,
- * #/vecka/kyl, #/vecka/tillagning/<id>, #/installningar/mat, #/installningar/inkop.
+ * #/vecka/kyl, #/vecka/tillagning/<id>, #/installningar/mat, #/installningar/mal, #/installningar/inkop,
+ * #/rapport/<måndag> (veckorapporten) och #/sondag (söndagsgenomgången).
  */
 import { useSyncExternalStore } from 'react'
 
 export const FLIKAR = ['idag', 'vecka', 'handla', 'recept', 'utveckling'] as const
 export type Flik = (typeof FLIKAR)[number]
-export type Vy = Flik | 'installningar' | 'importera'
+export type Vy = Flik | 'installningar' | 'importera' | 'rapport' | 'sondag'
 
-const ALLA_VYER: readonly Vy[] = [...FLIKAR, 'installningar', 'importera']
+const ALLA_VYER: readonly Vy[] = [...FLIKAR, 'installningar', 'importera', 'rapport', 'sondag']
 
 function delarFranHash(hash: string): string[] {
   return (hash.replace(/^#\/?/, '').split('?')[0] ?? '')

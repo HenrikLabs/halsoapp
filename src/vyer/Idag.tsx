@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useFraga, useIdag } from '../app/hooks'
-import { hashForVy } from '../app/navigering'
+import { gaTill, hashForVy } from '../app/navigering'
 import { morgonDatum } from '../db/dagslogg'
 import type { StadigDatabas } from '../db/databas'
 import { aktivtHuvudprogram, programvecka } from '../db/program'
@@ -13,6 +13,10 @@ import { forandringstext, trendforandring, trendserie, trendVid, viktmatningar }
 import { Registrering, type Registreringslage } from './Registrering'
 import { MatIdag, AttGora, Gardagen } from './IdagPlan'
 import { useAngra } from './vecka/stod'
+import { useSenasteSakerhetskopia } from '../komponenter/SparaSakerhetskopia'
+import { sedanText } from '../lib/text'
+import { ANTAL_STEG, behoverSakerhetskopia, idagkort } from '../sondag/flode'
+import { startaGenomgang, useSondagsflode } from './sondag/stod'
 
 export function Idag({ db }: { db: StadigDatabas }) {
   const datum = useIdag()
@@ -49,6 +53,7 @@ export function Idag({ db }: { db: StadigDatabas }) {
         </a>
       </header>
 
+      <Sondagskort db={db} datum={datum} />
       {loggar && (
         <>
           <Morgon loggar={loggar} datum={datum} onOppna={() => setRegistrering({ sort: 'morgon', idag: datum })} />
@@ -57,6 +62,7 @@ export function Idag({ db }: { db: StadigDatabas }) {
       <AttGora db={db} idag={datum} />
       <MatIdag db={db} idag={datum} />
       {loggar && <Vikt loggar={loggar} datum={datum} />}
+      <Sakerhetskopiarad db={db} datum={datum} />
       {gardagen && <Gardagen db={db} idag={datum} datum={gardagen} kor={kor} onStang={() => setGardagen(null)} />}
 
       {registrering && (
@@ -139,6 +145,51 @@ function Vikt({ loggar, datum }: { loggar: Dagslogg[]; datum: string }) {
       )}
       <Viktgraf matningar={matningar} serie={serie} fran={fran} till={datum} kompakt />
       <p className="graf-fot">14 dagar</p>
+    </section>
+  )
+}
+
+/** Söndagsgenomgången: Starta på söndagsdagen, Fortsätt när den är pausad. */
+function Sondagskort({ db, datum }: { db: StadigDatabas; datum: string }) {
+  const flode = useSondagsflode(db)
+  const profil = useFraga(useCallback(() => db.profil.get('profil'), [db]))
+  if (flode === undefined) return null
+  const kort = idagkort(flode, datum, profil?.sondagsdag ?? 7)
+  if (!kort) return null
+  return (
+    <section className="sektion">
+      <div className="sondagskort">
+        <span>
+          <strong>Söndagsgenomgång</strong>
+          <small className="svag siffror">
+            {kort.sort === 'fortsatt' ? `Pausad vid steg ${kort.steg} av ${ANTAL_STEG}` : 'Veckan, rapporten, planen, inköpen och säkerhetskopian – ca 10 minuter'}
+          </small>
+        </span>
+        <button
+          type="button"
+          className="knapp knapp-primar"
+          onClick={() => (kort.sort === 'fortsatt' ? gaTill('sondag') : void startaGenomgang(db, datum))}
+        >
+          {kort.sort === 'fortsatt' ? 'Fortsätt' : 'Starta'}
+        </button>
+      </div>
+    </section>
+  )
+}
+
+/** En lugn påminnelse när senaste säkerhetskopian är äldre än en vecka. Visas inte annars. */
+function Sakerhetskopiarad({ db, datum }: { db: StadigDatabas; datum: string }) {
+  const senaste = useSenasteSakerhetskopia(db)
+  if (senaste === undefined || !behoverSakerhetskopia(senaste, datum)) return null
+  return (
+    <section className="sektion">
+      <a className="sektionslank" href={hashForVy('installningar')}>
+        <span>
+          Senaste säkerhetskopia: {sedanText(senaste, datum)}
+          <span className="svag"> · Spara nu</span>
+        </span>
+        <IkonPil />
+      </a>
     </section>
   )
 }
