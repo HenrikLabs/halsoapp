@@ -1372,6 +1372,10 @@ select.inmatning {
   padding: var(--s-2) 0;
 }
 
+.lista > li.importrad {
+  padding: var(--s-3) var(--s-4);
+}
+
 /* ---------- Recept: sök, filter och lista ---------- */
 
 .sokfalt {

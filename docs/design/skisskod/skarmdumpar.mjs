@@ -119,6 +119,15 @@ const EXTRA = [
   ['installningar-mat', '#/installningar/mat'],
   ['installningar-inkop', '#/installningar/inkop'],
   ['importera', '#/importera'],
+  ['importera-granska', '#/importera', async (p) => {
+    await p.locator('textarea').fill('2027-01-05;80,4;6500\n2027-01-06;80,2;7100\n2027-01-07;;5400')
+    await p.getByRole('button', { name: 'Granska', exact: true }).click()
+  }],
+  ['planera-laga', '#/vecka', async (p) => {
+    await KLICKA('Planera')(p)
+    await p.waitForTimeout(400)
+    await p.getByRole('button', { name: /Laga ett recept/ }).first().click()
+  }],
   ['rapport', '#/rapport/2026-11-30'],
   ['sondag', '#/sondag'],
   ...[2, 3, 4, 5].map((n) => [`sondag-${n}`, '#/sondag', async (p) => {
