@@ -2,9 +2,9 @@ import { Dexie } from 'dexie'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FIKTIVT_RECEPT, fiktivDagslogg, uniktNamn } from '../test/fiktivdata'
 import { lasAllaTabeller, oppnaDatabas, type StadigDatabas } from './databas'
-import { MIGRERINGAR, MIGRERING_1_TILL_2, MIGRERING_2_TILL_3, MIGRERING_3_TILL_4, type Migrering } from './migreringar'
+import { MIGRERINGAR, MIGRERING_1_TILL_2, MIGRERING_2_TILL_3, MIGRERING_3_TILL_4, MIGRERING_4_TILL_5, type Migrering } from './migreringar'
 import { BEHALL_ANTAL, listaOgonblicksbilder, sparaOgonblicksbild } from './ogonblicksbild'
-import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMAVERSIONER, type Schemaversion } from './schema'
+import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMAVERSIONER, type Schemaversion } from './schema'
 
 /** Låtsad version 2 som bara finns i testerna: ny tabell och nytt fält i dagsloggen. */
 const TEST_V2: Schemaversion = {
@@ -176,7 +176,7 @@ describe('databasen', () => {
     const fore = await lasAllaTabeller(v3)
     v3.close()
 
-    const v4 = await oppnaDatabas(namn, SCHEMAVERSIONER, MIGRERINGAR)
+    const v4 = await oppnaDatabas(namn, SCHEMAVERSIONER.slice(0, 4), MIGRERINGAR.slice(0, 3))
     oppna.push(v4)
     expect(v4.verno).toBe(4)
     const efter = await lasAllaTabeller(v4)
@@ -204,6 +204,56 @@ describe('databasen', () => {
       ],
     })
     expect(MIGRERING_3_TILL_4.migrera({})).toEqual({ program: [] })
+  })
+
+  it('riktiga version 5: migrerar pass och tester från version 4 utan att något försvinner', async () => {
+    const namn = uniktNamn()
+    const v4 = await oppnaDatabas(namn, SCHEMAVERSIONER.slice(0, 4), MIGRERINGAR.slice(0, 3))
+    const nu = '2027-01-10T18:00:00+01:00'
+    const egetPass = {
+      id: 'pass-1', datum: '2027-01-11', typ: 'promenad', namn: 'Testpromenad', status: 'genomford',
+      varaktighetMin: 30, distansKm: 2.5, anstrangning: 2, ovningar: [], passmallId: null, anteckning: null,
+      skapad: nu, andrad: nu,
+    }
+    const programpass = { ...egetPass, id: 'pass-2', status: 'planerad', passmallId: 'mall-1' }
+    const test = { id: 'test-1', datum: '2027-01-11', namn: 'Testövning', varde: 12, enhet: 'st', skapad: nu, andrad: nu }
+    await v4.pass.bulkPut([egetPass, programpass] as never)
+    await v4.fysisktTest.put(test as never)
+    await v4.dagslogg.put(fiktivDagslogg('2027-01-11', 80, 6500))
+    const fore = await lasAllaTabeller(v4)
+    v4.close()
+
+    const v5 = await oppnaDatabas(namn, SCHEMAVERSIONER, MIGRERINGAR)
+    oppna.push(v5)
+    expect(v5.verno).toBe(5)
+    const efter = await lasAllaTabeller(v5)
+    for (const tabell of Object.keys(SCHEMA_V4.tabeller).filter((t) => t !== 'pass' && t !== 'fysisktTest')) {
+      expect(efter[tabell], tabell).toEqual(fore[tabell])
+    }
+    expect(await v5.pass.get('pass-1')).toEqual({ ...egetPass, simning: null, kalla: 'eget' })
+    expect(await v5.pass.get('pass-2')).toEqual({ ...programpass, simning: null, kalla: 'program' })
+    expect(await v5.fysisktTest.get('test-1')).toEqual({ ...test, typ: 'annat' })
+    expect(await v5.pass.where('typ').equals('promenad').count()).toBe(2)
+    expect(Object.keys(efter).sort()).toEqual(Object.keys(SCHEMA_V5.tabeller).sort())
+
+    const bilder = await listaOgonblicksbilder(namn)
+    expect(bilder[0]?.schemaversion).toBe(4)
+    expect(bilder[0]?.data.pass).toHaveLength(2)
+  })
+
+  it('migreringen 4 → 5 är en ren funktion som inte skriver över befintliga värden', () => {
+    const data = {
+      pass: [{ id: 'a', simning: { langder: 20, bassangM: 25 }, kalla: 'import' }, { id: 'b', passmallId: 'm' }],
+      fysisktTest: [{ id: 't', typ: 'planka' }],
+    }
+    expect(MIGRERING_4_TILL_5.migrera(data)).toEqual({
+      pass: [
+        { id: 'a', simning: { langder: 20, bassangM: 25 }, kalla: 'import' },
+        { id: 'b', passmallId: 'm', simning: null, kalla: 'program' },
+      ],
+      fysisktTest: [{ id: 't', typ: 'planka' }],
+    })
+    expect(MIGRERING_4_TILL_5.migrera({})).toEqual({ pass: [], fysisktTest: [] })
   })
 
   it('en ny databas finns inte förrän den öppnats', async () => {

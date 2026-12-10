@@ -281,23 +281,44 @@ export interface Traningsprogram extends Spara {
   arkiverad: boolean
 }
 
+/** Simpass: antal längder och bassängens längd. Distansen sparas också i Pass.distansKm. (Schemaversion 5.) */
+export interface Simning {
+  langder: number
+  bassangM: number
+}
+
+export type Passstatus = 'planerad' | 'genomford' | 'ej_genomford'
+
+/** Var passet kom ifrån. (Schemaversion 5.) */
+export type Passkalla = 'program' | 'eget' | 'import'
+
 export interface Pass extends Spara {
   id: string
   datum: Datum
   typ: Passtyp
   namn: string
-  status: 'planerad' | 'genomford' | 'ej_genomford'
+  status: Passstatus
   varaktighetMin: number | null
+  /** Distans i km för alla typer (simning: längder × bassäng). null = okänd eller inte relevant. */
   distansKm: number | null
+  /** Upplevd ansträngning (intensitet) 1–5. */
   anstrangning: Skala | null
   ovningar: Ovning[]
   passmallId: string | null
   anteckning: string | null
+  /** (Schemaversion 5.) */
+  simning: Simning | null
+  /** (Schemaversion 5.) */
+  kalla: Passkalla
 }
+
+export type Testtyp = 'armhavningar' | 'knaboj30s' | 'planka' | 'promenad2km' | 'sim100m' | 'annat'
 
 export interface FysisktTest extends Spara {
   id: string
   datum: Datum
+  /** (Schemaversion 5.) */
+  typ: Testtyp
   namn: string
   varde: number
   enhet: string | null
