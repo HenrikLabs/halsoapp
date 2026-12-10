@@ -304,7 +304,7 @@ Ett tomt värde i inställningarna betyder *saknas*. Värdena kopieras till mål
 - **Färger:** en accent (gran-grön) för knappar och vald flik. Data (trendlinje och vägningar) i blågrått, aldrig grönt eller rött. Bärnsten bara för det som verkligen behöver uppmärksamhet. Ett test (`src/stil/tokens.test.ts`) kontrollerar att färgparen klarar 4,5:1 för text och 3:1 för grafik i både ljust och mörkt läge.
 - **Träffytor:** minst 48 × 48 px. Knappar som ser 40 px höga ut har en osynlig träffyta på 48 px.
 - **Rörelse:** alla övergångar använder tre tider (150, 220, 320 ms) och stängs av helt med `prefers-reduced-motion`.
-- **Appikon och statusfält:** ikonen och startskärmen följer den nya gran-gröna färgen. `theme-color` är `#F4F3EF` i ljust och `#131513` i mörkt läge, samma som bakgrunden.
+- **Appikon och statusfält:** ikonen och startskärmen följer den nya gran-gröna färgen. `theme-color` är `#F4F3EF` i ljust och `#131513` i mörkt läge, samma som bakgrunden. Startskärmen är alltid ljus (`#F4F3EF`), eftersom manifestet bara har en bakgrundsfärg – godkänt av användaren.
 - **Inget temaval** i appen. Ljust och mörkt följer telefonen.
 
 **Varför:** `DESIGNPRINCIPER.md`. Inter ger samma utseende på alla telefoner och tydliga siffror med fast bredd. Allt följer med appen, så den fungerar helt offline och utan externa anrop.
