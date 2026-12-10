@@ -104,8 +104,6 @@ export function tolkaRapporttext(v: unknown): Rapporttext {
 
 /* ---------- Midjemått varannan vecka ---------- */
 
-export const META_MIDJA_HOPPAD = 'midjaHoppad'
-
 /** Föreslå mätning när senaste midjemåttet eller ”Hoppa över” är så här många dagar gammalt eller mer. */
 export const MIDJA_INTERVALL_DAGAR = 13
 

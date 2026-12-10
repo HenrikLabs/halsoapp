@@ -2,6 +2,7 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import { useFraga } from '../../app/hooks'
 import type { StadigDatabas } from '../../db/databas'
+import { lasExtravarden, lasPortionsminne } from '../../db/intag'
 import { lasVeckomall } from '../../db/mat'
 import type { Maltid, Profil } from '../../db/typer'
 import { Kvitto } from '../../komponenter/Kvitto'
@@ -10,6 +11,7 @@ import { formateraKcal, formateraProtein } from '../../lib/tal'
 import { angra, korPlanandring, lasPlanlage, type Andring, type Arbetskopia, type Planlage } from '../../plan/andringar'
 import type { Veckomall } from '../../plan/maltider'
 import { atetSumma, maltidsnaring, type Naringssumma } from '../../plan/naring'
+import { alkoholtext, extratext } from '../../plan/extra'
 
 export function usePlanlage(db: StadigDatabas): Planlage | undefined {
   return useFraga(useCallback(() => lasPlanlage(db), [db]))
@@ -21,6 +23,14 @@ export function useProfil(db: StadigDatabas): Profil | null | undefined {
 
 export function useVeckomall(db: StadigDatabas): Veckomall | undefined {
   return useFraga(useCallback(() => lasVeckomall(db), [db]))
+}
+
+export function usePortionsminne(db: StadigDatabas): Record<string, number> | undefined {
+  return useFraga(useCallback(() => lasPortionsminne(db), [db]))
+}
+
+export function useExtravarden(db: StadigDatabas) {
+  return useFraga(useCallback(() => lasExtravarden(db), [db]))
 }
 
 export const nyttId = () => crypto.randomUUID()
@@ -88,6 +98,27 @@ export function Naringstext({ summa, kort = false }: { summa: Naringssumma; kort
             ({summa.uppskattat.antal} {summa.uppskattat.antal === 1 ? 'grov uppskattning' : 'grova uppskattningar'})
           </span>
         )}
+      </span>,
+    )
+  }
+  if (!kort && summa.extra.antal > 0) {
+    delar.push(
+      <span key="extra" className="svag">
+        varav {extratext(summa.extra)}
+      </span>,
+    )
+  }
+  if (summa.alkohol.antal > 0) {
+    delar.push(
+      <span key="alkohol" className="svag">
+        {kort ? `varav alkohol ≈ ${formateraKcal(summa.alkohol.kcal)} kcal` : `varav alkohol ${alkoholtext(summa.alkohol)}`}
+      </span>,
+    )
+  }
+  if (!kort && summa.ejAten > 0) {
+    delar.push(
+      <span key="ejaten" className="svag">
+        {summa.ejAten} {summa.ejAten === 1 ? 'måltid' : 'måltider'} åts inte
       </span>,
     )
   }

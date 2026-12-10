@@ -8,12 +8,16 @@ import { arGiltigtDatum, formateraDatum } from '../../lib/datum'
 import { MALTIDSNAMN, portionensMaltid } from '../../plan/maltider'
 import { andraPortioner, flyttaTillagning, markeraLagad, taBortTillagning } from '../../plan/tillagning'
 import { nyttId, useAngra, usePlanlage } from './stod'
+import { sparaBetyg } from '../../db/intag'
+import { Stjarnor } from '../../komponenter/Stjarnor'
+import { BetygBlad } from '../recept/BetygBlad'
 
 export function Tillagningssida({ db, id }: { db: StadigDatabas; id: string }) {
   const idag = useIdag()
   const lage = usePlanlage(db)
-  const { kor, kvitto } = useAngra(db)
+  const { kor, visa, kvitto } = useAngra(db)
   const [visaDatum, setVisaDatum] = useState(false)
+  const [fragaBetyg, setFragaBetyg] = useState(false)
   if (!lage) return null
   const t = lage.tillagningar.find((x) => x.id === id)
   if (!t) {
@@ -53,7 +57,14 @@ export function Tillagningssida({ db, id }: { db: StadigDatabas; id: string }) {
           Börja laga
         </a>
         {planerad && (
-          <button type="button" className="knapp" onClick={() => void kor('Markerad som lagad', (k) => markeraLagad(k, t.id, idag))}>
+          <button
+            type="button"
+            className="knapp"
+            onClick={async () => {
+              const fel = await kor('Markerad som lagad', (k) => markeraLagad(k, t.id, idag))
+              if (!fel) setFragaBetyg(true)
+            }}
+          >
             Markera lagad
           </button>
         )}
@@ -61,6 +72,27 @@ export function Tillagningssida({ db, id }: { db: StadigDatabas; id: string }) {
           Receptet
         </a>
       </div>
+
+      {!planerad && (
+        <section className="sektion" aria-label="Betyg">
+          <div className="rad">
+            <span className="etikett">Hur blev den?</span>
+            <Stjarnor varde={t.betyg} onValj={async (b) => visa(`Betyg ${b} av 5`, await sparaBetyg(db, t.id, b, null))} />
+          </div>
+          {t.betygAnteckning && <p className="svag">{t.betygAnteckning}</p>}
+        </section>
+      )}
+      {fragaBetyg && (
+        <BetygBlad
+          db={db}
+          tillagningId={t.id}
+          receptNamn={t.receptNamn}
+          onKlar={(andringar) => {
+            setFragaBetyg(false)
+            if (andringar.length > 0) visa('Betyg sparat', andringar)
+          }}
+        />
+      )}
 
       {planerad && (
         <section className="sektion">

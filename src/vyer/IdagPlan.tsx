@@ -1,16 +1,22 @@
-/** Idag: att göra (påminnelser från planen), dagens mat och justering av gårdagens måltider. */
-import { useState } from 'react'
+/** Idag: att göra (påminnelser från planen), dagens mat med extra och justering av gårdagens måltider. */
+import { useCallback, useState } from 'react'
+import { useFraga } from '../app/hooks'
 import { gaTill, hashForVy } from '../app/navigering'
 import type { StadigDatabas } from '../db/databas'
+import { lasStangdaBetyg, sparaBetyg, stangBetygsrad } from '../db/intag'
 import { Blad } from '../komponenter/Blad'
-import { IkonPil } from '../komponenter/Ikoner'
+import { Stjarnor } from '../komponenter/Stjarnor'
+import { IkonPil, IkonStang } from '../komponenter/Ikoner'
 import { formateraDatum, type Datum } from '../lib/datum'
-import { MALTIDSTYPER, bekraftaDag, maltidPa, type Plats } from '../plan/maltider'
+import { MALTIDSTYPER, atsInte, bekraftaDag, maltidPa, type Plats } from '../plan/maltider'
 import { dagsnaring } from '../plan/naring'
 import { paminnelser, paminnelsetext, type Paminnelse } from '../plan/paminnelser'
 import { flyttaPortion, slangPortion } from '../plan/portioner'
+import { betygAttFraga } from '../plan/tillagning'
+import { Taggblad, Taggtext, useTaggar, useTaggregler } from './Taggblad'
+import { ExtraKnappar, ExtraLista } from './vecka/Extra'
 import { Maltidsblad } from './vecka/Maltidsblad'
-import { Naringstext, useAngra, usePlanlage, useProfil } from './vecka/stod'
+import { Naringstext, nyttId, useAngra, usePlanlage, useProfil } from './vecka/stod'
 import { Maltidsrad } from './vecka/Veckoplan'
 
 export function AttGora({ db, idag }: { db: StadigDatabas; idag: Datum }) {
@@ -93,10 +99,13 @@ export function AttGora({ db, idag }: { db: StadigDatabas; idag: Datum }) {
 export function MatIdag({ db, idag }: { db: StadigDatabas; idag: Datum }) {
   const lage = usePlanlage(db)
   const profil = useProfil(db)
-  const { kor, kvitto } = useAngra(db)
+  const taggar = useTaggar(db)
+  const regler = useTaggregler(db)
+  const { kor, visa, kvitto } = useAngra(db)
   const [plats, setPlats] = useState<Plats | null>(null)
+  const [markera, setMarkera] = useState(false)
   if (!lage) return null
-  const harMaltider = lage.maltider.some((m) => m.datum === idag)
+  const harMaltider = lage.maltider.some((m) => m.datum === idag) || lage.extra.some((e) => e.datum === idag)
   const typer = MALTIDSTYPER.filter((t) => t !== 'mellanmal' || maltidPa(lage, { datum: idag, typ: t }))
 
   return (
@@ -107,17 +116,30 @@ export function MatIdag({ db, idag }: { db: StadigDatabas; idag: Datum }) {
         </h2>
         <IkonPil />
       </a>
+      {taggar && taggar.some((t) => t.fran <= idag && t.till >= idag) && (
+        <p className="dagtaggar">
+          <Taggtext taggar={taggar} regler={regler} datum={idag} />
+        </p>
+      )}
       <div className="grupp">
         {typer.map((typ) => (
           <Maltidsrad key={typ} typ={typ} maltid={maltidPa(lage, { datum: idag, typ })} lage={lage} onTryck={() => setPlats({ datum: idag, typ })} />
         ))}
+        <ExtraLista db={db} lage={lage} datum={idag} visa={visa} />
+      </div>
+      <div className="dagtillagg">
+        <ExtraKnappar db={db} datum={idag} visa={visa} liten />
+        <button type="button" className="knapp knapp-text knapp-liten" onClick={() => setMarkera(true)}>
+          Markera dag
+        </button>
       </div>
       {harMaltider && (
         <p className="dagnaring">
           <Naringstext summa={dagsnaring(lage, idag)} kort />
         </p>
       )}
-      {plats && <Maltidsblad lage={lage} profil={profil} idag={idag} plats={plats} kor={kor} onStang={() => setPlats(null)} />}
+      {plats && <Maltidsblad db={db} lage={lage} profil={profil} idag={idag} plats={plats} kor={kor} onStang={() => setPlats(null)} />}
+      {markera && <Taggblad db={db} datum={idag} visa={visa} onStang={() => setMarkera(false)} />}
       {kvitto}
     </section>
   )
@@ -150,9 +172,19 @@ export function Gardagen({
         <Blad rubrik={`Måltiderna ${formateraDatum(datum, 'kort')}`} onStang={onStang}>
           <p className="blad-text svag">Tryck på det som blev annorlunda.</p>
           <div className="grupp">
-            {typer.map((typ) => (
-              <Maltidsrad key={typ} typ={typ} maltid={maltidPa(lage, { datum, typ })} lage={lage} onTryck={() => setPlats({ datum, typ })} />
-            ))}
+            {typer.map((typ) => {
+              const m = maltidPa(lage, { datum, typ })
+              return (
+                <div key={typ} className="rad-med-knapp">
+                  <Maltidsrad typ={typ} maltid={m} lage={lage} onTryck={() => setPlats({ datum, typ })} />
+                  {m?.status !== 'ej_aten' && (
+                    <button type="button" className="knapp knapp-text knapp-liten" onClick={() => void kor('Åts inte', (k) => void atsInte(k, { datum, typ }, nyttId))}>
+                      Åts inte
+                    </button>
+                  )}
+                </div>
+              )
+            })}
           </div>
           <div className="blad-fot">
             {planerade > 0 ? (
@@ -181,6 +213,7 @@ export function Gardagen({
       )}
       {plats && (
         <Maltidsblad
+          db={db}
           lage={lage}
           profil={profil}
           idag={idag}
@@ -191,5 +224,35 @@ export function Gardagen({
         />
       )}
     </>
+  )
+}
+
+/**
+ * ”Hur smakade … i går?” – en lugn rad dagen efter att något lagats utan betyg.
+ * Ett tryck på en stjärna sätter betyget. Raden kan stängas och försvinner annars dagen efter.
+ */
+export function Betygsrad({ db, idag }: { db: StadigDatabas; idag: Datum }) {
+  const tillagningar = useFraga(useCallback(() => db.tillagning.where('status').equals('lagad').toArray(), [db]))
+  const stangda = useFraga(useCallback(() => lasStangdaBetyg(db), [db]))
+  const { visa, kvitto } = useAngra(db)
+  if (!tillagningar || !stangda) return kvitto ?? null
+  const fraga = betygAttFraga(tillagningar, idag, stangda)[0]
+  if (!fraga) return kvitto ?? null
+  return (
+    <section className="sektion betygsrad" aria-label="Betyg">
+      <div className="betygsrad-huvud">
+        <p>Hur smakade {fraga.receptNamn.toLocaleLowerCase('sv')} i går?</p>
+        <button type="button" className="ikonknapp" onClick={() => void stangBetygsrad(db, fraga.id)}>
+          <IkonStang etikett="Stäng" />
+        </button>
+      </div>
+      <Stjarnor
+        varde={null}
+        onValj={async (b) => {
+          visa(`Betyg ${b} av 5`, await sparaBetyg(db, fraga.id, b, null))
+        }}
+      />
+      {kvitto}
+    </section>
   )
 }

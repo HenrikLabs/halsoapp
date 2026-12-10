@@ -5,10 +5,16 @@
 import { lasMeta, sattMeta, type StadigDatabas } from './databas'
 
 /** I samma ordning som i formuläret. */
-export const MORGONFALT = ['sovn', 'foljsamhet', 'energi', 'hunger', 'mattnad', 'kommentar'] as const
+export const MORGONFALT = ['sovn', 'foljsamhet', 'energi', 'hunger', 'mattnad', 'kommentar', 'taggar'] as const
 export type Morgonfalt = (typeof MORGONFALT)[number]
 
-export const STANDARD_MORGONFALT: readonly Morgonfalt[] = ['energi', 'hunger']
+export const STANDARD_MORGONFALT: readonly Morgonfalt[] = ['energi', 'hunger', 'taggar']
+
+/**
+ * Markeringen ”taggar” kom i fas 7b. Listor som sparades före den känner inte till fältet,
+ * så det visas tills man aktivt döljer det. Då sparas denna markör.
+ */
+const TAGGAR_DOLDA = 'ej:taggar'
 
 export const META_MORGONFALT = 'morgonfalt'
 
@@ -20,12 +26,14 @@ export const MORGONFALT_NAMN: Record<Morgonfalt, string> = {
   mattnad: 'Mättnad',
   foljsamhet: 'Kostplanen',
   kommentar: 'Kommentar',
+  taggar: 'Markera dagen',
 }
 
 /** Tolkar det sparade värdet. Inget sparat ger standard. Okända värden tas bort, ordningen följer MORGONFALT. */
 export function tolkaMorgonfalt(varde: unknown): Morgonfalt[] {
   if (!Array.isArray(varde)) return [...STANDARD_MORGONFALT]
-  return MORGONFALT.filter((f) => varde.includes(f))
+  const visaTaggar = varde.includes('taggar') || !varde.includes(TAGGAR_DOLDA)
+  return MORGONFALT.filter((f) => (f === 'taggar' ? visaTaggar : varde.includes(f)))
 }
 
 /** ”+ Sömn, mättnad m.m.” – text för knappen som visar de dolda fälten. */
@@ -41,5 +49,7 @@ export async function lasMorgonfalt(db: StadigDatabas): Promise<Morgonfalt[]> {
 }
 
 export async function sparaMorgonfalt(db: StadigDatabas, falt: readonly Morgonfalt[]): Promise<void> {
-  await sattMeta(db, META_MORGONFALT, MORGONFALT.filter((f) => falt.includes(f)))
+  const lista: string[] = MORGONFALT.filter((f) => falt.includes(f))
+  if (!falt.includes('taggar')) lista.push(TAGGAR_DOLDA)
+  await sattMeta(db, META_MORGONFALT, lista)
 }

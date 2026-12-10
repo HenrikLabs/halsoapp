@@ -365,6 +365,7 @@ describe('dela inköpslistan', () => {
   it('ren text per kategori, utan avbockade varor och det som finns hemma', () => {
     const recept = fiktivtRecept({
       id: 'r1',
+      namn: 'Testgryta',
       ingredienser: [
         { namn: 'gul lök', mangd: 2, enhet: 'st', kategori: 'Grönt', basvara: false, anteckning: null },
         { namn: 'krossade tomater', mangd: 400, enhet: 'g', kategori: 'Konserver', basvara: false, anteckning: null },

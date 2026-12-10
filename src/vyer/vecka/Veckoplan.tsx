@@ -5,6 +5,12 @@ import { gaTill, hashForVy } from '../../app/navigering'
 import type { StadigDatabas } from '../../db/databas'
 import type { Maltid, Maltidstyp, Pass } from '../../db/typer'
 import { PASSTYP_TEXT, passdetaljer, sorteraPass } from '../../traning/pass'
+import type { Dagslogg, Dagstagg } from '../../db/typer'
+import { Kvalitetspunkt } from '../../komponenter/Kvalitetspunkt'
+import { dagkvalitet, dagkvalitetText } from '../../plan/datakvalitet'
+import type { Taggregler } from '../../plan/taggar'
+import { Taggblad, Taggtext, useTaggar, useTaggregler } from '../Taggblad'
+import { ExtraKnappar, ExtraLista } from './Extra'
 import { Passblad } from '../traning/Passblad'
 import { passmarkor, usePassutlaggning } from '../traning/stod'
 import { Blad } from '../../komponenter/Blad'
@@ -14,7 +20,7 @@ import { Markor, type Markorstatus } from '../../komponenter/Markor'
 import { formateraDatum, isoVecka, laggTillDagar, veckansMandag, type Datum } from '../../lib/datum'
 import type { Planlage } from '../../plan/andringar'
 import { MALTIDSNAMN, fyllStandardvecka, kopieraVecka, maltidPa, type Plats } from '../../plan/maltider'
-import { dagsnaring, maltidsnaring, veckonaring } from '../../plan/naring'
+import { dagsnaring, harPortionsstorlek, maltidsnaring, portionsstorlekText, veckonaring } from '../../plan/naring'
 import { inventering } from '../../plan/portioner'
 import { Maltidsblad } from './Maltidsblad'
 import { Naringstext, maltidsnamn, nyttId, useAngra, usePlanlage, useProfil, useVeckomall } from './stod'
@@ -47,6 +53,12 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
   const [plats, setPlats] = useState<Plats | null>(null)
   const [tillagning, setTillagning] = useState<{ plats?: Plats } | null>(null)
   const [meny, setMeny] = useState(false)
+  const [markera, setMarkera] = useState<Datum | null>(null)
+  const taggar = useTaggar(db)
+  const regler = useTaggregler(db)
+  const dagsloggar = useFraga(
+    useCallback(() => db.dagslogg.where('datum').between(mandag, laggTillDagar(mandag, 6), true, true).toArray(), [db, mandag]),
+  )
   const huvud = useRef<HTMLElement>(null)
 
   const setMandag = (m: Datum) => {
@@ -163,8 +175,23 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
       )}
 
       {dagar.map((d) => (
-        <Dag key={d} datum={d} idag={idag} lage={lage} pass={(veckanspass ?? []).filter((p) => p.datum === d)} onPlats={setPlats} onPass={setPass} />
+        <Dag
+          key={d}
+          db={db}
+          datum={d}
+          idag={idag}
+          lage={lage}
+          pass={(veckanspass ?? []).filter((p) => p.datum === d)}
+          dagsloggar={dagsloggar ?? []}
+          taggar={taggar ?? []}
+          regler={regler}
+          visa={visa}
+          onPlats={setPlats}
+          onPass={setPass}
+          onMarkera={setMarkera}
+        />
       ))}
+      {markera && <Taggblad db={db} datum={markera} visa={visa} onStang={() => setMarkera(null)} />}
 
       {pass && (
         <Passblad
@@ -180,6 +207,7 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
 
       {plats && (
         <Maltidsblad
+          db={db}
           lage={lage}
           profil={profil}
           idag={idag}
@@ -259,36 +287,53 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
 }
 
 function Dag({
+  db,
   datum,
   idag,
   lage,
   pass,
+  dagsloggar,
+  taggar,
+  regler,
+  visa,
   onPlats,
   onPass,
+  onMarkera,
 }: {
+  db: StadigDatabas
   datum: Datum
   idag: Datum
   lage: Planlage
   pass: Pass[]
+  dagsloggar: readonly Dagslogg[]
+  taggar: readonly Dagstagg[]
+  regler: Taggregler | undefined
+  visa: ReturnType<typeof useAngra>['visa']
   onPlats: (p: Plats) => void
   onPass: (p: Pass) => void
+  onMarkera: (datum: Datum) => void
 }) {
   const tillagningar = lage.tillagningar.filter((t) => t.datum === datum && t.status !== 'struken')
   const typer = maltidPa(lage, { datum, typ: 'mellanmal' }) ? [...VISADE_TYPER, 'mellanmal' as const] : VISADE_TYPER
-  const harMaltid = lage.maltider.some((m) => m.datum === datum)
+  const harMaltid = lage.maltider.some((m) => m.datum === datum) || lage.extra.some((e) => e.datum === datum)
+  const kvalitet = regler ? dagkvalitet({ lage, dagsloggar, taggar, regler }, datum, idag) : null
   return (
     <section className={`dag${datum === idag ? ' dag-idag' : ''}`} aria-label={formateraDatum(datum, 'lang')}>
       <div className="dagrubrik-rad">
         <h2 className="dagrubrik">
           {formateraDatum(datum, 'lang')}
           {datum === idag && <span className="idagmarke">I dag</span>}
+          {kvalitet?.status && <Kvalitetspunkt status={kvalitet.status} text={dagkvalitetText(kvalitet)} />}
         </h2>
-        {!typer.includes('mellanmal') && (
-          <button type="button" className="knapp knapp-text knapp-liten" onClick={() => onPlats({ datum, typ: 'mellanmal' })}>
-            + Mellanmål
-          </button>
-        )}
+        <button type="button" className="knapp knapp-text knapp-liten" onClick={() => onMarkera(datum)}>
+          Markera
+        </button>
       </div>
+      {taggar.some((t) => t.fran <= datum && t.till >= datum) && (
+        <p className="dagtaggar">
+          <Taggtext taggar={taggar} regler={regler} datum={datum} />
+        </p>
+      )}
       <div className="grupp">
         {tillagningar.map((t) => (
           <a key={t.id} className="planrad planrad-laga" href={hashForVy('vecka', 'tillagning', t.id)}>
@@ -308,6 +353,7 @@ function Dag({
         {typer.map((typ) => (
           <Maltidsrad key={typ} typ={typ} maltid={maltidPa(lage, { datum, typ })} lage={lage} onTryck={() => onPlats({ datum, typ })} />
         ))}
+        <ExtraLista db={db} lage={lage} datum={datum} visa={visa} />
         {pass.map((p) => (
           <button key={p.id} type="button" className="planrad" onClick={() => onPass(p)}>
             <span className="planrad-typ">Pass</span>
@@ -318,6 +364,14 @@ function Dag({
             </span>
           </button>
         ))}
+      </div>
+      <div className="dagtillagg">
+        {!typer.includes('mellanmal') && (
+          <button type="button" className="knapp knapp-text knapp-liten" onClick={() => onPlats({ datum, typ: 'mellanmal' })}>
+            + Mellanmål
+          </button>
+        )}
+        <ExtraKnappar db={db} datum={datum} visa={visa} liten />
       </div>
       {harMaltid && (
         <p className="dagnaring">
@@ -342,6 +396,9 @@ export function Maltidsrad({ typ, maltid, lage, onTryck }: { typ: Maltidstyp; ma
       <Markor status={markorstatus(maltid)} />
       <span className={`planrad-innehall ${klass}`}>
         {maltid ? maltidsnamn(maltid, lage) : 'Inget planerat'}
+        {maltid && harPortionsstorlek(maltid.innehall) && maltid.portionsstorlek !== 1 && maltid.status !== 'ej_aten' && (
+          <span className="svag siffror"> · {portionsstorlekText(maltid.portionsstorlek)} portion</span>
+        )}
         {maltid && naringSaknas(maltid, lage) && <span className="svag"> · näring saknas</span>}
         {maltid?.status === 'ej_aten' && <span className="svag"> · åts inte</span>}
         {maltid?.planerat && <span className="svag"> · planerat {maltidsnamn({ innehall: maltid.planerat }, lage).toLocaleLowerCase('sv')}</span>}
