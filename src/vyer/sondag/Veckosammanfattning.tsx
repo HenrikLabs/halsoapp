@@ -4,6 +4,8 @@ import { MALAGE_TEXT, maltext, type Malage } from '../../db/program'
 import { formateraHeltal, formateraKcal, formateraProtein, formateraVikt } from '../../lib/tal'
 import { forandringstext } from '../../lib/vikt'
 import type { Veckorapport } from '../../rapport/veckodata'
+import { alkoholtext, extratext } from '../../plan/extra'
+import { taggperiodtext } from '../../plan/taggar'
 
 function Lage({ lage }: { lage: Malage | null }) {
   if (!lage) return null
@@ -115,6 +117,18 @@ export function Veckosammanfattning({ rapport: r }: { rapport: Veckorapport }) {
             <span className="varningstext">{m.obekraftade}</span>
           </div>
         )}
+        {r.naring.extra.antal > 0 && (
+          <div className="rad siffror">
+            <span className="etikett">Extra</span>
+            <span>{extratext(r.naring.extra)}</span>
+          </div>
+        )}
+        {r.naring.alkohol.antal > 0 && (
+          <div className="rad siffror">
+            <span className="etikett">Alkohol</span>
+            <span>{alkoholtext(r.naring.alkohol)}</span>
+          </div>
+        )}
         {r.avvikelser.length > 0 && (
           <div className="rad siffror">
             <span className="etikett">Avvikelser och kommentarer</span>
@@ -128,9 +142,14 @@ export function Veckosammanfattning({ rapport: r }: { rapport: Veckorapport }) {
           Datakvalitet
         </h2>
         <p className="brodtext siffror">
-          Vikt {k.vikt} av {k.morgondagar} dagar · steg {k.steg} av {k.kvallsdagar} · komplett näring {j.kompletta} av 7
+          Vikt {k.vikt} av {k.morgondagar} dagar · steg {k.steg} av {k.kvallsdagar} · komplett näring {j.kompletta + j.bortraknade} av 7
           {k.kvallsdagar < 7 && <span className="svag"> · söndagens steg m.m. registreras i morgon bitti</span>}
         </p>
+        <p className="brodtext siffror">
+          {k.dagar.komplett} {k.dagar.komplett === 1 ? 'komplett dag' : 'kompletta dagar'} · {k.dagar.delvis} delvis
+          {k.dagar.bortraknad > 0 && ` · ${k.dagar.bortraknad} räknas bort`}
+        </p>
+        {r.markerade.length > 0 && <p className="brodtext svag">Markerat: {r.markerade.map((t) => taggperiodtext(t)).join(', ')}</p>}
       </section>
     </>
   )

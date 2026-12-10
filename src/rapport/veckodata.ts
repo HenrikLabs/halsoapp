@@ -7,12 +7,14 @@
  * färdigregistrerad förrän morgonen efter – sådant visas som ”väntar”, inte som saknat.
  */
 import { aktivtHuvudprogram, arAktivt, jamforMal, naringsmal, programvecka, type Malage, type Malintervall } from '../db/program'
-import type { Dagslogg, FysisktTest, Handelse, Mal, Maltid, Maltidstyp, Pass, Program, Recept, Vana, Vanregistrering } from '../db/typer'
+import type { Dagslogg, Dagstagg, Extra, FysisktTest, Handelse, Mal, Maltid, Maltidstyp, Pass, Program, Recept, Taggtyp, Vana, Vanregistrering } from '../db/typer'
 import { datumForTidpunkt, isoVecka, laggTillDagar, veckansMandag, veckodag, type Datum } from '../lib/datum'
 import { trendforandring, trendserie, trendVid, veckomedel, viktmatningar, stegmedel, type Medel } from '../lib/vikt'
 import type { Planlage } from '../plan/andringar'
 import { MALTIDSTYPER } from '../plan/maltider'
-import { maltidsnaring, summera, type Naringsgrupp, type Naringssumma } from '../plan/naring'
+import { dagkvalitet, type Dagstatus } from '../plan/datakvalitet'
+import { atetSumma, maltidsnaring, summera, type Naringsgrupp, type Naringssumma } from '../plan/naring'
+import { STANDARD_TAGGREGLER, taggarIIntervall, taggarPa, type Taggregler } from '../plan/taggar'
 import { sorteraPass } from '../traning/pass'
 import { aktivitetsvecka, type Aktivitetsvecka } from '../traning/statistik'
 import { stegmalVid } from '../traning/stegmal'
@@ -29,6 +31,17 @@ export interface Rapportindata {
   tester?: readonly FysisktTest[]
   vanor?: readonly Vana[]
   vanregistreringar?: readonly Vanregistrering[]
+  /** Markerade dagar (fas 7b). Saknas de har veckan inga markeringar. */
+  taggar?: readonly Dagstagg[]
+  regler?: Taggregler
+}
+
+export interface Rapporttagg {
+  typ: Taggtyp
+  fran: Datum
+  till: Datum
+  text: string | null
+  bortraknad: boolean
 }
 
 export interface Rapportvana {
@@ -58,6 +71,8 @@ export interface Rapportmaltid {
   protein: number | null
   /** Namnet på det som var planerat, när användaren åt något annat. */
   planeratNamn: string | null
+  /** 0,75–1,5. 1 = en vanlig portion. */
+  portionsstorlek: number
 }
 
 export interface Rapportdag {
@@ -68,19 +83,34 @@ export interface Rapportdag {
   /** Dagens ”i går”-fält (steg, energi, hunger, mättnad, kostplan) registreras morgonen efter. */
   vantarIgar: boolean
   maltider: Rapportmaltid[]
+  /** Måltider, extra och alkohol. */
   naring: Naringssumma
-  /** Alla måltider är bekräftade och har energi, och minst en måltid finns. */
+  /**
+   * Intaget är komplett: frukost, lunch och middag finns, och alla måltider är bekräftade med näring
+   * eller ”åts inte” (0 kcal). Se plan/datakvalitet.ts.
+   */
   komplett: boolean
-  /** Ätet (känt + uppskattat). null när dagen inte är komplett. */
+  /** Komplett, delvis eller bortraknad (markerad dag). null = dagen har inte kommit. */
+  status: Dagstatus | null
+  /** Markeringar som gäller dagen. */
+  taggar: Dagstagg[]
+  /** Huvudmåltider (frukost, lunch, middag) som inte finns alls. */
+  saknade: Maltidstyp[]
+  /** Extra och alkohol, i registreringsordning. */
+  extra: Extra[]
+  /** Ätet (måltider, extra och alkohol). null när intaget inte är komplett. */
   kcal: number | null
-  /** Protein när dagen är komplett och proteinet känt för alla måltider. */
+  /** Protein (bara måltider) när intaget är komplett och proteinet känt för alla måltider. */
   protein: number | null
   kcalLage: Malage | null
   proteinLage: Malage | null
 }
 
 export interface Rapportjamforelse {
+  /** Dagar med komplett intag som inte räknas bort. Snitten räknas på dem. */
   kompletta: number
+  /** Dagar med komplett intag som räknas bort (markerade). */
+  bortraknade: number
   kcalSnitt: number | null
   kcalLage: Malage | null
   proteinDagar: number
@@ -100,6 +130,8 @@ export interface Datakvalitet {
   mattnad: number
   foljsamhet: number
   maltider: { registrerade: number; kanda: number; uppskattade: number; saknas: number; obekraftade: number; ejAtna: number }
+  /** Dagstatus för dagar som har kommit. */
+  dagar: { komplett: number; delvis: number; bortraknad: number }
 }
 
 export interface Veckorapport {
@@ -124,6 +156,8 @@ export interface Veckorapport {
   avvikelser: string[]
   forandringar: { datum: Datum; text: string }[]
   kvalitet: Datakvalitet
+  /** Markeringar som berör veckan. */
+  markerade: Rapporttagg[]
 }
 
 /** Vilken vecka rapporten gäller: på lördag och söndag innevarande vecka, annars förra. */
@@ -144,6 +178,7 @@ function rapportmaltid(m: Maltid, lage: Planlage): Rapportmaltid {
     kcal: n.kcal,
     protein: n.protein,
     planeratNamn: m.planerat ? maltidsnaring({ innehall: m.planerat }, lage).namn : null,
+    portionsstorlek: m.portionsstorlek,
   }
 }
 
@@ -181,13 +216,19 @@ export function samlaVecka(d: Rapportindata, mandag: Datum, idag: Datum): Veckor
   const program = aktivtHuvudprogram([...d.program], sondag) ?? aktivtHuvudprogram([...d.program], mandag)
   const mal = naringsmal(program, sondag)
 
+  const taggar = d.taggar ?? []
+  const regler = d.regler ?? STANDARD_TAGGREGLER
   const dagar: Rapportdag[] = datum.map((dag) => {
     const logg = d.dagsloggar.find((l) => l.datum === dag) ?? null
     const maltider = d.lage.maltider.filter((m) => m.datum === dag).sort((a, b) => typordning(a.typ) - typordning(b.typ))
-    const naring = summera(maltider, d.lage)
-    const atna = naring.kant.antal + naring.uppskattat.antal
-    const komplett = atna > 0 && naring.saknas === 0 && naring.planerat.antal + naring.planerat.saknas === 0
-    const kcal = komplett ? naring.kant.kcal + naring.uppskattat.kcal : null
+    const naring = summera(
+      maltider,
+      d.lage,
+      d.lage.extra.filter((e) => e.datum === dag),
+    )
+    const kvalitet = dagkvalitet({ lage: d.lage, dagsloggar: d.dagsloggar, taggar, regler }, dag, idag)
+    const komplett = kvalitet.intagKomplett
+    const kcal = komplett ? atetSumma(naring).kcal : null
     const protein = komplett && naring.kant.proteinOkant + naring.uppskattat.proteinOkant === 0 ? naring.kant.protein + naring.uppskattat.protein : null
     return {
       datum: dag,
@@ -197,6 +238,10 @@ export function samlaVecka(d: Rapportindata, mandag: Datum, idag: Datum): Veckor
       maltider: maltider.map((m) => rapportmaltid(m, d.lage)),
       naring,
       komplett,
+      status: kvalitet.status,
+      taggar: taggarPa(taggar, dag),
+      saknade: kvalitet.intag.saknade,
+      extra: d.lage.extra.filter((e) => e.datum === dag).sort((a, b) => a.skapad.localeCompare(b.skapad)),
       kcal,
       protein,
       kcalLage: kcal !== null && mal.kcal ? jamforMal('kcal', kcal, mal.kcal) : null,
@@ -204,8 +249,10 @@ export function samlaVecka(d: Rapportindata, mandag: Datum, idag: Datum): Veckor
     }
   })
 
-  const kcalDagar = dagar.flatMap((x) => (x.kcal === null ? [] : [x.kcal]))
-  const proteinDagar = dagar.flatMap((x) => (x.protein === null ? [] : [x.protein]))
+  // Markerade dagar som räknas bort (sjuk, resa …) ingår inte i snitten.
+  const iSnitt = dagar.filter((x) => x.status !== 'bortraknad')
+  const kcalDagar = iSnitt.flatMap((x) => (x.kcal === null ? [] : [x.kcal]))
+  const proteinDagar = iSnitt.flatMap((x) => (x.protein === null ? [] : [x.protein]))
   const kcalSnitt = medel(kcalDagar)
   const proteinSnitt = medel(proteinDagar)
 
@@ -214,7 +261,11 @@ export function samlaVecka(d: Rapportindata, mandag: Datum, idag: Datum): Veckor
   const slut = sondag < idag ? sondag : idag
 
   const veckansMaltider = d.lage.maltider.filter((m) => iVeckan(m.datum))
-  const naring = summera(veckansMaltider, d.lage)
+  const naring = summera(
+    veckansMaltider,
+    d.lage,
+    d.lage.extra.filter((e) => iVeckan(e.datum)),
+  )
   const genomforda = veckansMaltider.filter((m) => m.status === 'genomford')
 
   const morgondagar = dagar.filter((x) => !x.vantarImorse).length
@@ -232,7 +283,8 @@ export function samlaVecka(d: Rapportindata, mandag: Datum, idag: Datum): Veckor
     utmaningar: d.program.filter((p) => p.sort === 'utmaning' && datum.some((x) => arAktivt(p, x))).map((p) => p.namn),
     mal,
     jamforelse: {
-      kompletta: dagar.filter((x) => x.komplett).length,
+      kompletta: iSnitt.filter((x) => x.komplett).length,
+      bortraknade: dagar.filter((x) => x.komplett && x.status === 'bortraknad').length,
       kcalSnitt,
       kcalLage: kcalSnitt !== null && mal.kcal ? jamforMal('kcal', kcalSnitt, mal.kcal) : null,
       proteinDagar: proteinDagar.length,
@@ -269,7 +321,19 @@ export function samlaVecka(d: Rapportindata, mandag: Datum, idag: Datum): Veckor
         obekraftade: veckansMaltider.filter((m) => m.status === 'planerad' && m.datum < idag).length,
         ejAtna: veckansMaltider.filter((m) => m.status === 'ej_aten').length,
       },
+      dagar: {
+        komplett: dagar.filter((x) => x.status === 'komplett').length,
+        delvis: dagar.filter((x) => x.status === 'delvis').length,
+        bortraknad: dagar.filter((x) => x.status === 'bortraknad').length,
+      },
     },
+    markerade: taggarIIntervall(taggar, mandag, sondag).map((t) => ({
+      typ: t.typ,
+      fran: t.fran,
+      till: t.till,
+      text: t.text,
+      bortraknad: regler[t.typ],
+    })),
   }
 }
 

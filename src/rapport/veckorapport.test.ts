@@ -4,6 +4,7 @@ import { FIKTIVT_PROGRAM, fiktivDagslogg } from '../test/fiktivdata'
 import type { Planlage } from '../plan/andringar'
 import { veckorapportMarkdown } from './markdown'
 import { rapportvecka, samlaVecka, type Rapportindata } from './veckodata'
+import { STANDARD_TAGGREGLER } from '../plan/taggar'
 
 /*
  * Uppenbart påhittad testvecka med luckor: vecka 2 2027 (mån 11 – sön 17 jan), rapporten skapas på söndagen.
@@ -52,7 +53,10 @@ const lage: Planlage = {
   tillagningar: [gratang],
   portioner: [portion('p1', 'uppaten'), portion('p2', 'uppaten'), portion('p3'), portion('p4', 'kastad', '2027-01-14T20:00:00+01:00'), portion('p5')],
   standardmaltider: [frukost],
-  extra: [],
+  extra: [
+    { ...spara, id: 'e1', datum: '2027-01-13', sort: 'snacks', storlek: 'mellan', dryck: null, antal: 1, kcal: 300, standardglas: 0, text: 'testchips' },
+    { ...spara, id: 'e2', datum: '2027-01-15', sort: 'alkohol', storlek: null, dryck: 'ol33', antal: 2, kcal: 280, standardglas: 2.2, text: null },
+  ],
   maltider: [
     // mån: komplett – 350 + 700 + 500 = 1 550 kcal, 12 + 40 + 48 = 100 g
     maltid('2027-01-11', 'frukost', { sort: 'standard', standardmaltidId: 's1', naring: null }),
@@ -61,15 +65,17 @@ const lage: Planlage = {
     // tis: okänd lunch – ofullständig
     maltid('2027-01-12', 'lunch', { sort: 'okant' }),
     maltid('2027-01-12', 'middag', { sort: 'portion', portionId: 'p2' }),
-    // ons: åt något annat – komplett energi, protein okänt
+    // ons: åt något annat – komplett energi (350 + 700 + 900 + 300 extra = 2 250), protein okänt
     maltid('2027-01-13', 'frukost', { sort: 'standard', standardmaltidId: 's1', naring: null }),
+    maltid('2027-01-13', 'lunch', matsal('normal', 'testgryta', 700, 40)),
     maltid('2027-01-13', 'middag', { sort: 'ute', beskrivning: 'testpizza', kcal: 900 }, 'genomford', { sort: 'portion', portionId: 'p3' }),
     // tor: inga måltider
     // fre: planerad men inte bekräftad
     maltid('2027-01-15', 'middag', { sort: 'portion', portionId: 'p3' }, 'planerad'),
-    // lör: frukosten åts inte, stor matsalslunch – komplett 900 kcal, 50 g
+    // lör: frukosten åts inte, stor matsalslunch, 1½ standardmiddag – komplett 0 + 900 + 525 = 1 425 kcal, 50 + 18 = 68 g
     maltid('2027-01-16', 'frukost', { sort: 'standard', standardmaltidId: 's1', naring: null }, 'ej_aten'),
     maltid('2027-01-16', 'lunch', matsal('stor', 'testsoppa', 900, 50)),
+    { ...maltid('2027-01-16', 'middag', { sort: 'standard', standardmaltidId: 's1', naring: null }), portionsstorlek: 1.5 },
     // sön (i dag): planerad
     maltid('2027-01-17', 'middag', { sort: 'portion', portionId: 'p5' }, 'planerad'),
   ],
@@ -94,6 +100,8 @@ const indata: Rapportindata = {
   dagsloggar,
   program: [program],
   lage,
+  taggar: [{ ...spara, id: 'tg1', typ: 'sjuk', fran: '2027-01-14', till: '2027-01-14', text: null }],
+  regler: STANDARD_TAGGREGLER,
   handelser,
   recept: [
     { namn: 'Nytt testrecept', skapad: '2027-01-12T18:00:00+01:00', arExempel: false },
@@ -117,16 +125,24 @@ describe('veckorapport för en vecka med luckor', () => {
     expect(r.sondag).toBe(SONDAG)
     expect(r.vecka).toEqual({ ar: 2027, vecka: 2 })
     expect(r.kvalitet).toMatchObject({ morgondagar: 7, kvallsdagar: 6, vikt: 4, steg: 4, sovn: 1, energi: 1, hunger: 1, foljsamhet: 2 })
-    expect(r.kvalitet.maltider).toEqual({ registrerade: 9, kanda: 4, uppskattade: 3, saknas: 1, obekraftade: 1, ejAtna: 1 })
+    expect(r.kvalitet.maltider).toEqual({ registrerade: 11, kanda: 5, uppskattade: 4, saknas: 1, obekraftade: 1, ejAtna: 1 })
+    // Torsdag är markerad som sjuk (räknas bort). Lördag har komplett intag men ingen vikt.
+    expect(r.dagar.map((d) => d.status)).toEqual(['komplett', 'delvis', 'komplett', 'bortraknad', 'delvis', 'delvis', 'delvis'])
+    expect(r.kvalitet.dagar).toEqual({ komplett: 2, delvis: 4, bortraknad: 1 })
+    expect(r.markerade).toEqual([{ typ: 'sjuk', fran: '2027-01-14', till: '2027-01-14', text: null, bortraknad: true }])
   })
 
   it('jämför bara dagar med komplett näring med målen', () => {
     expect(r.mal).toEqual({ kcal: { min: 1800, max: 2000 }, protein: { min: 120, max: null } })
+    // Komplett intag kräver frukost, lunch och middag. ”Åts inte” räknas som 0, extra ingår i energin.
     expect(r.dagar.map((d) => d.komplett)).toEqual([true, false, true, false, false, true, false])
-    expect(r.dagar.map((d) => d.kcal)).toEqual([1550, null, 1250, null, null, 900, null])
-    expect(r.dagar.map((d) => d.protein)).toEqual([100, null, null, null, null, 50, null])
-    expect(r.jamforelse).toMatchObject({ kompletta: 3, kcalLage: 'under', proteinDagar: 2, proteinSnitt: 75, proteinLage: 'under' })
-    expect(r.jamforelse.kcalSnitt).toBeCloseTo(1233.3, 1)
+    expect(r.dagar.map((d) => d.kcal)).toEqual([1550, null, 2250, null, null, 1425, null])
+    expect(r.dagar.map((d) => d.protein)).toEqual([100, null, null, null, null, 68, null])
+    expect(r.dagar[1]?.saknade).toEqual(['frukost'])
+    expect(r.jamforelse).toMatchObject({ kompletta: 3, bortraknade: 0, kcalLage: 'under', proteinDagar: 2, proteinSnitt: 84, proteinLage: 'under' })
+    expect(r.jamforelse.kcalSnitt).toBeCloseTo(1741.7, 1)
+    expect(r.naring.extra).toEqual({ antal: 1, kcal: 300, standardglas: 0 })
+    expect(r.naring.alkohol).toEqual({ antal: 2, kcal: 280, standardglas: 2.2 })
   })
 
   it('räknar vikten med luckor', () => {
@@ -156,15 +172,24 @@ describe('veckorapport för en vecka med luckor', () => {
     const rader = text.split('\n')
     expect(rader[0]).toBe('# Veckorapport vecka 2, 2027')
     expect(text).toContain('| mån 11 jan | 80,4 | 6 000 | 7,5 h, 4/5 | 3/5 | 2/5 | – | ja | 1 550 kcal (under), 100 g protein (under) |')
-    expect(text).toContain('| tis 12 jan | – | ≈ 7 000 | – | – | – | – | – | ofullständig: minst 500 kcal (1 måltid utan näring) |')
+    expect(text).toContain('| tis 12 jan | – | ≈ 7 000 | – | – | – | – | – | ofullständig: minst 500 kcal (frukost saknas, 1 måltid utan näring) |')
     expect(text).toContain('- 1 planerad måltid från passerade dagar är inte bekräftad')
     // Målen kommer före allt annat innehåll.
     expect(text.indexOf('## Mål')).toBeLessThan(text.indexOf('## Vikt'))
     expect(text).toContain('- **Energi:** 1 800–2 000 kcal/dag')
     expect(text).toContain('- **Protein:** minst 120 g protein/dag')
     expect(text).toContain('- Teststeg: 8 000 steg per dag')
-    expect(text).toContain('**Veckan mot målen:** 3 av 7 dagar har komplett näring – snitt 1 230 kcal/dag (under målet), 75 g protein/dag (under målet) (2 dagar med känt protein).')
-    expect(text).toContain('Jämförs inte: tis (1 måltid utan näring), tor (inga måltider registrerade), fre (1 måltid inte bekräftad), sön (1 måltid inte bekräftad).')
+    expect(text).toContain('**Veckan mot målen:** 3 av 7 dagar har komplett näring – snitt 1 740 kcal/dag (under målet), 84 g protein/dag (under målet) (2 dagar med känt protein).')
+    expect(text).toContain(
+      'Jämförs inte: tis (frukost saknas, 1 måltid utan näring), tor (inga måltider registrerade), fre (frukost och lunch saknas, 1 måltid inte bekräftad), sön (frukost och lunch saknas, 1 måltid inte bekräftad).',
+    )
+    expect(text).toContain('- Middag: Testgröt (1½ portion) – 530 kcal, 18 g protein · känt')
+    expect(text).toContain('- Extra: Snacks och godis, mellan – testchips – ≈ 300 kcal · uppskattat')
+    expect(text).toContain('- Alkohol: Öl 33 cl × 2 – ≈ 280 kcal · uppskattat')
+    expect(text).toContain('- Alkohol totalt: 2 drycker (≈ 2,2 standardglas) ≈ 280 kcal')
+    expect(text).toContain('- Markerad: sjuk')
+    expect(text).toContain('## Markerade dagar\n\n- Sjuk tor 14 jan · räknas bort från analysen')
+    expect(text).toContain('- Dagstatus: 2 kompletta (vikt och komplett näring), 4 delvis, 1 räknas bort')
     // Dag för dag: saknat är ”–”, söndagens kvällsfält väntar.
     expect(text).toContain('| tor 14 jan | – | – | – | – | – | – | – | – |')
     expect(text).toContain('| tis 12 jan | – | ≈ 7 000 |')

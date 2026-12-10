@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react'
 import { useFraga, useIdag } from '../app/hooks'
 import { hashForVy } from '../app/navigering'
 import type { StadigDatabas } from '../db/databas'
+import { lasTaggregler } from '../db/intag'
 import { taBortExempelrecept } from '../db/recept'
 import { exporteraRecept } from '../recept/import'
 import { CSVTYP, delaFil, laddaNer, skapaTextfil } from '../sakerhetskopia/dela'
@@ -38,8 +39,15 @@ export function ImportExport({ db }: { db: StadigDatabas }) {
   }
 
   async function exporteraHistorik() {
-    const [dagsloggar, lage, matt, pass] = await Promise.all([db.dagslogg.toArray(), lasPlanlage(db), db.kroppsmatt.toArray(), db.pass.toArray()])
-    const filer = [skapaTextfil(`stadig-historik-${datum}.csv`, historikCsv(dagsloggar, lage, datum), CSVTYP)]
+    const [dagsloggar, lage, matt, pass, taggar, regler] = await Promise.all([
+      db.dagslogg.toArray(),
+      lasPlanlage(db),
+      db.kroppsmatt.toArray(),
+      db.pass.toArray(),
+      db.dagstagg.toArray(),
+      lasTaggregler(db),
+    ])
+    const filer = [skapaTextfil(`stadig-historik-${datum}.csv`, historikCsv(dagsloggar, lage, datum, taggar, regler), CSVTYP)]
     const delar = ['Historiken']
     if (matt.length > 0) {
       filer.push(skapaTextfil(`stadig-kroppsmatt-${datum}.csv`, kroppsmattCsv(matt), CSVTYP))

@@ -37,11 +37,11 @@ describe('historik som CSV', () => {
     const r = rader(text)
     expect(r).toHaveLength(4)
     expect(r[0]).toBe(
-      'datum;vecka;vikt_kg;trendvikt_kg;steg;steg_status;somn_timmar;somn_kvalitet_1_5;energi_1_5;hunger_1_5;mattnad_1_5;foljde_kostplan;kcal_kant;kcal_uppskattat;protein_kant_g;protein_uppskattat_g;maltider_utan_naring;maltider_ej_bekraftade;kommentar',
+      'datum;vecka;vikt_kg;trendvikt_kg;steg;steg_status;somn_timmar;somn_kvalitet_1_5;energi_1_5;hunger_1_5;mattnad_1_5;foljde_kostplan;kcal_kant;kcal_uppskattat;protein_kant_g;protein_uppskattat_g;maltider_utan_naring;maltider_ej_bekraftade;extra_kcal;alkohol_drycker;alkohol_standardglas;alkohol_kcal;taggar;datakvalitet;kommentar',
     )
-    expect(r[1]).toBe('2027-01-11;2027-V02;80,4;80,4;6500;uppmatt;;;3;;;;;;;;;;"Test; med semikolon"')
-    expect(r[2]).toBe('2027-01-12;2027-V02;;80,4;;;;;;;;;;;;;;;')
-    expect(r[3]).toBe('2027-01-13;2027-V02;;80,4;7000;uppmatt;;;;;;;;;;;;;')
+    expect(r[1]).toBe('2027-01-11;2027-V02;80,4;80,4;6500;uppmatt;;;3;;;;;;;;;;;;;;;delvis;"Test; med semikolon"')
+    expect(r[2]).toBe('2027-01-12;2027-V02;;80,4;;;;;;;;;;;;;;;;;;;;delvis;')
+    expect(r[3]).toBe('2027-01-13;2027-V02;;80,4;7000;uppmatt;;;;;;;;;;;;;;;;;;delvis;')
   })
 
   it('tar med näringen per dag uppdelad i känt och uppskattat, och räknar måltider utan näring', () => {
@@ -61,7 +61,21 @@ describe('historik som CSV', () => {
     }
     const r = rader(historikCsv([], lage, '2027-01-20'))
     expect(r).toHaveLength(2)
-    expect(r[1]).toBe('2027-01-11;2027-V02;;;;;;;;;;;400;700;20;40;1;0;')
+    expect(r[1]).toBe('2027-01-11;2027-V02;;;;;;;;;;;400;700;20;40;1;0;;;;;;delvis;')
+  })
+
+  it('tar med extra, alkohol, markeringar och datakvalitet', () => {
+    const lage: Planlage = {
+      ...tomt,
+      extra: [
+        { ...spara, id: 'e1', datum: '2027-01-12', sort: 'snacks', storlek: 'liten', dryck: null, antal: 1, kcal: 150, standardglas: 0, text: null },
+        { ...spara, id: 'e2', datum: '2027-01-12', sort: 'alkohol', storlek: null, dryck: 'vin', antal: 2, kcal: 240, standardglas: 2.4, text: null },
+      ],
+    }
+    const taggar = [{ ...spara, id: 't', typ: 'fest' as const, fran: '2027-01-12', till: '2027-01-12', text: null }]
+    const r = rader(historikCsv([fiktivDagslogg('2027-01-11', 80, null)], lage, '2027-01-20', taggar))
+    expect(r).toHaveLength(3)
+    expect(r[2]).toBe('2027-01-12;2027-V02;;80,0;;;;;;;;;;;;;;;150;2;2,4;240;Fest/julbord;delvis;')
   })
 
   it('utan data: bara rubrikraden', () => {
