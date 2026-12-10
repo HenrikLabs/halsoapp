@@ -93,7 +93,7 @@ export function Naringstext({ summa, kort = false }: { summa: Naringssumma; kort
   }
   if (summa.saknas > 0) {
     delar.push(
-      <span key="saknas" className="varningstext">
+      <span key="saknas" className="svag">
         {summa.saknas} {summa.saknas === 1 ? 'måltid' : 'måltider'} saknar näring
       </span>,
     )

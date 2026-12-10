@@ -13,6 +13,7 @@ import { maltidPa, type Plats } from '../../plan/maltider'
 import { matcharSok, sokform } from '../../recept/sok'
 import { foreslaFordelning, planeraTillagning } from '../../plan/tillagning'
 import { maltidsnamn, nyttId } from './stod'
+import { IkonVanster } from '../../komponenter/Ikoner'
 
 type Kor = (text: string, andring: (kopia: Arbetskopia) => string | null | void) => Promise<string | null>
 
@@ -181,8 +182,8 @@ function Fordelningsval({
   return (
     <>
       {onTillbaka && (
-        <button type="button" className="knapp knapp-text" style={{ marginLeft: -20 }} onClick={onTillbaka}>
-          ‹ Annat recept
+        <button type="button" className="knapp knapp-text" style={{ marginLeft: -12 }} onClick={onTillbaka}>
+          <IkonVanster /> Annat recept
         </button>
       )}
       <fieldset className="val" style={{ marginTop: 8 }}>

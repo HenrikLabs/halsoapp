@@ -12,10 +12,13 @@ Det tekniska namnet i koden och importformatet är `halsoapp` oavsett vilket nam
 
 **Känsla:** lugn, saklig, genomarbetad. Mer som en bra anteckningsbok än som en instrumentpanel.
 
-- **Typografi bär designen.** Systemtypsnittet (Roboto på Android) – snabbt, läsbart, inga externa typsnitt. Tydlig hierarki: ett stort tal (t.ex. trendvikten), rubriker i versaler och liten storlek, brödtext i normalstorlek. Siffror med fast bredd (`tabular-nums`) i listor och grafer.
-- **Listor och luft i stället för kort.** Sektioner skiljs åt med tunna linjer och mellanrum, inte med lådor och skuggor.
-- **En accentfärg.** Djup grön-grå (”granit”) för knappar, aktiv flik och trendlinje. Bärnsten för saker som behöver uppmärksamhet. Rött bara för fel. Övrigt i gråskala.
-- **Ljust och mörkt läge** följer telefonen. Varm off-white respektive nästan svart bakgrund.
+Vald riktning: **A – Nordiskt lugn med Inter** (se `docs/design/README.md` och `docs/BESLUT.md`). Färger, typskala, avstånd och rörelse finns som variabler i `src/stil/tokens.css`.
+
+- **Typografi bär designen.** Inter, som följer med appen (ingen hämtning från nätet). Tydlig hierarki: ett stort tal (t.ex. trendvikten), små rubriker i dämpad grå, brödtext i normalstorlek. Siffror med fast bredd (`tabular-nums`) i listor och grafer.
+- **Tonade grupper i stället för kort.** Rader som hör ihop ligger på en ljusare yta med rundade hörn och smala mellanrum. Högst en grupp per avsnitt, inga skuggor.
+- **En accentfärg.** Gran-grön för knappar, vald flik och länkar. Data (trendlinje, vägningar) i blågrått – aldrig grönt eller rött, så att färgen inte betyder ”bra” eller ”dåligt”. Bärnsten bara för saker som verkligen behöver uppmärksamhet. Rött bara för fel.
+- **Ikoner:** Material Symbols Rounded, följer med appen. Kontur som standard, fylld för vald flik.
+- **Ljust och mörkt läge** följer telefonen. Varm off-white respektive nästan svart bakgrund. Inget eget temaval.
 - **Tumvänligt.** Primära knappar längst ner, träffytor minst 48 × 48 px, inga viktiga knappar i övre hörnen (utom inställningar).
 - **Tonläge:** kort och sakligt. ”5 av 7 dagar”, inte ”Grymt jobbat! 🔥”. Inga utropstecken, inga streaks, inga skuldkänslor.
 
@@ -25,9 +28,18 @@ Det tekniska namnet i koden och importformatet är `halsoapp` oavsett vilket nam
 |---|---|
 | Uppmätt | Vanlig text, fylld punkt i grafer |
 | Uppskattat | `≈` före talet |
-| Planerat | Nedtonad text, ofylld punkt |
+| Planerat | Nedtonad text, ofylld punkt (ring) |
 | Prognos | Streckad linje, bara på begäran och aldrig på Idag |
-| Saknas | `–` och ordet ”saknas” där det spelar roll |
+| Saknas | `–` och ordet ”saknas” där det spelar roll. ”Saknar näring” i dämpad grå. |
+
+**Markörer för måltider** (Vecka, Idag, Kyl och frys)
+
+| Markör | Betyder |
+|---|---|
+| ● fylld punkt | Äten |
+| ○ ring | Planerad |
+| ◌ streckad ring | Okänd |
+| – streck | Inget planerat (eller åts inte) |
 
 ## 3. Navigation
 
@@ -100,7 +112,7 @@ VIKT
 Idag Vecka Handla Recept Utv
 ```
 
-- När morgonen är registrerad krymper knappen till en rad: `Vikt 80,2 · Steg i går 6 500 ✓`. Tryck på raden för att ändra.
+- När morgonen är registrerad flyttar trendvikten upp överst som ett kort: stort tal, förändringen senaste veckan och en liten graf. Längst ner i kortet står morgonens värden med en bock: `✓ Vikt i morse 80,2 · Steg i går 6 500`. Tryck på raden för att ändra.
 - *Att göra* visas bara när det finns något. Bockas av med ett tryck.
 - Ett tryck på en måltid öppnar receptet (och därifrån kokläget) eller låter dig byta måltid.
 - På söndagar visas överst: `Söndagsgenomgång · steg 0 av 5 [ Starta ]`.
@@ -204,7 +216,9 @@ I KORGEN (4)             ˅
 
 ### 5.5 Två andra viktiga flöden
 
-**Planera en tillagning** (Vecka → **+ Tillagning**)
+**Planera en tillagning** (Vecka → **+ Planera** → **Laga ett recept**)
+
+Knappen **+ Planera** har text och finns kvar i den lilla rubriken som visas när man rullar ner i veckan.
 
 1. Välj recept (sök eller favoriter) – 1–2 tryck
 2. Välj dag – 1 tryck

@@ -107,9 +107,11 @@ export function MatIdag({ db, idag }: { db: StadigDatabas; idag: Datum }) {
         </h2>
         <IkonPil />
       </a>
-      {typer.map((typ) => (
-        <Maltidsrad key={typ} typ={typ} maltid={maltidPa(lage, { datum: idag, typ })} lage={lage} onTryck={() => setPlats({ datum: idag, typ })} />
-      ))}
+      <div className="grupp">
+        {typer.map((typ) => (
+          <Maltidsrad key={typ} typ={typ} maltid={maltidPa(lage, { datum: idag, typ })} lage={lage} onTryck={() => setPlats({ datum: idag, typ })} />
+        ))}
+      </div>
       {harMaltider && (
         <p className="dagnaring">
           <Naringstext summa={dagsnaring(lage, idag)} kort />
@@ -147,9 +149,11 @@ export function Gardagen({
       {!plats && (
         <Blad rubrik={`Måltiderna ${formateraDatum(datum, 'kort')}`} onStang={onStang}>
           <p className="blad-text svag">Tryck på det som blev annorlunda.</p>
-          {typer.map((typ) => (
-            <Maltidsrad key={typ} typ={typ} maltid={maltidPa(lage, { datum, typ })} lage={lage} onTryck={() => setPlats({ datum, typ })} />
-          ))}
+          <div className="grupp">
+            {typer.map((typ) => (
+              <Maltidsrad key={typ} typ={typ} maltid={maltidPa(lage, { datum, typ })} lage={lage} onTryck={() => setPlats({ datum, typ })} />
+            ))}
+          </div>
           <div className="blad-fot">
             {planerade > 0 ? (
               <button

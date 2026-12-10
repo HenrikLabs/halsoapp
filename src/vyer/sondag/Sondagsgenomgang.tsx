@@ -219,7 +219,7 @@ function StegInkop({ db, flode }: { db: StadigDatabas; flode: Sondagsflode }) {
       )}
       <p className="brodtext">Markera det som finns hemma och lägg till egna varor.</p>
       <div className="knapprad">
-        <button type="button" className="knapp knapp-primar" onClick={() => gaTill('handla')}>
+        <button type="button" className="knapp knapp-tonal" onClick={() => gaTill('handla')}>
           Öppna inköpslistan
         </button>
       </div>

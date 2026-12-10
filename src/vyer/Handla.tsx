@@ -8,7 +8,7 @@ import { hashForVy } from '../app/navigering'
 import type { StadigDatabas } from '../db/databas'
 import { andraVarustatus, borjaOm, flyttaVara, laggTillEgenVara, laggTillInkopsstartdata, lasInkopsindata, sattPeriod } from '../db/inkop'
 import { Blad } from '../komponenter/Blad'
-import { IkonPlus } from '../komponenter/Ikoner'
+import { IkonMeny, IkonPlus } from '../komponenter/Ikoner'
 import { Tomt } from '../komponenter/Tomt'
 import { arGiltigtDatum, formateraDatum } from '../lib/datum'
 import { byggInkopslista, forvaldPeriod, type Varurad } from '../plan/inkopslista'
@@ -70,10 +70,8 @@ export function Handla({ db }: { db: StadigDatabas }) {
             {lista.tillagningar > 0 && ` · ${lista.tillagningar} ${lista.tillagningar === 1 ? 'rätt' : 'rätter'}`}
           </button>
         </div>
-        <button type="button" className="ikonknapp" onClick={() => setMeny(true)} aria-label="Meny">
-          <span aria-hidden="true" style={{ fontSize: 24, lineHeight: 1 }}>
-            ⋮
-          </span>
+        <button type="button" className="ikonknapp" onClick={() => setMeny(true)}>
+          <IkonMeny etikett="Meny" />
         </button>
       </header>
 
@@ -87,7 +85,7 @@ export function Handla({ db }: { db: StadigDatabas }) {
       )}
 
       {tom && (
-        <Tomt rubrik="Inköpslistan är tom">
+        <Tomt rubrik="Inköpslistan är tom" ikon="handla">
           Listan skapas från det du planerar att laga i Vecka. Lägg till egna varor med plusknappen.
         </Tomt>
       )}

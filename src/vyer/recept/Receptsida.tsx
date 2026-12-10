@@ -13,7 +13,7 @@ import {
 } from '../../db/recept'
 import type { Recept, Receptbild, Receptminiatyr, Skala } from '../../db/typer'
 import { Blad } from '../../komponenter/Blad'
-import { IkonHjarta, IkonReceptsymbol, IkonStjarna, IkonTillbaka } from '../../komponenter/Ikoner'
+import { IkonHjarta, IkonMinus, IkonPlus, IkonReceptsymbol, IkonStjarna, IkonTillbaka } from '../../komponenter/Ikoner'
 import { Kvitto } from '../../komponenter/Kvitto'
 import { formateraBytes, formateraKcal, formateraProtein, formateraDecimal, SAKNAS } from '../../lib/tal'
 import { komprimeraBild } from '../../recept/bildkomprimering'
@@ -125,21 +125,22 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
         <IkonTillbaka /> Recept
       </button>
 
-      {bild ? (
-        <img className="receptbild" src={bild.bild} alt="" />
-      ) : (
-        <div className="receptsymbol-stor" role="img" aria-label={SYMBOLNAMN[symbol]}>
-          <IkonReceptsymbol symbol={symbol} />
-        </div>
-      )}
+      {bild && <img className="receptbild" src={bild.bild} alt="" />}
 
       <header className="recepthuvud">
-        <h1>
-          {r.namn}
-          <Exempelmarkering recept={r} />
-          {r.arkiverad && <span className="markering">Arkiverat</span>}
-        </h1>
-        {r.taggar.length > 0 && <p className="underrubrik">{r.taggar.join(' · ')}</p>}
+        {!bild && (
+          <div className="symbolruta" role="img" aria-label={SYMBOLNAMN[symbol]}>
+            <IkonReceptsymbol symbol={symbol} />
+          </div>
+        )}
+        <div>
+          <h1>
+            {r.namn}
+            <Exempelmarkering recept={r} />
+            {r.arkiverad && <span className="markering">Arkiverat</span>}
+          </h1>
+          {r.taggar.length > 0 && <p className="underrubrik">{r.taggar.join(' · ')}</p>}
+        </div>
       </header>
 
       <div className="handlingsrad">
@@ -172,32 +173,38 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
         {aktiv && <span>{aktiv} aktiv tid</span>}
         {r.tillagningssatt && <span>{r.tillagningssatt}</span>}
       </div>
-      {r.beskrivning && (
-        <p className="brodtext" style={{ marginTop: 8 }}>
-          {r.beskrivning}
-        </p>
-      )}
+      {r.beskrivning && <p className="brodtext receptbeskrivning">{r.beskrivning}</p>}
 
-      <section className="sektion" style={{ marginTop: 20 }} aria-labelledby="rubrik-naring">
+      <section className="sektion" aria-labelledby="rubrik-naring">
         <h2 id="rubrik-naring" className="sektionsrubrik">
-          Näring per portion, uppskattad
+          Näring per portion · uppskattad
         </h2>
-        <div className="naringstabell">
+        <div className="nyckeltal">
           {(
             [
-              ['kcal', n.kcal === null ? SAKNAS : `≈ ${formateraKcal(n.kcal)}`],
-              ['protein', n.protein === null ? SAKNAS : `${formateraProtein(n.protein)} g`],
-              ['kolhydr.', n.kolhydrater === null ? SAKNAS : `${formateraDecimal(n.kolhydrater, 0)} g`],
-              ['fett', n.fett === null ? SAKNAS : `${formateraDecimal(n.fett, 0)} g`],
-              ['fiber', n.fiber === null ? SAKNAS : `${formateraDecimal(n.fiber, 0)} g`],
+              ['kcal', n.kcal === null ? null : formateraKcal(n.kcal), ''],
+              ['protein', n.protein === null ? null : formateraProtein(n.protein), ' g'],
+              ['kolhydrater', n.kolhydrater === null ? null : formateraDecimal(n.kolhydrater, 0), ' g'],
+              ['fett', n.fett === null ? null : formateraDecimal(n.fett, 0), ' g'],
             ] as const
-          ).map(([etikett, varde]) => (
+          ).map(([etikett, varde, enhet]) => (
             <div key={etikett}>
-              <strong>{varde}</strong>
+              <strong>
+                {varde === null ? (
+                  SAKNAS
+                ) : (
+                  <>
+                    <small>≈ </small>
+                    {varde}
+                    {enhet && <small>{enhet}</small>}
+                  </>
+                )}
+              </strong>
               <span>{etikett}</span>
             </div>
           ))}
         </div>
+        <p className="naringsrad">Fiber {n.fiber === null ? SAKNAS : `≈ ${formateraDecimal(n.fiber, 0)} g`}</p>
         {rimlighet.status === 'avviker' && (
           <p className="ruta" style={{ marginTop: 12 }}>
             Näringen ser inte ut att gå ihop. {rimlighetstext(rimlighet)} Kontrollera gärna med din AI-coach.
@@ -212,11 +219,11 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
           </h2>
           <div className="stegare">
             <button type="button" className="knapp knapp-text" aria-label="Färre portioner" disabled={portioner <= 1} onClick={() => setPortioner((p) => Math.max(1, p - 1))}>
-              −
+              <IkonMinus />
             </button>
             <output aria-live="polite">{formateraDecimal(portioner, portioner % 1 === 0 ? 0 : 1)}</output>
             <button type="button" className="knapp knapp-text" aria-label="Fler portioner" disabled={portioner >= 50} onClick={() => setPortioner((p) => Math.min(50, p + 1))}>
-              +
+              <IkonPlus />
             </button>
           </div>
         </div>
@@ -267,8 +274,8 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
       <section className="sektion" aria-label="Ändra receptet">
         <div className="knapprad" style={{ marginTop: 0 }}>
           {!r.arkiverad && (
-            <button type="button" className="knapp" onClick={() => setPlanera(true)} disabled={!lage}>
-              Planera
+            <button type="button" className="knapp knapp-tonal" onClick={() => setPlanera(true)} disabled={!lage}>
+              <IkonPlus /> Planera
             </button>
           )}
           <a className="knapp" href={hashForVy('recept', r.id, 'redigera')}>

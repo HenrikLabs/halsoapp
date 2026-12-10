@@ -101,7 +101,7 @@ export function Receptlista({ db }: { db: StadigDatabas }) {
 
       {aktiva.length === 0 && !filter.arkiverade ? (
         <>
-          <Tomt rubrik="Inga recept än">Klistra in recept från din AI-coach, eller skriv ett eget.</Tomt>
+          <Tomt rubrik="Inga recept än" ikon="recept">Klistra in recept från din AI-coach, eller skriv ett eget.</Tomt>
           <div className="knapprad">
             <a className="knapp knapp-primar" href={hashForVy('importera')}>
               Importera recept
@@ -156,9 +156,9 @@ export function Receptlista({ db }: { db: StadigDatabas }) {
           </div>
 
           {exempel > 0 && !harFilter && (
-            <div className="ruta" style={{ marginBottom: 8 }}>
+            <div className="ruta ruta-info" style={{ marginBottom: 8 }}>
               <p>Exempelrecepten visar hur appen fungerar. Näringen är uppskattad.</p>
-              <button type="button" className="knapp knapp-text" style={{ marginLeft: -20 }} onClick={() => void taBortExempel()}>
+              <button type="button" className="knapp knapp-text" style={{ marginLeft: -12 }} onClick={() => void taBortExempel()}>
                 Ta bort exempelrecepten
               </button>
             </div>

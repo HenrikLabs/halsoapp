@@ -121,7 +121,7 @@ export function Tillagningssida({ db, id }: { db: StadigDatabas; id: string }) {
           })}
         </ul>
         <p className="falt-hjalp">Flytta, släng eller ta bort portioner i Kyl och frys. Byt måltid i veckan.</p>
-        <a className="knapp knapp-text" style={{ marginLeft: -20 }} href={hashForVy('vecka', 'kyl')}>
+        <a className="knapp knapp-text" style={{ marginLeft: -12 }} href={hashForVy('vecka', 'kyl')}>
           Kyl och frys
         </a>
       </section>

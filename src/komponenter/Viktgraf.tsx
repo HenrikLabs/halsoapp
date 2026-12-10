@@ -40,6 +40,7 @@ export function Viktgraf({
       : `Viktgraf ${formateraDatum(fran, 'kort')} – ${formateraDatum(till, 'kort')}: ${synliga.length} vägningar` +
         (synligTrend.length > 0 ? `, trend ${formateraVikt(synligTrend.at(-1)!.trend)} kg.` : '.')
 
+  const senaste = synligTrend.at(-1)
   const ytick: number[] = []
   if (skala && !kompakt) {
     const antal = Math.round((skala.max - skala.min) / skala.steg)
@@ -79,6 +80,16 @@ export function Viktgraf({
         )}
       {skala &&
         synliga.map((m) => <circle key={m.datum} className="graf-punkt" cx={x(m.datum)} cy={y(m.vikt)} r={kompakt ? 2.2 : 3} />)}
+      {skala && senaste && (
+        <>
+          <circle className="graf-senaste" cx={x(senaste.datum)} cy={y(senaste.trend)} r={kompakt ? 4 : 5} />
+          {!kompakt && (
+            <text className="graf-etikett" x={x(senaste.datum) - 8} y={y(senaste.trend) - 14} textAnchor="end">
+              {formateraVikt(senaste.trend)}
+            </text>
+          )}
+        </>
+      )}
     </svg>
   )
 }

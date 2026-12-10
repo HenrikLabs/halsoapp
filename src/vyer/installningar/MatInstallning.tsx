@@ -51,7 +51,7 @@ export function MatInstallning({ db }: { db: StadigDatabas }) {
         <h2 className="sektionsrubrik">Standardmåltider</h2>
         <p className="brodtext svag">Måltider du äter ofta, med egen näring. Väljs med ett tryck i veckan.</p>
         {saknar > 0 && (
-          <p className="ruta" style={{ marginTop: 8 }}>
+          <p className="ruta ruta-info" style={{ marginTop: 8 }}>
             {saknar === 1 ? '1 standardmåltid saknar' : `${saknar} standardmåltider saknar`} näring och räknas som okänd i dags- och veckosumman. Tryck på
             den för att fylla i.
           </p>
