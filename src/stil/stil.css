@@ -1072,7 +1072,23 @@ select.inmatning {
   height: 20px;
 }
 
-.trendkort .viktgraf {
+.trendkort .graf-markering {
+  stroke: var(--text-svag);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.teckenforklaring-markering {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  margin: 0 4px 2px 8px;
+  border-radius: 2px;
+  background: var(--text-svag);
+  vertical-align: middle;
+}
+
+.viktgraf {
   margin-top: var(--s-3);
 }
 

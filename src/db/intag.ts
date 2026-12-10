@@ -58,13 +58,19 @@ export async function sparaTaggregler(db: StadigDatabas, regler: Taggregler): Pr
  * Efter en ändring av extra: vanor kopplade till alkoholregistreringen får Nej på dagar med
  * alkohol (och Nej tas bort när all alkohol tagits bort). Skriver och ger ändringarna.
  */
-export async function uppdateraAlkoholfriaVanor(db: StadigDatabas, datum: readonly Datum[], nu: string = tidpunkt()): Promise<Andring[]> {
+export async function uppdateraAlkoholfriaVanor(
+  db: StadigDatabas,
+  datum: readonly Datum[],
+  /** Dagar som hade alkohol före ändringen. Bara där kan ett automatiskt Nej tas bort. */
+  hadeAlkohol: readonly Datum[] = [],
+  nu: string = tidpunkt(),
+): Promise<Andring[]> {
   const [vanor, extra] = await Promise.all([db.vana.toArray(), db.extra.toArray()])
   if (!vanor.some((v) => v.koppling === 'alkoholfri')) return []
   const andringar: Andring[] = []
   for (const d of new Set(datum)) {
     const registreringar = await db.vanregistrering.where('datum').equals(d).toArray()
-    andringar.push(...alkoholfriaAndringar(vanor, registreringar, extra, d, nu))
+    andringar.push(...alkoholfriaAndringar(vanor, registreringar, extra, d, nu, hadeAlkohol.includes(d)))
   }
   await tillampa(db, andringar)
   return andringar

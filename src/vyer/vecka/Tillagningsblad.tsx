@@ -1,18 +1,19 @@
 /**
  * Planera en tillagning: recept → dag → portioner → fördelning → Godkänn. Cirka fem tryck.
- * Förslaget: middag samma dag och följande dagar så länge kylen räcker, resten i frysen.
+ * Förslaget: middag samma dag, sedan lunch på dagar med rester hemifrån och middag, så länge kylen
+ * räcker. Resten i frysen.
  */
 import { useCallback, useMemo, useState } from 'react'
 import { useFraga } from '../../app/hooks'
 import type { StadigDatabas } from '../../db/databas'
 import type { Profil, Recept } from '../../db/typer'
 import { Blad } from '../../komponenter/Blad'
-import { formateraDatum, laggTillDagar, type Datum } from '../../lib/datum'
+import { formateraDatum, laggTillDagar, veckodag, type Datum } from '../../lib/datum'
 import type { Arbetskopia, Planlage } from '../../plan/andringar'
-import { maltidPa, type Plats } from '../../plan/maltider'
+import { MALTIDSNAMN, maltidPa, type Plats, type Veckomall } from '../../plan/maltider'
 import { matcharSok, sokform } from '../../recept/sok'
 import { foreslaFordelning, planeraTillagning } from '../../plan/tillagning'
-import { maltidsnamn, nyttId } from './stod'
+import { maltidsnamn, nyttId, usePortionsminne, useVeckomall } from './stod'
 import { IkonVanster } from '../../komponenter/Ikoner'
 
 type Kor = (text: string, andring: (kopia: Arbetskopia) => string | null | void) => Promise<string | null>
@@ -40,11 +41,13 @@ export function Tillagningsblad({
   onStang: () => void
 }) {
   const recept = useFraga(useCallback(() => db.recept.toArray(), [db]))
+  const mall = useVeckomall(db)
+  const minne = usePortionsminne(db)
   const [valt, setValt] = useState<Recept | null>(null)
   const forvalt = receptId ? recept?.find((r) => r.id === receptId) : undefined
   const aktuellt = valt ?? forvalt ?? null
 
-  if (!recept) return null
+  if (!recept || !mall || !minne) return null
   if (!aktuellt) {
     return (
       <Blad rubrik="Laga ett recept" onStang={onStang}>
@@ -59,13 +62,14 @@ export function Tillagningsblad({
         recept={aktuellt}
         lage={lage}
         kylDagar={profil?.kylHallbarhetDagar ?? 3}
+        mall={mall}
         idag={idag}
         startdatum={startplats?.datum ?? startdatum}
         startplats={startplats}
         onTillbaka={receptId ? undefined : () => setValt(null)}
         onGodkann={async (datum, portioner, maltider, frys) => {
           const fel = await kor(`${aktuellt.namn} planerad`, (k) => {
-            planeraTillagning(k, aktuellt, datum, portioner, { maltider, frys }, nyttId)
+            planeraTillagning(k, aktuellt, datum, portioner, { maltider, frys }, nyttId, minne)
           })
           if (!fel) onStang()
         }}
@@ -117,6 +121,7 @@ function Fordelningsval({
   recept,
   lage,
   kylDagar,
+  mall,
   idag,
   startdatum,
   startplats,
@@ -126,6 +131,7 @@ function Fordelningsval({
   recept: Recept
   lage: Planlage
   kylDagar: number
+  mall: Veckomall
   idag: Datum
   startdatum: Datum
   startplats?: Plats
@@ -136,14 +142,14 @@ function Fordelningsval({
   const [portioner, setPortioner] = useState(recept.portioner)
   const forslag = useCallback(
     (d: Datum, antal: number) => {
-      const f = foreslaFordelning(lage, d, antal, kylDagar)
+      const f = foreslaFordelning(lage, d, antal, kylDagar, mall)
       if (startplats && startplats.datum === d && !f.maltider.some((m) => m.typ === startplats.typ && m.datum === startplats.datum)) {
         const maltider = [startplats, ...f.maltider].slice(0, antal)
         return { maltider, frys: Math.max(0, antal - maltider.length) }
       }
       return f
     },
-    [lage, kylDagar, startplats],
+    [lage, kylDagar, mall, startplats],
   )
   const [maltider, setMaltider] = useState<Plats[]>(() => forslag(datum, portioner).maltider)
   const [frys, setFrys] = useState(() => forslag(datum, portioner).frys)
@@ -166,16 +172,24 @@ function Fordelningsval({
 
   const dagar = Array.from({ length: 7 }, (_, i) => laggTillDagar(datum, i))
   const dagarFram = Array.from({ length: 14 }, (_, i) => laggTillDagar(idag, i))
-  const vald = (d: Datum) => maltider.find((m) => m.datum === d)
+  const ordning = (p: Plats) => `${p.datum}${p.typ === 'lunch' ? 1 : 2}`
+  const ar = (p: Plats) => maltider.some((m) => m.datum === p.datum && m.typ === p.typ)
+  // Platser att välja: middag varje dag, och lunch på dagar med rester hemifrån (inte matsalsdagar).
+  const platser: Plats[] = dagar.flatMap((d) => {
+    const lunch = { datum: d, typ: 'lunch' as const }
+    const resterDag = d !== datum && mall.resterDagar.includes(veckodag(d)) && !mall.matsalDagar.includes(veckodag(d))
+    return [...(resterDag || ar(lunch) ? [lunch] : []), { datum: d, typ: 'middag' as const }]
+  })
 
-  function vaxlaMiddag(d: Datum) {
-    if (vald(d)) {
-      setMaltider(maltider.filter((m) => m.datum !== d))
+  function vaxla(p: Plats) {
+    const sortera = (l: Plats[]) => l.sort((a, b) => ordning(a).localeCompare(ordning(b)))
+    if (ar(p)) {
+      setMaltider(maltider.filter((m) => !(m.datum === p.datum && m.typ === p.typ)))
     } else if (maltider.length + frys < portioner) {
-      setMaltider([...maltider, { datum: d, typ: 'middag' as const }].sort((a, b) => a.datum.localeCompare(b.datum)))
+      setMaltider(sortera([...maltider, p]))
     } else if (frys > 0) {
       setFrys(frys - 1)
-      setMaltider([...maltider, { datum: d, typ: 'middag' as const }].sort((a, b) => a.datum.localeCompare(b.datum)))
+      setMaltider(sortera([...maltider, p]))
     }
   }
 
@@ -213,17 +227,17 @@ function Fordelningsval({
       </fieldset>
 
       <fieldset className="val">
-        <legend className="falt-etikett">Middagar</legend>
+        <legend className="falt-etikett">Måltider</legend>
         <ul className="lista">
-          {dagar.map((d) => {
-            const dar = maltidPa(lage, { datum: d, typ: 'middag' })
-            const ar = vald(d)
+          {platser.map((p) => {
+            const dar = maltidPa(lage, p)
             return (
-              <li key={d}>
+              <li key={`${p.datum}-${p.typ}`}>
                 <label className="kryss" style={{ margin: 0, color: 'var(--text)' }}>
-                  <input type="checkbox" checked={Boolean(ar)} onChange={() => vaxlaMiddag(d)} />
+                  <input type="checkbox" checked={ar(p)} onChange={() => vaxla(p)} />
                   <span>
-                    {formateraDatum(d, 'lang')}
+                    {formateraDatum(p.datum, 'lang')}
+                    {p.typ !== 'middag' && `, ${MALTIDSNAMN[p.typ].toLowerCase()}`}
                     {dar && <span className="svag"> · ersätter {maltidsnamn(dar, lage)}</span>}
                   </span>
                 </label>
@@ -231,11 +245,16 @@ function Fordelningsval({
             )
           })}
         </ul>
-        {maltider.some((m) => m.typ !== 'middag') && (
+        {maltider.some((m) => !platser.some((p) => p.datum === m.datum && p.typ === m.typ)) && (
           <span className="falt-hjalp">
-            Även {maltider.filter((m) => m.typ !== 'middag').map((m) => `${m.typ} ${formateraDatum(m.datum, 'kort')}`).join(', ')}
+            Även{' '}
+            {maltider
+              .filter((m) => !platser.some((p) => p.datum === m.datum && p.typ === m.typ))
+              .map((m) => `${MALTIDSNAMN[m.typ].toLowerCase()} ${formateraDatum(m.datum, 'kort')}`)
+              .join(', ')}
           </span>
         )}
+        {mall.resterDagar.length === 0 && <span className="falt-hjalp">Lunch med rester föreslås på de dagar du väljer under Inställningar → Mat.</span>}
       </fieldset>
 
       <fieldset className="val">

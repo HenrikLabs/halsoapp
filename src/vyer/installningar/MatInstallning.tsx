@@ -1,4 +1,4 @@
-/** Inställningar → Mat: kylhållbarhet, matsal, veckomall och standardmåltider. */
+/** Inställningar → Mat: mina måltider, veckomall, matsal, extra och alkohol, markerade dagar och kyl. */
 import { useCallback, useState } from 'react'
 import { useFraga } from '../../app/hooks'
 import { gaTill } from '../../app/navigering'
@@ -9,10 +9,14 @@ import type { Maltidstyp, Naring, Profil, Standardmaltid } from '../../db/typer'
 import { Blad } from '../../komponenter/Blad'
 import { IkonPlus, IkonTillbaka } from '../../komponenter/Ikoner'
 import { Val } from '../../komponenter/Val'
-import { tidpunkt } from '../../lib/datum'
+import { idag, tidpunkt } from '../../lib/datum'
 import { formateraKcal, formateraProtein } from '../../lib/tal'
-import { MALTIDSNAMN, MALTIDSTYPER } from '../../plan/maltider'
+import { lasExtravarden, lasTaggregler, sparaExtravarden, sparaTaggregler } from '../../db/intag'
+import { ALKOHOLDRYCKER, ALKOHOL_NAMN, EXTRASTORLEKAR, EXTRASTORLEK_NAMN } from '../../plan/extra'
+import { MALTIDSNAMN, MALTIDSTYPER, andraEgenMaltid, egenMaltidAnvandBakat } from '../../plan/maltider'
 import { saknarNaring } from '../../plan/naring'
+import { TAGGTYPER, TAGG_NAMN } from '../../plan/taggar'
+import { useAngra, usePlanlage } from '../vecka/stod'
 import { Talfalt } from './Talfalt'
 
 const VECKODAGAR = ['mån', 'tis', 'ons', 'tor', 'fre', 'lör', 'sön']
@@ -27,9 +31,36 @@ export function MatInstallning({ db }: { db: StadigDatabas }) {
   const profil = useFraga(useCallback(() => db.profil.get('profil').then((p) => p ?? standardprofil(tidpunkt())), [db]))
   const mall = useFraga(useCallback(() => lasVeckomall(db), [db]))
   const standard = useFraga(useCallback(() => db.standardmaltid.toArray(), [db]))
+  const extravarden = useFraga(useCallback(() => lasExtravarden(db), [db]))
+  const taggregler = useFraga(useCallback(() => lasTaggregler(db), [db]))
+  const lage = usePlanlage(db)
+  const { kor, kvitto } = useAngra(db)
   const [redigera, setRedigera] = useState<Standardmaltid | 'ny' | null>(null)
+  const [bakat, setBakat] = useState<{ maltid: SparadMaltid; antal: number } | null>(null)
   const [visaArkiv, setVisaArkiv] = useState(false)
-  if (!profil || !mall || !standard) return null
+  if (!profil || !mall || !standard || !extravarden || !taggregler || !lage) return null
+
+  /** Nya kcal eller protein på en måltid som redan använts: fråga om de ska gälla bakåt. */
+  async function spara(m: SparadMaltid) {
+    const fore = m.id ? standard?.find((s) => s.id === m.id) : undefined
+    const andrad = fore && (fore.naring.kcal !== m.naring.kcal || fore.naring.protein !== m.naring.protein)
+    const antal = fore && andrad && lage ? egenMaltidAnvandBakat(lage, fore.id, idag()) : 0
+    if (fore && antal > 0) {
+      setRedigera(null)
+      setBakat({ maltid: m, antal })
+      return
+    }
+    await sparaStandardmaltid(db, m)
+    setRedigera(null)
+  }
+
+  async function sparaMedVarden(m: SparadMaltid, franIdag: boolean) {
+    setBakat(null)
+    if (!m.id) return
+    const id = m.id
+    await kor(franIdag ? 'Nya värden från i dag' : 'Nya värden, även bakåt', (k) => andraEgenMaltid(k, id, m.naring, franIdag ? idag() : null))
+    await sparaStandardmaltid(db, m)
+  }
 
   const aktiva = standard.filter((s) => !s.arkiverad).sort((a, b) => a.namn.localeCompare(b.namn, 'sv'))
   const arkiv = standard.filter((s) => s.arkiverad)
@@ -48,11 +79,12 @@ export function MatInstallning({ db }: { db: StadigDatabas }) {
       </header>
 
       <section className="sektion">
-        <h2 className="sektionsrubrik">Standardmåltider</h2>
+        <h2 className="sektionsrubrik">Mina måltider</h2>
         <p className="brodtext svag">Måltider du äter ofta, med egen näring. Väljs med ett tryck i veckan.</p>
+        <p className="falt-hjalp">Väg en gång, aldrig mer: väg det du brukar äta en enda gång och skriv in näringen. Sedan räcker ett tryck.</p>
         {saknar > 0 && (
           <p className="ruta ruta-info" style={{ marginTop: 8 }}>
-            {saknar === 1 ? '1 standardmåltid saknar' : `${saknar} standardmåltider saknar`} näring och räknas som okänd i dags- och veckosumman. Tryck på
+            {saknar === 1 ? '1 måltid saknar' : `${saknar} måltider saknar`} näring och räknas som okänd i dags- och veckosumman. Tryck på
             den för att fylla i.
           </p>
         )}
@@ -80,7 +112,7 @@ export function MatInstallning({ db }: { db: StadigDatabas }) {
         </ul>
         <div className="knapprad">
           <button type="button" className="knapp" onClick={() => setRedigera('ny')}>
-            <IkonPlus /> Ny standardmåltid
+            <IkonPlus /> Ny måltid
           </button>
         </div>
         {arkiv.length > 0 && (
@@ -141,6 +173,7 @@ export function MatInstallning({ db }: { db: StadigDatabas }) {
                     void sparaVeckomall(db, {
                       ...mall,
                       matsalDagar: vald ? mall.matsalDagar.filter((d) => d !== dag) : [...mall.matsalDagar, dag].sort(),
+                      resterDagar: vald ? mall.resterDagar : mall.resterDagar.filter((d) => d !== dag),
                     })
                   }
                 >
@@ -149,6 +182,34 @@ export function MatInstallning({ db }: { db: StadigDatabas }) {
               )
             })}
           </div>
+        </fieldset>
+        <fieldset className="val">
+          <legend className="falt-etikett">Rester hemifrån till lunch</legend>
+          <div className="val-knappar veckodagsval">
+            {VECKODAGAR.map((namn, i) => {
+              const dag = i + 1
+              const vald = mall.resterDagar.includes(dag)
+              const matsalDag = mall.matsalDagar.includes(dag)
+              return (
+                <button
+                  key={dag}
+                  type="button"
+                  className="val-knapp"
+                  aria-pressed={vald}
+                  disabled={matsalDag}
+                  onClick={() =>
+                    void sparaVeckomall(db, {
+                      ...mall,
+                      resterDagar: vald ? mall.resterDagar.filter((d) => d !== dag) : [...mall.resterDagar, dag].sort(),
+                    })
+                  }
+                >
+                  {namn}
+                </button>
+              )
+            })}
+          </div>
+          <span className="falt-hjalp">När du planerar en tillagning föreslås lunch dessa dagar. Matsalsdagar går inte att välja.</span>
         </fieldset>
         <Val
           etikett="Storlek på matsalslunchen"
@@ -167,6 +228,54 @@ export function MatInstallning({ db }: { db: StadigDatabas }) {
             <Talfalt etikett="protein" enhet="g" varde={profil.matsal[s.varde].protein} onSpara={(v) => matsal(s.varde, 'protein', v)} />
           </div>
         ))}
+      </section>
+
+      <section className="sektion">
+        <h2 className="sektionsrubrik">Extra och alkohol</h2>
+        <p className="brodtext svag">Ungefärliga värden för + Extra och + Alkohol. De räknas alltid som uppskattade. Ändringar gäller bara det du registrerar efteråt.</p>
+        <div className="faltpar">
+          {EXTRASTORLEKAR.map((st) => (
+            <Talfalt
+              key={st}
+              etikett={EXTRASTORLEK_NAMN[st]}
+              enhet="kcal"
+              varde={extravarden.storlek[st]}
+              onSpara={(v) => v !== null && void sparaExtravarden(db, { ...extravarden, storlek: { ...extravarden.storlek, [st]: v } })}
+            />
+          ))}
+        </div>
+        <div className="faltpar">
+          {ALKOHOLDRYCKER.map((d) => (
+            <Talfalt
+              key={d}
+              etikett={ALKOHOL_NAMN[d]}
+              enhet="kcal"
+              varde={extravarden.alkohol[d]}
+              onSpara={(v) => v !== null && void sparaExtravarden(db, { ...extravarden, alkohol: { ...extravarden.alkohol, [d]: v } })}
+            />
+          ))}
+        </div>
+      </section>
+
+      <section className="sektion">
+        <h2 className="sektionsrubrik">Markerade dagar</h2>
+        <p className="brodtext svag">Dagar som räknas bort ingår inte när appen räknar trender och insikter. De syns ändå i veckan och i rapporten.</p>
+        <fieldset className="val">
+          <legend className="falt-etikett">Räkna bort från analysen</legend>
+          <div className="val-knappar">
+            {TAGGTYPER.map((t) => (
+              <button
+                key={t}
+                type="button"
+                className="val-knapp"
+                aria-pressed={taggregler[t]}
+                onClick={() => void sparaTaggregler(db, { ...taggregler, [t]: !taggregler[t] })}
+              >
+                {TAGG_NAMN[t]}
+              </button>
+            ))}
+          </div>
+        </fieldset>
       </section>
 
       <section className="sektion">
@@ -200,19 +309,35 @@ export function MatInstallning({ db }: { db: StadigDatabas }) {
         <Standardblad
           maltid={redigera === 'ny' ? null : redigera}
           onStang={() => setRedigera(null)}
-          onSpara={async (m) => {
-            await sparaStandardmaltid(db, m)
-            setRedigera(null)
-          }}
+          onSpara={spara}
           onArkivera={async (id) => {
             await arkiveraStandardmaltid(db, id, true)
             setRedigera(null)
           }}
         />
       )}
+      {bakat && (
+        <Blad rubrik="Nya värden" onStang={() => setBakat(null)}>
+          <p className="blad-text">
+            {bakat.maltid.namn} finns redan på {bakat.antal} {bakat.antal === 1 ? 'tidigare måltid' : 'tidigare måltider'}. Ska de nya värdena gälla även där?
+          </p>
+          <p className="blad-text svag">Välj Från i dag om måltiden har ändrats. Välj Även bakåt om de gamla värdena var fel.</p>
+          <div className="blad-fot">
+            <button type="button" className="knapp knapp-primar knapp-bred" onClick={() => void sparaMedVarden(bakat.maltid, true)}>
+              Från i dag
+            </button>
+            <button type="button" className="knapp knapp-bred" onClick={() => void sparaMedVarden(bakat.maltid, false)}>
+              Även bakåt
+            </button>
+          </div>
+        </Blad>
+      )}
+      {kvitto}
     </main>
   )
 }
+
+type SparadMaltid = { id: string | null; namn: string; typ: Maltidstyp; beskrivning: string | null; naring: Naring }
 
 function Standardblad({
   maltid,
@@ -222,7 +347,7 @@ function Standardblad({
 }: {
   maltid: Standardmaltid | null
   onStang: () => void
-  onSpara: (m: { id: string | null; namn: string; typ: Maltidstyp; beskrivning: string | null; naring: Naring }) => Promise<void>
+  onSpara: (m: SparadMaltid) => Promise<void>
   onArkivera: (id: string) => Promise<void>
 }) {
   const [namn, setNamn] = useState(maltid?.namn ?? '')
@@ -231,7 +356,7 @@ function Standardblad({
   const [naring, setNaring] = useState<Naring>(maltid?.naring ?? TOM_NARING)
   const satt = (falt: keyof Naring) => (v: number | null) => setNaring((n) => ({ ...n, [falt]: v }))
   return (
-    <Blad rubrik={maltid ? 'Ändra standardmåltid' : 'Ny standardmåltid'} onStang={onStang}>
+    <Blad rubrik={maltid ? 'Ändra måltid' : 'Ny måltid'} onStang={onStang}>
       <form
         onSubmit={(e) => {
           e.preventDefault()

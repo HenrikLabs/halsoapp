@@ -11,7 +11,8 @@ import { Blad } from '../komponenter/Blad'
 import { IkonMeny, IkonPlus } from '../komponenter/Ikoner'
 import { Tomt } from '../komponenter/Tomt'
 import { arGiltigtDatum, formateraDatum } from '../lib/datum'
-import { byggInkopslista, forvaldPeriod, type Varurad } from '../plan/inkopslista'
+import { byggInkopslista, forvaldPeriod, inkopslistaSomText, type Varurad } from '../plan/inkopslista'
+import { delaText, kopieraText } from '../sakerhetskopia/dela'
 import { useAngra } from './vecka/stod'
 import { SondagRad } from './sondag/stod'
 
@@ -28,6 +29,7 @@ export function Handla({ db }: { db: StadigDatabas }) {
   const [flytta, setFlytta] = useState<Varurad | null>(null)
   const [visaKorg, setVisaKorg] = useState(false)
   const [visaHemma, setVisaHemma] = useState(false)
+  const [delning, setDelning] = useState<string | null>(null)
 
   useEffect(() => {
     void laggTillInkopsstartdata(db)
@@ -36,6 +38,15 @@ export function Handla({ db }: { db: StadigDatabas }) {
   if (!indata) return null
   const lista = byggInkopslista(indata)
   const tom = lista.kvar + lista.kollaHemma.length + lista.iKorgen.length + lista.finnsHemma.length === 0
+
+  async function dela() {
+    if (!indata) return
+    const text = inkopslistaSomText(lista, `Inköpslista ${formateraDatum(indata.fran, 'kort')} – ${formateraDatum(indata.till, 'kort')}`)
+    const r = await delaText(text, 'Inköpslista')
+    if (r === 'delad' || r === 'avbruten') setDelning(null)
+    else if (await kopieraText(text)) setDelning('Delningsmenyn gick inte att öppna, så listan är kopierad i stället. Klistra in den där du vill.')
+    else setDelning('Det gick varken att dela eller kopiera listan.')
+  }
 
   async function tryck(r: Varurad) {
     if (lage === 'ordna') setFlytta(r)
@@ -111,7 +122,17 @@ export function Handla({ db }: { db: StadigDatabas }) {
         <button type="button" className="knapp" onClick={() => setNy(true)}>
           <IkonPlus /> Lägg till vara
         </button>
+        {lista.kvar + lista.kollaHemma.length > 0 && (
+          <button type="button" className="knapp" onClick={() => void dela()}>
+            Dela lista
+          </button>
+        )}
       </div>
+      {delning && (
+        <p className="ruta" role="status">
+          {delning}
+        </p>
+      )}
 
       {lista.iKorgen.length > 0 && (
         <section className="sektion">
@@ -163,6 +184,22 @@ export function Handla({ db }: { db: StadigDatabas }) {
                 </span>
               </button>
             </li>
+            {lista.kvar + lista.kollaHemma.length > 0 && (
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMeny(false)
+                    void dela()
+                  }}
+                >
+                  <span>
+                    Dela lista
+                    <small>Som text, t.ex. till en chatt</small>
+                  </span>
+                </button>
+              </li>
+            )}
             <li>
               <button
                 type="button"

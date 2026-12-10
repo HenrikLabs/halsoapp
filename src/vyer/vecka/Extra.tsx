@@ -3,6 +3,7 @@
  * Extra: kategori → storlek, som sparar direkt (högst tre tryck). Alkohol: ett tryck per dryck.
  * Vanor kopplade till alkoholregistreringen uppdateras i samma ändring, och allt kan ångras.
  */
+import { harAlkohol } from '../../traning/vanor'
 import { useState } from 'react'
 import type { StadigDatabas } from '../../db/databas'
 import { uppdateraAlkoholfriaVanor } from '../../db/intag'
@@ -31,8 +32,9 @@ type Visa = (text: string, andringar: Andring[]) => void
 
 /** Kör en ändring av extra och uppdaterar vanor för alkoholfria dagar. Ger alla ändringar. */
 async function korExtra(db: StadigDatabas, datum: Datum, andring: (k: Arbetskopia) => void): Promise<Andring[]> {
+  const hade = harAlkohol(await db.extra.where('datum').equals(datum).toArray(), datum)
   const a = await korPlanandring(db, tidpunkt(), andring)
-  const b = await uppdateraAlkoholfriaVanor(db, [datum])
+  const b = await uppdateraAlkoholfriaVanor(db, [datum], hade ? [datum] : [])
   return [...a, ...b]
 }
 

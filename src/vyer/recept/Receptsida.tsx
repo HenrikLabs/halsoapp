@@ -21,7 +21,9 @@ import { receptsymbol, SYMBOLNAMN } from '../../recept/kategori'
 import { rimlighetskontroll, rimlighetstext } from '../../recept/naring'
 import { formateraMangd, skalaIngredienser } from '../../recept/skalning'
 import { Tillagningsblad } from '../vecka/Tillagningsblad'
-import { useAngra, usePlanlage, useProfil } from '../vecka/stod'
+import { nyttId, useAngra, usePlanlage, useProfil } from '../vecka/stod'
+import { EgenMaltidFormular } from '../vecka/EgenMaltidFormular'
+import { sparaSomMinMaltid } from '../../plan/maltider'
 import { Exempelmarkering, tidText } from './delar'
 
 type Kvittotext = { text: string; angra?: () => Promise<void> }
@@ -54,6 +56,7 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
   const filval = useRef<HTMLInputElement>(null)
   const stangKvitto = useCallback(() => setKvitto(null), [])
   const [planera, setPlanera] = useState(false)
+  const [somEgen, setSomEgen] = useState(false)
   const idag = useIdag()
   const lage = usePlanlage(db)
   const profil = useProfil(db)
@@ -293,6 +296,9 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
           <button type="button" className="knapp knapp-text" onClick={() => void duplicera()}>
             Duplicera
           </button>
+          <button type="button" className="knapp knapp-text" onClick={() => setSomEgen(true)}>
+            Spara som min måltid
+          </button>
           <button type="button" className="knapp knapp-text" onClick={() => void arkivera(!r.arkiverad)}>
             {r.arkiverad ? 'Ta tillbaka från arkivet' : 'Arkivera'}
           </button>
@@ -318,6 +324,20 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
           kor={kor}
           onStang={() => setPlanera(false)}
         />
+      )}
+      {somEgen && (
+        <Blad rubrik="Spara som min måltid" onStang={() => setSomEgen(false)}>
+          <p className="blad-text svag">En portion av receptet blir en egen måltid som du väljer med ett tryck i veckan, utan att planera en tillagning.</p>
+          <EgenMaltidFormular
+            namn={r.namn}
+            typ="middag"
+            naring={r.naringPerPortion}
+            onSpara={async (falt) => {
+              const fel = await kor(`Sparad: ${falt.namn}`, (k) => (sparaSomMinMaltid(k, falt, nyttId) ? null : 'Skriv ett namn.'))
+              if (!fel) setSomEgen(false)
+            }}
+          />
+        </Blad>
       )}
       {planKvitto}
 

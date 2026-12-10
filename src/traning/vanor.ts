@@ -103,6 +103,8 @@ export function alkoholfriaAndringar(
   extraEfter: readonly Pick<Extra, 'datum' | 'sort' | 'antal'>[],
   datum: Datum,
   nu: Tidpunkt,
+  /** Fanns alkohol registrerad före ändringen? Bara då tas ett Nej bort – ett eget Nej rörs aldrig annars. */
+  hadeAlkohol = false,
 ): Andring[] {
   const alkohol = harAlkohol(extraEfter, datum)
   const andringar: Andring[] = []
@@ -111,7 +113,7 @@ export function alkoholfriaAndringar(
     const fore = registreringar.find((r) => r.datum === datum && r.vanaId === v.id)
     if (alkohol && fore?.uppfylld !== false) {
       andringar.push({ tabell: 'vanregistrering', nyckel: [datum, v.id], fore, efter: { datum, vanaId: v.id, uppfylld: false, skapad: fore?.skapad ?? nu, andrad: nu } })
-    } else if (!alkohol && fore?.uppfylld === false) {
+    } else if (hadeAlkohol && !alkohol && fore?.uppfylld === false) {
       andringar.push({ tabell: 'vanregistrering', nyckel: [datum, v.id], fore, efter: undefined })
     }
   }

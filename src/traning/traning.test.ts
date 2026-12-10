@@ -244,7 +244,9 @@ describe('alkoholfri dag', () => {
     expect(alkoholfriaAndringar([vana('v1', 'alkoholfri')], [ja], [ol], '2027-01-11', NU2)[0]?.efter).toMatchObject({ uppfylld: false })
     const nej = { ...ja, uppfylld: false }
     expect(alkoholfriaAndringar([vana('v1', 'alkoholfri')], [nej], [ol], '2027-01-11', NU2)).toEqual([])
-    expect(alkoholfriaAndringar([vana('v1', 'alkoholfri')], [nej], [], '2027-01-11', NU2)).toEqual([
+    // Ett eget Nej en dag utan alkohol rörs inte när något annat ändras.
+    expect(alkoholfriaAndringar([vana('v1', 'alkoholfri')], [nej], [], '2027-01-11', NU2)).toEqual([])
+    expect(alkoholfriaAndringar([vana('v1', 'alkoholfri')], [nej], [], '2027-01-11', NU2, true)).toEqual([
       { tabell: 'vanregistrering', nyckel: ['2027-01-11', 'v1'], fore: nej, efter: undefined },
     ])
     // Utan alkohol frågas vanan som vanligt – ett Ja lämnas orört.

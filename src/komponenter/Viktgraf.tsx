@@ -15,12 +15,15 @@ export function Viktgraf({
   fran,
   till,
   kompakt = false,
+  markeringar = [],
 }: {
   matningar: readonly Viktmatning[]
   serie: readonly Trendpunkt[]
   fran: Datum
   till: Datum
   kompakt?: boolean
+  /** Markerade dagar (sjuk, resa …): diskreta streck under grafen. */
+  markeringar?: readonly { fran: Datum; till: Datum }[]
 }) {
   const synliga = matningar.filter((m) => m.datum >= fran && m.datum <= till)
   const synligTrend = serie.filter((p) => p.datum >= fran && p.datum <= till)
@@ -40,6 +43,7 @@ export function Viktgraf({
       : `Viktgraf ${formateraDatum(fran, 'kort')} – ${formateraDatum(till, 'kort')}: ${synliga.length} vägningar` +
         (synligTrend.length > 0 ? `, trend ${formateraVikt(synligTrend.at(-1)!.trend)} kg.` : '.')
 
+  const synligaMarkeringar = kompakt ? [] : markeringar.filter((m) => m.till >= fran && m.fran <= till)
   const senaste = synligTrend.at(-1)
   const ytick: number[] = []
   if (skala && !kompakt) {
@@ -68,6 +72,11 @@ export function Viktgraf({
           </text>
         </>
       )}
+      {synligaMarkeringar.map((m) => {
+        const x1 = x(m.fran < fran ? fran : m.fran)
+        const x2 = x(m.till > till ? till : m.till)
+        return <line key={`${m.fran}-${m.till}`} className="graf-markering" x1={x1 - 2} x2={x2 + 2} y1={hojd - botten + 3} y2={hojd - botten + 3} />
+      })}
       {skala &&
         trendsegment(synligTrend).map((seg) =>
           seg.length === 1 ? null : (

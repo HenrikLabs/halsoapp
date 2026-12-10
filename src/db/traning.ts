@@ -202,20 +202,35 @@ export async function taBortTest(db: StadigDatabas, id: string): Promise<Andring
 /* ---------- Vanor ---------- */
 
 /** Lägger till en vana från och med `datum`. Högst fem aktiva. */
-export async function laggTillVana(db: StadigDatabas, namn: string, fraga: string, datum: Datum, nu: string = tidpunkt()): Promise<string | null> {
+export async function laggTillVana(
+  db: StadigDatabas,
+  namn: string,
+  fraga: string,
+  datum: Datum,
+  nu: string = tidpunkt(),
+  koppling: Vana['koppling'] = null,
+): Promise<string | null> {
   return db.transaction('rw', [db.vana, db.handelse], async () => {
     const vanor = await db.vana.toArray()
     if (!kanLaggaTillVana(vanor, datum)) return `Högst ${MAX_AKTIVA_VANOR} vanor kan vara aktiva samtidigt.`
-    const vana: Vana = { id: crypto.randomUUID(), namn, fraga, aktivFran: datum, aktivTill: null, ordning: nastaOrdning(vanor), arkiverad: false, koppling: null, skapad: nu, andrad: nu }
+    const vana: Vana = { id: crypto.randomUUID(), namn, fraga, aktivFran: datum, aktivTill: null, ordning: nastaOrdning(vanor), arkiverad: false, koppling, skapad: nu, andrad: nu }
     await db.vana.add(vana)
     await db.handelse.add({ id: crypto.randomUUID(), tidpunkt: nu, datum, typ: 'vana', text: `Ny vana: ${namn}` })
     return null
   })
 }
 
-export async function andraVana(db: StadigDatabas, id: string, namn: string, fraga: string, nu: string = tidpunkt()): Promise<void> {
+/** Ändrar namn och fråga. Kopplingen till alkoholregistreringen ändras bara om den anges. */
+export async function andraVana(
+  db: StadigDatabas,
+  id: string,
+  namn: string,
+  fraga: string,
+  nu: string = tidpunkt(),
+  koppling?: Vana['koppling'],
+): Promise<void> {
   const vana = await db.vana.get(id)
-  if (vana) await db.vana.put({ ...vana, namn, fraga, andrad: nu })
+  if (vana) await db.vana.put({ ...vana, namn, fraga, koppling: koppling === undefined ? vana.koppling : koppling, andrad: nu })
 }
 
 /**
