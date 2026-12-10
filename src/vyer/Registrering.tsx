@@ -289,7 +289,7 @@ function Formular({
   )
 }
 
-function Faltrad({
+export function Faltrad({
   etikett,
   enhet,
   fel,

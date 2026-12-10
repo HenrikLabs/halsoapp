@@ -3,6 +3,7 @@
  * och fylld form för aktivt läge. En ikon utan etikett är dold för skärmläsare; en ikonknapp utan text
  * måste få en etikett.
  */
+import type { Passtyp } from '../db/typer'
 import type { Receptsymbol } from '../recept/kategori'
 import { IKONDATA, type Ikonnamn } from './ikondata'
 
@@ -44,6 +45,13 @@ export const IkonStjarna = ({ fylld }: Fylld) => <Ikon namn="stjarna" fylld={fyl
 export const IkonBild = () => <Ikon namn="bild" />
 export const IkonBock = () => <Ikon namn="bock" />
 export const IkonMeny = ({ etikett }: Etikett) => <Ikon namn="meny" etikett={etikett} />
+
+export const IkonSteg = () => <Ikon namn="steg" />
+
+/* Symboler för passtyperna. */
+export function IkonPasstyp({ typ }: { typ: Passtyp }) {
+  return <Ikon namn={typ} />
+}
 
 /* Symboler för recept utan bild, en per kategori (se src/recept/kategori.ts). */
 export function IkonReceptsymbol({ symbol }: { symbol: Receptsymbol }) {

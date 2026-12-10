@@ -1,4 +1,4 @@
-/** Inställningar → Mål: energi (kcal per dag) och protein (gram per dag) i det aktiva huvudprogrammet. */
+/** Inställningar → Mål: energi (kcal per dag), protein (gram per dag) och steg per dag i det aktiva huvudprogrammet. */
 import { useCallback, useState, type ChangeEvent } from 'react'
 import { useFraga, useIdag } from '../../app/hooks'
 import { gaTill } from '../../app/navigering'
@@ -8,7 +8,9 @@ import { aktivtHuvudprogram, maltext, naringsmal, tolkaMalfalt, type Malinterval
 import type { Program } from '../../db/typer'
 import { IkonTillbaka } from '../../komponenter/Ikoner'
 import { formateraDatum } from '../../lib/datum'
-import { formateraDecimal } from '../../lib/tal'
+import { formateraDecimal, formateraHeltal, tolkaDecimal } from '../../lib/tal'
+import { sparaStegmal } from '../../db/traning'
+import { stegmalVid } from '../../traning/stegmal'
 
 export function MalInstallning({ db }: { db: StadigDatabas }) {
   const datum = useIdag()
@@ -38,17 +40,23 @@ function Malformular({ db, program, datum }: { db: StadigDatabas; program: Progr
     kcalTill: falttext(nu.kcal?.max ?? null),
     proteinFran: falttext(nu.protein?.min ?? null),
     proteinTill: falttext(nu.protein?.max ?? null),
+    steg: falttext(stegmalVid(program, datum)),
   })
+  const stegNu = stegmalVid(program, datum)
   const [fel, setFel] = useState<string | null>(null)
   const [meddelande, setMeddelande] = useState<string | null>(null)
 
   async function spara() {
     const kcal = tolkaMalfalt('kcal', falt.kcalFran, falt.kcalTill)
     const protein = tolkaMalfalt('protein', falt.proteinFran, falt.proteinTill)
-    const forsta = !kcal.ok ? kcal.fel : !protein.ok ? protein.fel : null
-    if (forsta || !kcal.ok || !protein.ok) return setFel(forsta)
+    const steg = tolkaDecimal(falt.steg)
+    const stegOk = steg.ok && (steg.varde === null || (Number.isInteger(steg.varde) && steg.varde >= 500 && steg.varde <= 50_000))
+    const forsta = !kcal.ok ? kcal.fel : !protein.ok ? protein.fel : !stegOk ? 'Ange stegmålet som ett heltal mellan 500 och 50 000.' : null
+    if (forsta || !kcal.ok || !protein.ok || !steg.ok) return setFel(forsta)
     setFel(null)
-    const antal = await sparaNaringsmal(db, program.id, { kcal: kcal.intervall, protein: protein.intervall }, datum)
+    const antal =
+      (await sparaNaringsmal(db, program.id, { kcal: kcal.intervall, protein: protein.intervall }, datum)) +
+      ((await sparaStegmal(db, program.id, steg.varde, datum)) ? 1 : 0)
     setMeddelande(antal === 0 ? 'Inget ändrades.' : `Sparat. Gäller från ${formateraDatum(datum, 'kort')}, och syns i veckorapporten.`)
   }
 
@@ -85,6 +93,15 @@ function Malformular({ db, program, datum }: { db: StadigDatabas; program: Progr
         onFran={andra('proteinFran')}
         onTill={andra('proteinTill')}
       />
+      <section className="sektion" aria-label="Steg">
+        <h2 className="sektionsrubrik">Steg</h2>
+        <p className="brodtext svag siffror">Nu: {stegNu === null ? 'inget mål angivet' : `minst ${formateraHeltal(stegNu)} steg/dag`}</p>
+        <label className="falt">
+          <span className="falt-etikett">Minst (steg per dag)</span>
+          <input className="inmatning siffror" inputMode="numeric" value={falt.steg} onChange={andra('steg')} />
+        </label>
+        <p className="brodtext svag">När du nått stegmålet 10 av 14 dagar föreslår Idag en höjning med 500. Målet ändras bara om du trycker Höj.</p>
+      </section>
       <section className="sektion">
         <p className="brodtext svag">Fyll i båda fälten för ett intervall, bara ”från” för ”minst” eller bara ”till” för ”högst”. Tomt = inget mål.</p>
         {fel && (

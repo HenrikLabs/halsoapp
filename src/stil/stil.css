@@ -2301,6 +2301,187 @@ select.inmatning {
   word-break: break-word;
 }
 
+/* ---------- Träning och vanor ---------- */
+
+/* Passrad: markör, ikon, namn och detaljer – Klar till höger när passet är planerat */
+.passrad {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.passrad > .listrad {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+}
+
+.passrad .markor,
+.listrad > .markor {
+  flex: none;
+}
+
+.radtext.ej-aten {
+  color: var(--text-svag);
+}
+
+.stegmalsrad {
+  justify-content: flex-start;
+  cursor: default;
+}
+
+.aktivitetsknapp {
+  margin-top: var(--s-3);
+}
+
+/* Typval: sex stora val med ikon och text, två per rad */
+.typval {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+}
+
+.typval-knapp {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 64px;
+  padding: var(--s-3) var(--s-4);
+  border: 0;
+  border-radius: var(--r-grupp);
+  background: var(--yta-hog);
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--v-medel);
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--rorelse-kort) var(--easing);
+}
+
+.typval-knapp .ikon {
+  flex: none;
+  color: var(--accent);
+}
+
+.typval-knapp:active {
+  background: var(--yta-hogst);
+  transform: scale(0.98);
+}
+
+.typbyte {
+  margin: 0 0 var(--s-3) calc(-1 * var(--s-3));
+}
+
+.blad .segment-litet {
+  margin-bottom: var(--s-4);
+}
+
+.simdistans {
+  margin: calc(-1 * var(--s-2)) 0 var(--s-3);
+  text-align: right;
+}
+
+.lista.ovningar {
+  margin-bottom: var(--s-4);
+}
+
+.lista.ovningar > li.rad {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.knapp-fara-text {
+  color: var(--fel);
+}
+
+/* Förslag (stegmål, progression): lugn yta, aldrig varningsfärg */
+.forslag {
+  margin-bottom: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-grupp);
+  background: var(--accent-yta);
+  color: var(--pa-accent-yta);
+}
+
+.forslag p {
+  margin: 0;
+}
+
+.forslag .knapprad {
+  flex-direction: row;
+  margin-top: var(--s-2);
+}
+
+.forslag .knapp-text {
+  color: var(--pa-accent-yta);
+}
+
+/* Staplar för steg per vecka: neutral datafärg, inga värderande färger */
+.stapelgraf {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.stapelgraf .stapel {
+  fill: var(--data);
+}
+
+.stapelgraf .stapel-ofullstandig {
+  fill: var(--data-svag);
+}
+
+.stapelgraf .malband {
+  stroke: var(--data-svag);
+  stroke-dasharray: 4 4;
+}
+
+.stapelgraf text {
+  fill: var(--text-svag);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Vanor: sju punkter för veckan */
+.vanpunkter {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.vanpunkt {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  color: var(--data);
+}
+
+.vanpunkt-utanfor {
+  color: var(--linje);
+}
+
+.vanrad {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: 56px;
+  padding: var(--s-2) 0;
+}
+
+.vanrad small {
+  display: block;
+  color: var(--text-svag);
+  font-size: var(--t-etikett);
+}
+
+.vanfraga {
+  margin-bottom: var(--s-3);
+}
+
 /* ---------- Rörelse ---------- */
 
 @media (prefers-reduced-motion: reduce) {
