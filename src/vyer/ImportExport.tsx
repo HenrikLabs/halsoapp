@@ -7,7 +7,7 @@ import { taBortExempelrecept } from '../db/recept'
 import { exporteraRecept } from '../recept/import'
 import { CSVTYP, delaFil, laddaNer, skapaTextfil } from '../sakerhetskopia/dela'
 import { lasPlanlage } from '../plan/andringar'
-import { historikCsv, kroppsmattCsv } from '../rapport/csv'
+import { historikCsv, kroppsmattCsv, traningCsv } from '../rapport/csv'
 import { KopieraInstruktion } from './recept/KopieraInstruktion'
 
 export function ImportExport({ db }: { db: StadigDatabas }) {
@@ -38,10 +38,19 @@ export function ImportExport({ db }: { db: StadigDatabas }) {
   }
 
   async function exporteraHistorik() {
-    const [dagsloggar, lage, matt] = await Promise.all([db.dagslogg.toArray(), lasPlanlage(db), db.kroppsmatt.toArray()])
+    const [dagsloggar, lage, matt, pass] = await Promise.all([db.dagslogg.toArray(), lasPlanlage(db), db.kroppsmatt.toArray(), db.pass.toArray()])
     const filer = [skapaTextfil(`stadig-historik-${datum}.csv`, historikCsv(dagsloggar, lage, datum), CSVTYP)]
-    if (matt.length > 0) filer.push(skapaTextfil(`stadig-kroppsmatt-${datum}.csv`, kroppsmattCsv(matt), CSVTYP))
-    await dela(filer, filer.length === 1 ? 'Historiken är exporterad.' : 'Historiken och kroppsmåtten är exporterade.')
+    const delar = ['Historiken']
+    if (matt.length > 0) {
+      filer.push(skapaTextfil(`stadig-kroppsmatt-${datum}.csv`, kroppsmattCsv(matt), CSVTYP))
+      delar.push('kroppsmåtten')
+    }
+    if (pass.length > 0) {
+      filer.push(skapaTextfil(`stadig-traning-${datum}.csv`, traningCsv(pass), CSVTYP))
+      delar.push('träningspassen')
+    }
+    const text = delar.length === 1 ? delar[0] : `${delar.slice(0, -1).join(', ')} och ${delar.at(-1)}`
+    await dela(filer, `${text} ${delar.length === 1 ? 'är exporterad' : 'är exporterade'}.`)
   }
 
   async function taBortExempel() {
@@ -51,7 +60,7 @@ export function ImportExport({ db }: { db: StadigDatabas }) {
 
   return (
     <>
-      <p className="brodtext">Recept från AI-coachen, dagslogg i radformat eller filer. Du granskar allt innan något sparas. Historiken (en rad per dag) och kroppsmåtten exporteras som CSV-filer som öppnas i Excel eller Google Kalkylark.</p>
+      <p className="brodtext">Recept från AI-coachen, dagslogg i radformat eller filer. Du granskar allt innan något sparas. Historiken (en rad per dag), kroppsmåtten och träningspassen exporteras som CSV-filer som öppnas i Excel eller Google Kalkylark.</p>
       <div className="knapprad">
         <a className="knapp knapp-primar" href={hashForVy('importera')}>
           Importera

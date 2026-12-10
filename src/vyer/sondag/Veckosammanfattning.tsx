@@ -1,4 +1,5 @@
 /** Veckan som gått i korthet: målen, vikt, steg, mat och datakvalitet. Samma siffror som i rapporten. */
+import { vantext } from '../../traning/vanor'
 import { MALAGE_TEXT, maltext, type Malage } from '../../db/program'
 import { formateraHeltal, formateraKcal, formateraProtein, formateraVikt } from '../../lib/tal'
 import { forandringstext } from '../../lib/vikt'
@@ -71,6 +72,27 @@ export function Veckosammanfattning({ rapport: r }: { rapport: Veckorapport }) {
           <span className="etikett">Steg per dag</span>
           <span>{r.steg.medel !== null ? `≈ ${formateraHeltal(Math.round(r.steg.medel / 10) * 10)}` : 'saknas'}</span>
         </div>
+        {r.traning.stegmal !== null && r.traning.aktivitet.stegmal && (
+          <div className="rad siffror">
+            <span className="etikett">Stegmålet nått</span>
+            <span>
+              {r.traning.aktivitet.stegmal.nadda} av {r.traning.aktivitet.stegmal.kanda} dagar
+            </span>
+          </div>
+        )}
+        <div className="rad siffror">
+          <span className="etikett">Genomförda pass</span>
+          <span>
+            {r.traning.aktivitet.genomforda}
+            {r.traning.aktivitet.minuter > 0 && <span className="svag"> ({r.traning.aktivitet.minuter} min)</span>}
+          </span>
+        </div>
+        {r.traning.vanor.map((v) => (
+          <div key={v.namn} className="rad siffror">
+            <span className="etikett">{v.namn}</span>
+            <span>{vantext(v)}</span>
+          </div>
+        ))}
       </section>
 
       <section className="sektion" aria-labelledby="rubrik-veckamat">

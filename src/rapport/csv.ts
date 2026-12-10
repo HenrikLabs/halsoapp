@@ -4,11 +4,12 @@
  * Saknat värde = tom cell, aldrig 0. Rena funktioner.
  */
 import { mattnamn } from '../db/kroppsmatt'
-import type { Dagslogg, Kroppsmatt } from '../db/typer'
+import type { Dagslogg, Kroppsmatt, Pass } from '../db/typer'
 import { isoVecka, laggTillDagar, type Datum } from '../lib/datum'
 import { trendserie, trendVid, viktmatningar } from '../lib/vikt'
 import type { Planlage } from '../plan/andringar'
 import { dagsnaring } from '../plan/naring'
+import { sorteraPass } from '../traning/pass'
 
 const BOM = '\uFEFF'
 const RADSLUT = '\r\n'
@@ -111,5 +112,47 @@ export function kroppsmattCsv(matt: readonly Kroppsmatt[]): string {
   return csvText(
     MATTKOLUMNER,
     sorterade.map((m) => [m.datum, mattnamn(m), tal(m.cm, 1)]),
+  )
+}
+
+export const TRANINGSKOLUMNER = [
+  'datum',
+  'vecka',
+  'typ',
+  'namn',
+  'status',
+  'kalla',
+  'minuter',
+  'distans_km',
+  'langder',
+  'bassang_m',
+  'anstrangning_1_5',
+  'anteckning',
+] as const
+
+/**
+ * En rad per pass (planerade, genomförda och de som inte blev av), äldst först.
+ * Distansen står i km för alla typer – för simning räknad som längder × bassäng.
+ */
+export function traningCsv(pass: readonly Pass[]): string {
+  return csvText(
+    TRANINGSKOLUMNER,
+    sorteraPass(pass).map((p) => {
+      const v = isoVecka(p.datum)
+      return [
+        p.datum,
+        `${v.ar}-V${String(v.vecka).padStart(2, '0')}`,
+        p.typ,
+        p.namn,
+        p.status,
+        p.kalla,
+        p.varaktighetMin,
+        tal(p.distansKm, 3).replace(/,?0+$/, ''),
+        p.simning?.langder ?? null,
+        p.simning?.bassangM ?? null,
+        p.anstrangning,
+        p.anteckning,
+      ]
+    }),
   )
 }
