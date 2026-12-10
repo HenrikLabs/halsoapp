@@ -133,7 +133,7 @@ const taktrad = (i: Insikter) =>
   i.takt.ok ? `Takt de senaste 21 dagarna: ${medTecken(i.takt.kgPerVecka)} kg/vecka (${medTecken(i.takt.lag)} till ${medTecken(i.takt.hog)}), ${medTecken(i.takt.procentPerVecka, 2)} % av kroppsvikten.` : null
 const forbranningsrad = (i: Insikter) =>
   i.forbranning ? `Förbränning: ≈ ${formateraKcal(i.forbranning.kcal)} kcal/dag (${formateraKcal(i.forbranning.lag)}–${formateraKcal(i.forbranning.hog)}).` : null
-const stegtext = (s: readonly Energisteg[]) =>
+export const stegtext = (s: readonly Energisteg[]) =>
   s.map((x, n) => `v. ${n + 1}: ${maltext('kcal', x.kcal).replace(' kcal/dag', '')}`).join(' · ') + ' kcal/dag'
 
 /** Följsamheten de 14 senaste dagarna mot de 14 före. */

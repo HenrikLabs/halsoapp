@@ -22,11 +22,13 @@ import { Matt } from './Matt'
 import { ersattMed, undervagFranHash, useHash } from '../app/navigering'
 import { Aktivitetsflik } from './traning/Aktivitetsflik'
 import { Vanflik } from './traning/Vanflik'
+import { Insiktsflik } from './insikter/Insiktsflik'
 import { Registrering, type Registreringslage } from './Registrering'
 import { useTaggar } from './Taggblad'
 
-type Flik = 'vikt' | 'aktivitet' | 'vanor' | 'matt'
+type Flik = 'insikter' | 'vikt' | 'aktivitet' | 'vanor' | 'matt'
 const FLIKAR: readonly (readonly [Flik, string])[] = [
+  ['insikter', 'Insikter'],
   ['vikt', 'Vikt'],
   ['aktivitet', 'Aktivitet'],
   ['vanor', 'Vanor'],
@@ -44,7 +46,7 @@ const PERIODER: { varde: Period; text: string; dagar: number | null }[] = [
 export function Utveckling({ db }: { db: StadigDatabas }) {
   // Fliken står i adressen (#/utveckling/aktivitet), så att Idag kan länka direkt dit.
   const undervag = undervagFranHash(useHash())[0]
-  const flik: Flik = FLIKAR.some(([f]) => f === undervag) ? (undervag as Flik) : 'vikt'
+  const flik: Flik = FLIKAR.some(([f]) => f === undervag) ? (undervag as Flik) : 'insikter'
   return (
     <main className="sida">
       <header className="sidhuvud">
@@ -57,6 +59,7 @@ export function Utveckling({ db }: { db: StadigDatabas }) {
           </button>
         ))}
       </div>
+      {flik === 'insikter' && <Insiktsflik db={db} />}
       {flik === 'vikt' && <Viktflik db={db} />}
       {flik === 'aktivitet' && <Aktivitetsflik db={db} />}
       {flik === 'vanor' && <Vanflik db={db} />}

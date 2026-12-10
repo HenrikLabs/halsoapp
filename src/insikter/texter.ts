@@ -1,0 +1,41 @@
+/** Korta texter om insikterna, gemensamma för fliken, söndagsgenomgången och veckorapporten. */
+import { formateraDatum } from '../lib/datum'
+import { formateraKcal } from '../lib/tal'
+import type { Forbranningsintervall } from './forbranning'
+import { medTecken, type Insikter } from './insikter'
+import { midjatext, type Plata } from './plata'
+
+const KALLA_TEXT: Record<Forbranningsintervall['kalla'], string> = {
+  start: 'uppskattning från kön, ålder, längd, vikt och steg',
+  blandad: 'startvärdet och dina data tillsammans',
+  data: 'räknat på intag och viktförändring',
+}
+
+/** ”≈ 2 650 kcal/dag (2 500–2 800)”. */
+export function forbranningskort(f: Forbranningsintervall): string {
+  return `≈ ${formateraKcal(f.kcal)} kcal/dag (${formateraKcal(f.lag)}–${formateraKcal(f.hog)})`
+}
+
+/** ”Uppskattad förbränning: ≈ 2 650 kcal/dag (2 500–2 800), räknat på intag och viktförändring.” */
+export function forbranningstext(f: Forbranningsintervall): string {
+  return `Uppskattad förbränning: ${forbranningskort(f)}, ${KALLA_TEXT[f.kalla]}.`
+}
+
+/** Platå eller osäkert underlag i en eller två meningar. null när det inte är aktuellt. */
+export function platatext(p: Plata | null): string | null {
+  if (!p || p.sort === 'ingen') return null
+  const midja = p.midjaMinskadCm !== null ? ` ${midjatext(p.midjaMinskadCm)}` : ''
+  if (p.sort === 'plata') return `Vikten har stått still i ${p.dagarMedNoll} dagar, med bra data.${midja}`
+  return `Takten är nära noll sedan ${p.dagarMedNoll} dagar, men underlaget är osäkert: ${p.saknas.join(', ')}.${midja}`
+}
+
+/** Förväntad takt med planen: ”Med energimålet väntas ungefär −0,4 kg/vecka.” */
+export function forvantadText(i: Insikter): string | null {
+  if (i.forvantadTakt === null) return null
+  return `Med energimålet väntas ungefär ${medTecken(i.forvantadTakt)} kg/vecka.`
+}
+
+/** ”Bandet räknas från 3 mars.” */
+export function ankartext(i: Insikter): string | null {
+  return i.ankare ? `Det förväntade bandet räknas från ${formateraDatum(i.ankare.datum, 'medAr')}.` : null
+}

@@ -116,6 +116,11 @@ export function jamforMedPlan(takt: { lag: number; hog: number }, forvantad: num
   return takt.hog < forvantad ? 'snabbare' : 'langsammare'
 }
 
+/** Takten kort: ”−0,6 kg/vecka (−0,8 till −0,4)”. */
+export function taktkort(t: { kgPerVecka: number; lag: number; hog: number }): string {
+  return `${medTecken(t.kgPerVecka)} kg/vecka (${medTecken(t.lag)} till ${medTecken(t.hog)})`
+}
+
 /** Takten i en mening: ”Du går ner i en takt av −0,6 kg/vecka (−0,4 till −0,8)”. */
 export function takttext(t: { kgPerVecka: number; lag: number; hog: number }): string {
   // Intervallet skrivs från den snabbaste nedgången: (−0,8 till −0,4).
