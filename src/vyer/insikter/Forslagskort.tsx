@@ -67,19 +67,3 @@ export function Forslagskort({
     </div>
   )
 }
-
-/** Hur ett förslag besvarades, för historiken. */
-export function svarstext(f: Forslag): string {
-  switch (f.status) {
-    case 'aktivt':
-      return 'Väntar på svar'
-    case 'paminn':
-      return 'Påminner nästa vecka'
-    case 'godkant':
-      return f.andring ? 'Godkänt' : 'Uppfattat'
-    case 'avbojt':
-      return 'Avböjt'
-    case 'inaktuellt':
-      return 'Inte längre aktuellt'
-  }
-}

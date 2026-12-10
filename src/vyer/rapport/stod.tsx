@@ -3,8 +3,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useFraga, useIdag } from '../../app/hooks'
 import { lasMeta, sattMeta, type StadigDatabas } from '../../db/databas'
 import { lasTaggregler } from '../../db/intag'
+import { beraknaInsikter } from '../../insikter/insikter'
+import { lasInsiktsunderlag } from '../../insikter/underlag'
 import { laggTillDagar, type Datum } from '../../lib/datum'
 import { lasPlanlage } from '../../plan/andringar'
+import { rapportinsikter } from '../../rapport/insikter'
 import { veckorapportMarkdown } from '../../rapport/markdown'
 import { samlaVecka, type Veckorapport } from '../../rapport/veckodata'
 import { delaText, kopieraText } from '../../sakerhetskopia/dela'
@@ -28,7 +31,11 @@ export function useVeckorapport(db: StadigDatabas, mandag: Datum): Veckorapport 
         db.dagstagg.toArray(),
         lasTaggregler(db),
       ])
-      return samlaVecka({ dagsloggar, program, lage, handelser, recept, pass, tester, vanor, vanregistreringar, taggar, regler }, mandag, idag)
+      const rapport = samlaVecka({ dagsloggar, program, lage, handelser, recept, pass, tester, vanor, vanregistreringar, taggar, regler }, mandag, idag)
+      const sondag = laggTillDagar(mandag, 6)
+      const { underlag, forslag } = await lasInsiktsunderlag(db)
+      const i = beraknaInsikter(underlag, sondag < idag ? sondag : idag)
+      return { ...rapport, insikter: rapportinsikter(i, forslag, mandag, sondag) }
     }, [db, mandag, idag]),
   )
 }

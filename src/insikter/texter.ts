@@ -1,4 +1,5 @@
 /** Korta texter om insikterna, gemensamma för fliken, söndagsgenomgången och veckorapporten. */
+import type { Forslag } from '../db/typer'
 import { formateraDatum } from '../lib/datum'
 import { formateraKcal } from '../lib/tal'
 import type { Forbranningsintervall } from './forbranning'
@@ -38,4 +39,20 @@ export function forvantadText(i: Insikter): string | null {
 /** ”Bandet räknas från 3 mars.” */
 export function ankartext(i: Insikter): string | null {
   return i.ankare ? `Det förväntade bandet räknas från ${formateraDatum(i.ankare.datum, 'medAr')}.` : null
+}
+
+/** Hur ett förslag besvarades, för historiken och rapporten. */
+export function svarstext(f: Forslag): string {
+  switch (f.status) {
+    case 'aktivt':
+      return 'Väntar på svar'
+    case 'paminn':
+      return 'Påminner nästa vecka'
+    case 'godkant':
+      return f.andring ? 'Godkänt' : 'Uppfattat'
+    case 'avbojt':
+      return 'Avböjt'
+    case 'inaktuellt':
+      return 'Inte längre aktuellt'
+  }
 }

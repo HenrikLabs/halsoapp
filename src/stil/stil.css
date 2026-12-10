@@ -2745,3 +2745,12 @@ select.inmatning {
 .insamlingsrad .graf-fot {
   margin: 0 0 var(--s-2);
 }
+
+.sondag-insikter {
+  margin-top: var(--s-3);
+}
+
+.sondag-insikter + .forslag,
+.insikt-status + .forslag {
+  margin-top: var(--s-3);
+}

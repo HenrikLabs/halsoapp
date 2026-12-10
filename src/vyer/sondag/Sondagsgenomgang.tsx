@@ -33,6 +33,7 @@ import { visaVecka } from '../vecka/Veckoplan'
 import { Naringstext, nyttId, useAngra, usePlanlage, useProfil } from '../vecka/stod'
 import { sparaFlode, useSondagsflode } from './stod'
 import { Veckosammanfattning } from './Veckosammanfattning'
+import { Sondagsinsikter } from '../insikter/Sondagsinsikter'
 
 export function Sondagsgenomgang({ db }: { db: StadigDatabas }) {
   const idag = useIdag()
@@ -117,6 +118,7 @@ function StegVeckan({ db, flode }: { db: StadigDatabas; flode: Sondagsflode }) {
         Vecka {rapport.vecka.vecka} · {formateraDatum(rapport.mandag, 'kort')} – {formateraDatum(rapport.sondag, 'kort')}
       </p>
       <Veckosammanfattning rapport={rapport} />
+      <Sondagsinsikter db={db} vecka={flode.vecka} />
       <Midjerad db={db} />
     </>
   )
