@@ -17,6 +17,7 @@ import { useSenasteSakerhetskopia } from '../komponenter/SparaSakerhetskopia'
 import { sedanText } from '../lib/text'
 import { ANTAL_STEG, behoverSakerhetskopia, idagkort } from '../sondag/flode'
 import { startaGenomgang, useSondagsflode } from './sondag/stod'
+import { AktivitetIdag } from './traning/AktivitetIdag'
 
 export function Idag({ db }: { db: StadigDatabas }) {
   const datum = useIdag()
@@ -57,6 +58,7 @@ export function Idag({ db }: { db: StadigDatabas }) {
       {loggar && <Morgon loggar={loggar} datum={datum} onOppna={() => setRegistrering({ sort: 'morgon', idag: datum })} />}
       <AttGora db={db} idag={datum} />
       <MatIdag db={db} idag={datum} />
+      <AktivitetIdag db={db} idag={datum} />
       {loggar && morgonvarden(loggar, datum).vikt === null && morgonvarden(loggar, datum).steg === null && (
         <section className="sektion">
           <Trendkort loggar={loggar} datum={datum} />

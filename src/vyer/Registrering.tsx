@@ -11,11 +11,14 @@ import {
   tillAndringar,
   type Lagringsandring,
 } from '../db/dagslogg'
-import { korPlanandring, type Andring } from '../plan/andringar'
+import { korPlanandring, tillampa, type Andring } from '../plan/andringar'
 import { bekraftaDag } from '../plan/maltider'
 import type { StadigDatabas } from '../db/databas'
 import { MORGONFALT, lasMorgonfalt, merText, type Morgonfalt } from '../db/morgonfalt'
-import type { Dagslogg } from '../db/typer'
+import { vanandringar } from '../db/traning'
+import type { Dagslogg, Pass, Vana } from '../db/typer'
+import { omarkeradePass } from '../traning/pass'
+import { aktivaVanor } from '../traning/vanor'
 import { Blad } from '../komponenter/Blad'
 import { SKALA, Val } from '../komponenter/Val'
 import { formateraDatum, tidpunkt, type Datum } from '../lib/datum'
@@ -44,6 +47,26 @@ interface Laddat {
   idag?: Dagslogg
   igar?: Dagslogg
   dag?: Dagslogg
+  /** Aktiva vanor för dagen frågan gäller (i går vid morgonregistrering) och svaren som redan finns. */
+  vanor: Vana[]
+  vansvar: Record<string, boolean | null>
+  /** Planerade pass den dagen som ännu inte är markerade. */
+  pass: Pass[]
+}
+
+const JANEJ = [
+  { varde: 'ja', text: 'Ja' },
+  { varde: 'nej', text: 'Nej' },
+] as const
+
+type Janej = (typeof JANEJ)[number]['varde']
+
+/** Vanor och gårdagens pass för en dag. */
+async function lasVanorOchPass(db: StadigDatabas, datum: Datum): Promise<Pick<Laddat, 'vanor' | 'vansvar' | 'pass'>> {
+  const [vanor, svar, pass] = await Promise.all([db.vana.toArray(), db.vanregistrering.where('datum').equals(datum).toArray(), db.pass.where('datum').equals(datum).toArray()])
+  const aktiva = aktivaVanor(vanor, datum)
+  const vansvar = Object.fromEntries(aktiva.map((v) => [v.id, svar.find((s) => s.vanaId === v.id)?.uppfylld ?? null]))
+  return { vanor: aktiva, vansvar, pass: omarkeradePass(pass, datum) }
 }
 
 export function Registrering({
@@ -63,7 +86,7 @@ export function Registrering({
     let aktiv = true
     if (lage.sort === 'morgon') {
       const { imorse, igar } = morgonDatum(lage.idag)
-      void Promise.all([db.dagslogg.bulkGet([imorse, igar]), lasMorgonfalt(db)]).then(([[i, g], synliga]) => {
+      void Promise.all([db.dagslogg.bulkGet([imorse, igar]), lasMorgonfalt(db), lasVanorOchPass(db, igar)]).then(([[i, g], synliga, ovrigt]) => {
         if (!aktiv) return
         const formular = formularFran({
           ...g,
@@ -71,11 +94,11 @@ export function Registrering({
           sovnTimmar: i?.sovnTimmar ?? null,
           sovnKvalitet: i?.sovnKvalitet ?? null,
         })
-        setLaddat({ formular, synliga, idag: i, igar: g })
+        setLaddat({ formular, synliga, idag: i, igar: g, ...ovrigt })
       })
     } else {
-      void Promise.all([db.dagslogg.get(lage.datum), lasMorgonfalt(db)]).then(
-        ([d, synliga]) => aktiv && setLaddat({ formular: formularFran(d), synliga, dag: d }),
+      void Promise.all([db.dagslogg.get(lage.datum), lasMorgonfalt(db), lasVanorOchPass(db, lage.datum)]).then(
+        ([d, synliga, ovrigt]) => aktiv && setLaddat({ formular: formularFran(d), synliga, dag: d, ...ovrigt }),
       )
     }
     return () => {
@@ -126,6 +149,8 @@ function Formular({
   const [visaMer, setVisaMer] = useState(() => harDoltVarde(laddat.formular, dolda))
   const visas = (falt: Morgonfalt) => visaMer || laddat.synliga.includes(falt)
   const [sparar, setSparar] = useState(false)
+  const [vansvar, setVansvar] = useState(laddat.vansvar)
+  const [passvar, setPassvar] = useState<Record<string, Janej | null>>({})
   const viktRef = useRef<HTMLInputElement>(null)
   const stegRef = useRef<HTMLInputElement>(null)
 
@@ -159,7 +184,15 @@ function Formular({
       const foljsamhetsdag = lage.sort === 'morgon' ? morgonDatum(lage.idag).igar : lage.datum
       const varde = tolkning.falt.foljsamhet ?? null
       const maltider = varde === 'ja' ? await korPlanandring(db, nu, (k) => bekraftaDag(k, foljsamhetsdag)) : []
-      onSparad([...tillAndringar(andringar), ...maltider], { datum: foljsamhetsdag, varde })
+      // Vanor och gårdagens pass gäller samma dag som kostplanen. Ångra tar tillbaka allt.
+      const vanor = await vanandringar(db, foljsamhetsdag, vansvar, nu)
+      const pass: Andring[] = laddat.pass.flatMap((p) => {
+        const svar = passvar[p.id]
+        if (!svar) return []
+        return [{ tabell: 'pass', nyckel: p.id, fore: p, efter: { ...p, status: svar === 'ja' ? 'genomford' : 'ej_genomford', andrad: nu } }]
+      })
+      await tillampa(db, [...vanor, ...pass])
+      onSparad([...tillAndringar(andringar), ...maltider, ...vanor, ...pass], { datum: foljsamhetsdag, varde })
     } catch (err) {
       setSparfel(`Det gick inte att spara: ${(err as Error).message}`)
       setSparar(false)
@@ -233,6 +266,27 @@ function Formular({
       {visas('foljsamhet') && (
         <Val etikett={morgon ? 'Följde du kostplanen i går?' : 'Följde du kostplanen?'} alternativ={FOLJSAMHET} varde={f.foljsamhet} onAndra={(v) => satt('foljsamhet', v)} />
       )}
+      {laddat.pass.map((p) => (
+        <Val
+          key={p.id}
+          etikett={morgon ? `Blev passet av i går? ${p.namn}` : `Blev passet av? ${p.namn}`}
+          alternativ={JANEJ}
+          varde={passvar[p.id] ?? null}
+          onAndra={(v) => setPassvar((x) => ({ ...x, [p.id]: v }))}
+        />
+      ))}
+      {laddat.vanor.map((v) => {
+        const svar = vansvar[v.id] ?? null
+        return (
+          <Val
+            key={v.id}
+            etikett={v.fraga}
+            alternativ={JANEJ}
+            varde={svar === null ? null : svar ? 'ja' : 'nej'}
+            onAndra={(nytt) => setVansvar((x) => ({ ...x, [v.id]: nytt === null ? null : nytt === 'ja' }))}
+          />
+        )
+      })}
       {visas('energi') && (
         <Val etikett="Energi" beskrivning="1 = låg, 5 = hög" alternativ={SKALA} varde={f.energi} onAndra={(v) => satt('energi', v)} />
       )}
@@ -289,7 +343,7 @@ function Formular({
   )
 }
 
-function Faltrad({
+export function Faltrad({
   etikett,
   enhet,
   fel,

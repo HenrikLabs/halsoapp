@@ -308,3 +308,33 @@ Ett tomt värde i inställningarna betyder *saknas*. Värdena kopieras till mål
 - **Inget temaval** i appen. Ljust och mörkt följer telefonen.
 
 **Varför:** `DESIGNPRINCIPER.md`. Inter ger samma utseende på alla telefoner och tydliga siffror med fast bredd. Allt följer med appen, så den fungerar helt offline och utan externa anrop.
+
+### 2026-12-10 – Fas 7: träningsdata som går att analysera (schemaversion 5)
+
+**Beslut:** Varje pass sparar typ, tid i minuter, distans i km, ansträngning 1–5 (intensitet), status och var passet kom ifrån (`kalla`: program, eget eller import). Simning är en egen typ och registreras som **längder × bassäng**; bassängen kommer ihåg senaste värdet (standard 25 m) och distansen räknas fram och sparas också i km, så att alla typer har samma distanskolumn. Fysiska tester får en fast typ (armhävningar, uppresningar 30 s, planka, promenad 2 km, simning 100 m, annat) så att samma test kan följas över tid. Schemaversion 5 med migrering och test. Ny CSV-fil `stadig-traning-<datum>.csv` med en rad per pass.
+**Varför:** Användaren vill kunna analysera träningen senare. Längder × bassäng är så man räknar i en simhall, och en gemensam distanskolumn gör analysen enkel. Saknat är `null`, aldrig 0.
+
+### 2026-12-10 – Stegmålet höjs bara efter godkännande
+
+**Beslut:** När stegmålet har nåtts minst 10 av de senaste 14 dagarna föreslår appen +500 steg (högst 15 000). Målet ska ha gällt hela perioden, och dagar utan registrerade steg räknas varken som nådda eller missade. **Höj** sparar ett nytt mål från i dag (gamla veckor behåller sitt mål) och loggas som händelse. **Inte nu** pausar förslaget i 14 dagar. Stegmålet kan också ändras för hand under *Inställningar → Mål*.
+**Varför:** Användarens önskemål: gradvis höjning, men aldrig automatiskt. Appen ändrar aldrig mål eller träningsbelastning själv.
+
+### 2026-12-10 – Försiktig progression av träningspass
+
+**Beslut:** När de tre senaste genomförda passen från samma passmall (efter senaste beslutet) alla haft ansträngning 3 eller lägre föreslås en liten ökning: +1 repetition per övning, +5 sekunder för hållövningar, eller +5 minuter för pass utan övningar (promenad, kondition, simning; högst 90 min). Förslaget sparas bara vid **Godkänn** – då ändras passmallen och kommande planerade pass, och det loggas som händelse. **Inte nu** gör att nya pass måste genomföras innan nästa förslag.
+**Varför:** Brief och regler: progression ska vara försiktig och användaren bestämmer. Simning ökas med tid i stället för de planerade ”+2 längder”, eftersom passmallen bara har tid – längderna registreras först efter passet.
+
+### 2026-12-10 – Planerade pass läggs ut en gång per vecka
+
+**Beslut:** Träningsprogrammets pass läggs ut som planerade pass för innevarande och nästa vecka, en gång per program och vecka (minns i meta `passUtlagda:<måndag>`). Ett pass som flyttats eller tagits bort kommer därför inte tillbaka. Ändras en passmall läggs kommande planerade pass ut på nytt.
+**Varför:** Ett planerat pass är en riktig post som kan flyttas, markeras och tas bort, och historiken ska inte skrivas om.
+
+### 2026-12-10 – Vanor och gårdagens pass i morgonregistreringen
+
+**Beslut:** Morgonregistreringen frågar om i går: varje aktiv vana som Ja/Nej, och ”Blev passet av i går?” för planerade pass som inte är markerade. Obesvarat är okänt. Högst 5 aktiva vanor. En vana som avslutas arkiveras (historiken finns kvar); en vana som tas bort samma dag som den skapades raderas. Vanor visas som ”5 av 7 dagar” med sju punkter, utan färgvärdering.
+**Varför:** Samma rytm som steg, energi och kostplan, som också gäller i går. Allt sparas i ett steg och kan ångras.
+
+### 2026-12-10 – Ångra med sammansatt nyckel
+
+**Beslut:** En ändring (`Andring`) kan ha en sammansatt nyckel (`[datum, vanaId]`) så att vanregistreringar kan ångras på samma sätt som måltider och pass.
+**Varför:** Tabellen `vanregistrering` har nyckeln `[datum+vanaId]`.

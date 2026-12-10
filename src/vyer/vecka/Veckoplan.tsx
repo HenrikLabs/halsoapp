@@ -1,9 +1,12 @@
 /** Vecka-fliken: måndag–söndag med måltider och tillagningar, näring per dag och vecka. */
-import { useRef, useState } from 'react'
-import { useIdag } from '../../app/hooks'
+import { useCallback, useRef, useState } from 'react'
+import { useFraga, useIdag } from '../../app/hooks'
 import { gaTill, hashForVy } from '../../app/navigering'
 import type { StadigDatabas } from '../../db/databas'
-import type { Maltid, Maltidstyp } from '../../db/typer'
+import type { Maltid, Maltidstyp, Pass } from '../../db/typer'
+import { PASSTYP_TEXT, passdetaljer, sorteraPass } from '../../traning/pass'
+import { Passblad } from '../traning/Passblad'
+import { passmarkor, usePassutlaggning } from '../traning/stod'
 import { Blad } from '../../komponenter/Blad'
 import { Ikon, IkonPil, IkonPlus, IkonVanster } from '../../komponenter/Ikoner'
 import { Litentopp } from '../../komponenter/Litentopp'
@@ -34,8 +37,13 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
   const lage = usePlanlage(db)
   const profil = useProfil(db)
   const mall = useVeckomall(db)
-  const { kor, kvitto } = useAngra(db)
+  const { kor, visa, kvitto } = useAngra(db)
   const [mandag, setMandagState] = useState(() => sparadMandag ?? veckansMandag(idag))
+  const [pass, setPass] = useState<Pass | null>(null)
+  usePassutlaggning(db, idag)
+  const veckanspass = useFraga(
+    useCallback(() => db.pass.where('datum').between(mandag, laggTillDagar(mandag, 6), true, true).toArray().then(sorteraPass), [db, mandag]),
+  )
   const [plats, setPlats] = useState<Plats | null>(null)
   const [tillagning, setTillagning] = useState<{ plats?: Plats } | null>(null)
   const [meny, setMeny] = useState(false)
@@ -155,8 +163,20 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
       )}
 
       {dagar.map((d) => (
-        <Dag key={d} datum={d} idag={idag} lage={lage} onPlats={setPlats} />
+        <Dag key={d} datum={d} idag={idag} lage={lage} pass={(veckanspass ?? []).filter((p) => p.datum === d)} onPlats={setPlats} onPass={setPass} />
       ))}
+
+      {pass && (
+        <Passblad
+          db={db}
+          lage={{ sort: 'befintligt', pass }}
+          onStang={() => setPass(null)}
+          onSparad={(text, andringar) => {
+            setPass(null)
+            visa(text, andringar)
+          }}
+        />
+      )}
 
       {plats && (
         <Maltidsblad
@@ -238,7 +258,21 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
   )
 }
 
-function Dag({ datum, idag, lage, onPlats }: { datum: Datum; idag: Datum; lage: Planlage; onPlats: (p: Plats) => void }) {
+function Dag({
+  datum,
+  idag,
+  lage,
+  pass,
+  onPlats,
+  onPass,
+}: {
+  datum: Datum
+  idag: Datum
+  lage: Planlage
+  pass: Pass[]
+  onPlats: (p: Plats) => void
+  onPass: (p: Pass) => void
+}) {
   const tillagningar = lage.tillagningar.filter((t) => t.datum === datum && t.status !== 'struken')
   const typer = maltidPa(lage, { datum, typ: 'mellanmal' }) ? [...VISADE_TYPER, 'mellanmal' as const] : VISADE_TYPER
   const harMaltid = lage.maltider.some((m) => m.datum === datum)
@@ -273,6 +307,16 @@ function Dag({ datum, idag, lage, onPlats }: { datum: Datum; idag: Datum; lage: 
         ))}
         {typer.map((typ) => (
           <Maltidsrad key={typ} typ={typ} maltid={maltidPa(lage, { datum, typ })} lage={lage} onTryck={() => onPlats({ datum, typ })} />
+        ))}
+        {pass.map((p) => (
+          <button key={p.id} type="button" className="planrad" onClick={() => onPass(p)}>
+            <span className="planrad-typ">Pass</span>
+            {passmarkor(p)}
+            <span className={`planrad-innehall${p.status === 'planerad' ? ' planerat' : p.status === 'ej_genomford' ? ' ej-aten' : ''}`}>
+              {p.namn}
+              <small className="siffror">{p.status === 'ej_genomford' ? 'blev inte av' : passdetaljer(p).join(' · ') || PASSTYP_TEXT[p.typ]}</small>
+            </span>
+          </button>
         ))}
       </div>
       {harMaltid && (

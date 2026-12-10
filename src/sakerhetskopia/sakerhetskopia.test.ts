@@ -186,7 +186,7 @@ describe('säkerhetskopia: version 2 med receptbilder', () => {
 
     const tolkad = tolkaSakerhetskopia(text)
     if (!tolkad.ok) throw new Error(tolkad.fel)
-    expect(tolkad.kopia.schemaversion).toBe(4)
+    expect(tolkad.kopia.schemaversion).toBe(5)
 
     const mal = await nyV2()
     await aterstallSakerhetskopia(mal, tolkad.kopia)
@@ -206,7 +206,7 @@ describe('säkerhetskopia: version 2 till 3', () => {
     })
     const tolkad = tolkaSakerhetskopia(text)
     if (!tolkad.ok) throw new Error(tolkad.fel)
-    expect(tolkad.kopia.schemaversion).toBe(4)
+    expect(tolkad.kopia.schemaversion).toBe(5)
     expect(tolkad.kopia.data.portion?.[0]).toMatchObject({ id: 'p1', tinadDatum: null })
     expect(tolkad.kopia.data.maltid?.[0]).toMatchObject({ id: 'm1', planerat: null })
   })
@@ -220,8 +220,25 @@ describe('säkerhetskopia: version 3 till 4', () => {
     })
     const tolkad = tolkaSakerhetskopia(text)
     if (!tolkad.ok) throw new Error(tolkad.fel)
-    expect(tolkad.kopia.schemaversion).toBe(4)
+    expect(tolkad.kopia.schemaversion).toBe(5)
     expect(tolkad.kopia.data.program?.[0]).toMatchObject({ mal: [{ id: 'm', varde: 1900, min: null, max: null, fran: null }] })
+  })
+})
+
+describe('säkerhetskopia: version 4 till 5', () => {
+  it('en kopia från version 4 får simning, källa och testtyp', () => {
+    const text = JSON.stringify({
+      format: 'halsoapp-sakerhetskopia', version: 1, schemaversion: 4, exporterad: '',
+      data: {
+        pass: [{ id: 'p1', datum: '2027-01-11', typ: 'promenad', namn: 'Testpromenad', status: 'genomford', passmallId: null }],
+        fysisktTest: [{ id: 't1', datum: '2027-01-11', namn: 'Testtest', varde: 10, enhet: 'st' }],
+      },
+    })
+    const tolkad = tolkaSakerhetskopia(text)
+    if (!tolkad.ok) throw new Error(tolkad.fel)
+    expect(tolkad.kopia.schemaversion).toBe(5)
+    expect(tolkad.kopia.data.pass?.[0]).toMatchObject({ id: 'p1', simning: null, kalla: 'eget' })
+    expect(tolkad.kopia.data.fysisktTest?.[0]).toMatchObject({ id: 't1', typ: 'annat' })
   })
 })
 

@@ -19,9 +19,18 @@ import {
   viktmatningar,
 } from '../lib/vikt'
 import { Matt } from './Matt'
+import { ersattMed, undervagFranHash, useHash } from '../app/navigering'
+import { Aktivitetsflik } from './traning/Aktivitetsflik'
+import { Vanflik } from './traning/Vanflik'
 import { Registrering, type Registreringslage } from './Registrering'
 
-type Flik = 'vikt' | 'matt'
+type Flik = 'vikt' | 'aktivitet' | 'vanor' | 'matt'
+const FLIKAR: readonly (readonly [Flik, string])[] = [
+  ['vikt', 'Vikt'],
+  ['aktivitet', 'Aktivitet'],
+  ['vanor', 'Vanor'],
+  ['matt', 'Mått'],
+]
 type Period = '4v' | '3m' | '1a' | 'allt'
 
 const PERIODER: { varde: Period; text: string; dagar: number | null }[] = [
@@ -32,25 +41,25 @@ const PERIODER: { varde: Period; text: string; dagar: number | null }[] = [
 ]
 
 export function Utveckling({ db }: { db: StadigDatabas }) {
-  const [flik, setFlik] = useState<Flik>('vikt')
+  // Fliken står i adressen (#/utveckling/aktivitet), så att Idag kan länka direkt dit.
+  const undervag = undervagFranHash(useHash())[0]
+  const flik: Flik = FLIKAR.some(([f]) => f === undervag) ? (undervag as Flik) : 'vikt'
   return (
     <main className="sida">
       <header className="sidhuvud">
         <h1>Utveckling</h1>
       </header>
       <div className="segment" role="tablist" aria-label="Visa">
-        {(
-          [
-            ['vikt', 'Vikt'],
-            ['matt', 'Mått'],
-          ] as const
-        ).map(([varde, text]) => (
-          <button key={varde} type="button" role="tab" aria-selected={flik === varde} className="segment-knapp" onClick={() => setFlik(varde)}>
+        {FLIKAR.map(([varde, text]) => (
+          <button key={varde} type="button" role="tab" aria-selected={flik === varde} className="segment-knapp" onClick={() => ersattMed('utveckling', varde)}>
             {text}
           </button>
         ))}
       </div>
-      {flik === 'vikt' ? <Viktflik db={db} /> : <Matt db={db} />}
+      {flik === 'vikt' && <Viktflik db={db} />}
+      {flik === 'aktivitet' && <Aktivitetsflik db={db} />}
+      {flik === 'vanor' && <Vanflik db={db} />}
+      {flik === 'matt' && <Matt db={db} />}
     </main>
   )
 }

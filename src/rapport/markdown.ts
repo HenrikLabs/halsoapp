@@ -7,6 +7,10 @@ import type { Dagslogg, Mal } from '../db/typer'
 import { formateraDatum, type Datum } from '../lib/datum'
 import { SAKNAS, formateraDecimal, formateraHeltal, formateraKcal, formateraProtein, formateraVikt } from '../lib/tal'
 import { forandringstext } from '../lib/vikt'
+import { ANSTRANGNING_TEXT, PASSTYPER, PASSTYP_TEXT, formateraDistans, passdetaljer } from '../traning/pass'
+import { TESTTYPER } from '../traning/statistik'
+import { vantext } from '../traning/vanor'
+import type { Pass } from '../db/typer'
 import { kortDag, type Rapportdag, type Rapportmaltid, type Veckorapport } from './veckodata'
 
 const FOLJSAMHET: Record<NonNullable<Dagslogg['foljsamhet']>, string> = { ja: 'ja', delvis: 'delvis', nej: 'nej' }
@@ -89,6 +93,57 @@ function maltidsrad(m: Rapportmaltid): string {
   return `- ${TYPNAMN[m.typ]}: ${ren(m.namn)}${avsteg}${m.status === 'ej_aten' ? '' : varden} · ${status}`
 }
 
+function passstatus(p: Pass, idag: Datum): string {
+  if (p.status === 'genomford') return 'genomfört'
+  if (p.status === 'ej_genomford') return 'blev inte av'
+  return p.datum < idag ? 'inte markerat' : 'planerat'
+}
+
+function passrad(p: Pass, idag: Datum): string {
+  const delar = passdetaljer(p)
+  if (p.anstrangning !== null) delar.push(`ansträngning ${p.anstrangning} av 5 (${ANSTRANGNING_TEXT[p.anstrangning].toLowerCase()})`)
+  const namn = p.namn && p.namn !== PASSTYP_TEXT[p.typ] ? `${PASSTYP_TEXT[p.typ]} – ${ren(p.namn)}` : PASSTYP_TEXT[p.typ]
+  return `- ${kortDag(p.datum)}: ${namn}${delar.length > 0 ? `: ${delar.join(' · ')}` : ''} · ${passstatus(p, idag)}`
+}
+
+function aktivitet(r: Veckorapport, rad: (...rader: string[]) => void): void {
+  const t = r.traning
+  const a = t.aktivitet
+  if (t.stegmal !== null) {
+    const nadd = a.stegmal ? ` – nått ${a.stegmal.nadda} av ${antal(a.stegmal.kanda, 'dag', 'dagar')} med kända steg` : ''
+    rad(`- Stegmål: minst ${formateraHeltal(t.stegmal)} per dag${nadd}`)
+  }
+  const ejMarkerade = t.pass.filter((p) => p.status === 'planerad' && p.datum < r.idag).length
+  const ejAv = t.pass.filter((p) => p.status === 'ej_genomford').length
+  const tillagg = [ejAv > 0 ? `${ejAv} blev inte av` : '', ejMarkerade > 0 ? `${ejMarkerade} inte ${ejMarkerade === 1 ? 'markerat' : 'markerade'}` : ''].filter(Boolean)
+  rad(`- Pass: ${a.genomforda} genomförda${a.minuter > 0 ? `, ${a.minuter} min totalt` : ''}${tillagg.length > 0 ? ` (${tillagg.join(', ')})` : ''}`)
+  for (const typ of PASSTYPER) {
+    const s = a.perTyp[typ]
+    if (!s) continue
+    const delar = [antal(s.antal, 'pass', 'pass')]
+    if (s.minuter > 0) delar.push(`${s.minuter} min`)
+    if (s.km > 0) delar.push(formateraDistans(s.km, typ === 'simning'))
+    if (s.minuterOkant > 0) delar.push(`tid saknas för ${s.minuterOkant}`)
+    rad(`  - ${PASSTYP_TEXT[typ]}: ${delar.join(', ')}`)
+  }
+  if (t.pass.length > 0) {
+    rad('', '### Pass dag för dag', '')
+    for (const p of t.pass) rad(passrad(p, r.idag))
+  }
+  if (t.tester.length > 0) {
+    rad('', '### Fysiska tester', '')
+    for (const x of t.tester) {
+      const namn = x.typ === 'annat' ? ren(x.namn) : TESTTYPER[x.typ].namn
+      const enhet = x.typ === 'annat' ? x.enhet : TESTTYPER[x.typ].enhet
+      rad(`- ${kortDag(x.datum)}: ${namn} ${formateraDecimal(x.varde, Number.isInteger(x.varde) ? 0 : 1)}${enhet ? ` ${ren(enhet)}` : ''}`)
+    }
+  }
+  if (t.vanor.length > 0) {
+    rad('', '### Vanor', '')
+    for (const v of t.vanor) rad(`- ${ren(v.namn)}: ${vantext(v)}`)
+  }
+}
+
 export function veckorapportMarkdown(r: Veckorapport, reflektion: string, fragor: string): string {
   const ut: string[] = []
   const rad = (...t: string[]) => ut.push(...t)
@@ -150,6 +205,7 @@ export function veckorapportMarkdown(r: Veckorapport, reflektion: string, fragor
   // Aktivitet
   rad('## Aktivitet', '')
   rad(`- Steg: ${r.steg.medel !== null ? `snitt ${formateraHeltal(Math.round(r.steg.medel / 10) * 10)} per dag (${r.steg.antal} av ${k.kvallsdagar} dagar)` : `saknas (0 av ${k.kvallsdagar} dagar)`}`)
+  aktivitet(r, rad)
   rad('')
 
   // Kost

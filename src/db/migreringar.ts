@@ -58,8 +58,26 @@ export const MIGRERING_3_TILL_4: Migrering = {
   }),
 }
 
+/**
+ * Version 4 → 5: pass får simning (null) och källa (program om passet hör till en passmall, annars eget).
+ * Fysiska tester får typen annat. Befintliga värden skrivs aldrig över.
+ */
+export const MIGRERING_4_TILL_5: Migrering = {
+  fran: 4,
+  till: 5,
+  beskrivning: 'Lägger till simning och källa på pass och typ på fysiska tester',
+  migrera: (data) => ({
+    ...data,
+    pass: (data.pass ?? []).map((p) => {
+      const pass = p as { passmallId?: unknown }
+      return { simning: null, kalla: pass.passmallId ? 'program' : 'eget', ...(p as object) }
+    }),
+    fysisktTest: (data.fysisktTest ?? []).map((t) => ({ typ: 'annat', ...(t as object) })),
+  }),
+}
+
 /** Alla migreringar i ordning. */
-export const MIGRERINGAR: Migrering[] = [MIGRERING_1_TILL_2, MIGRERING_2_TILL_3, MIGRERING_3_TILL_4]
+export const MIGRERINGAR: Migrering[] = [MIGRERING_1_TILL_2, MIGRERING_2_TILL_3, MIGRERING_3_TILL_4, MIGRERING_4_TILL_5]
 
 /**
  * Migrerar data steg för steg från en schemaversion till en annan.

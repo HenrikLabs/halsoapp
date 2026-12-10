@@ -1,6 +1,6 @@
 /**
  * Samlad import: klistra in text från AI-coachen eller välj en eller flera filer.
- * Recept, veckomenyer och dagsloggar förhandsgranskas – inget sparas förrän du trycker Importera.
+ * Recept, veckomenyer, träningsprogram och dagsloggar förhandsgranskas – inget sparas förrän du trycker Importera.
  */
 import { useRef, useState } from 'react'
 import { useIdag } from '../app/hooks'
@@ -29,6 +29,7 @@ import { useAngra } from './vecka/stod'
 import type { Andring } from '../plan/andringar'
 import { KopieraInstruktion } from './recept/KopieraInstruktion'
 import { SondagRad } from './sondag/stod'
+import { TraningsprogramGranskning } from './traning/TraningsprogramGranskning'
 
 interface Granskning {
   tolkning: Texttolkning
@@ -36,10 +37,11 @@ interface Granskning {
   veckomenyer: unknown[]
   importrecept: string[]
   dagslogg: { rader: Radformatrad[]; fel: Radfel[] }
+  traningsprogram: unknown[]
   ovriga: { typ: Importtyp; antal: number }[]
 }
 
-type Antal = { recept: number; dagar: number; maltider: number }
+type Antal = { recept: number; dagar: number; maltider: number; traningsprogram: number }
 type Tillstand = { steg: 'skriv' } | { steg: 'granska'; granskning: Granskning } | ({ steg: 'klar' } & Antal)
 
 const VAL: { varde: Dubblettval; text: string }[] = [
@@ -50,7 +52,6 @@ const VAL: { varde: Dubblettval; text: string }[] = [
 
 const SENARE: Partial<Record<Importtyp, string>> = {
   program: 'i en senare version',
-  traningsprogram: 'när träningen finns',
 }
 
 export function Import({ db }: { db: StadigDatabas }) {
@@ -61,7 +62,7 @@ export function Import({ db }: { db: StadigDatabas }) {
   const [egnaVal, setEgnaVal] = useState<Map<number, Dubblettval>>(new Map())
   const [arbetar, setArbetar] = useState(false)
   const [fel, setFel] = useState<string | null>(null)
-  const [importerade, setImporterade] = useState<Antal>({ recept: 0, dagar: 0, maltider: 0 })
+  const [importerade, setImporterade] = useState<Antal>({ recept: 0, dagar: 0, maltider: 0, traningsprogram: 0 })
   const { visa, kvitto } = useAngra(db)
   const filval = useRef<HTMLInputElement>(null)
 
@@ -79,17 +80,26 @@ export function Import({ db }: { db: StadigDatabas }) {
     const importrecept = valideringar.filter((v) => v.fel.length === 0).map((v) => v.namn)
     const plan = planeraReceptimport(await db.recept.toArray(), valideringar)
     const dagslogg = samladeDagsloggar(tolkning, idag)
-    const ovriga = (['program', 'traningsprogram'] as const)
+    const traningsprogram = tolkning.kuvert.filter((k) => k.typ === 'traningsprogram').flatMap((k) => k.data)
+    const ovriga = (['program'] as const)
       .map((typ) => ({ typ, antal: tolkning.kuvert.filter((k) => k.typ === typ).reduce((s, k) => s + k.data.length, 0) }))
       .filter((o) => o.antal > 0)
-    if (plan.length === 0 && veckomenyer.length === 0 && dagslogg.rader.length === 0 && dagslogg.fel.length === 0 && ovriga.length === 0 && tolkning.fel.length === 0) {
+    if (
+      plan.length === 0 &&
+      veckomenyer.length === 0 &&
+      traningsprogram.length === 0 &&
+      dagslogg.rader.length === 0 &&
+      dagslogg.fel.length === 0 &&
+      ovriga.length === 0 &&
+      tolkning.fel.length === 0
+    ) {
       setFel('Hittade inget att importera. Klistra in hela svaret från AI-coachen, med kodblocket.')
       return
     }
     setStandardval('hoppaOver')
     setEgnaVal(new Map())
-    setImporterade({ recept: 0, dagar: 0, maltider: 0 })
-    setTillstand({ steg: 'granska', granskning: { tolkning, plan, veckomenyer, importrecept, dagslogg, ovriga } })
+    setImporterade({ recept: 0, dagar: 0, maltider: 0, traningsprogram: 0 })
+    setTillstand({ steg: 'granska', granskning: { tolkning, plan, veckomenyer, importrecept, dagslogg, traningsprogram, ovriga } })
   }
 
   async function filerValda(filer: FileList | null) {
@@ -133,7 +143,8 @@ export function Import({ db }: { db: StadigDatabas }) {
     const receptKvar = g !== null && g.plan.length > 0 && andring.recept === undefined && ny.recept === 0
     const dagarKvar = g !== null && g.dagslogg.rader.length > 0 && andring.dagar === undefined && ny.dagar === 0
     const menyKvar = g !== null && g.veckomenyer.length > 0 && andring.maltider === undefined && ny.maltider === 0
-    if (!receptKvar && !dagarKvar && !menyKvar) {
+    const programKvar = g !== null && g.traningsprogram.length > 0 && andring.traningsprogram === undefined && ny.traningsprogram === 0
+    if (!receptKvar && !dagarKvar && !menyKvar && !programKvar) {
       setText('')
       setTillstand({ steg: 'klar', ...ny })
     }
@@ -156,10 +167,11 @@ export function Import({ db }: { db: StadigDatabas }) {
             {tillstand.recept > 0 && ` ${tillstand.recept === 1 ? '1 recept är importerat' : `${tillstand.recept} recept är importerade`}.`}
             {tillstand.dagar > 0 && ` ${tillstand.dagar === 1 ? '1 dag' : `${tillstand.dagar} dagar`} i dagsloggen.`}
             {tillstand.maltider > 0 && ' Veckomenyn finns i Vecka.'}
-            {tillstand.recept === 0 && tillstand.dagar === 0 && tillstand.maltider === 0 && ' Inget behövde ändras.'}
+            {tillstand.traningsprogram > 0 && ' Träningsprogrammets pass ligger i Vecka.'}
+            {tillstand.recept === 0 && tillstand.dagar === 0 && tillstand.maltider === 0 && tillstand.traningsprogram === 0 && ' Inget behövde ändras.'}
           </p>
           <div className="knapprad">
-            {tillstand.maltider > 0 ? (
+            {tillstand.maltider > 0 || tillstand.traningsprogram > 0 ? (
               <a className="knapp knapp-primar" href={hashForVy('vecka')}>
                 Visa veckan
               </a>
@@ -178,7 +190,7 @@ export function Import({ db }: { db: StadigDatabas }) {
       {tillstand.steg === 'skriv' && (
         <>
           <p className="brodtext">
-            Klistra in svaret från din AI-coach – recept, veckomeny, eller dagslogg i radformat <span className="siffror">2027-01-05;80,4;6500</span>. Du får se
+            Klistra in svaret från din AI-coach – recept, veckomeny, träningsprogram eller dagslogg i radformat <span className="siffror">2027-01-05;80,4;6500</span>. Du får se
             allt innan något sparas.
           </p>
           <label className="falt" style={{ marginTop: 12 }}>
@@ -249,6 +261,9 @@ export function Import({ db }: { db: StadigDatabas }) {
           receptKlara={importerade.recept > 0}
           dagarKlara={importerade.dagar > 0}
           menyKlar={importerade.maltider > 0}
+          programKlart={importerade.traningsprogram > 0}
+          idag={idag}
+          onProgramKlart={(antal) => klar({ traningsprogram: Math.max(1, antal) })}
           onImporteraRecept={(plan) => void importeraReceptPlan(plan)}
           onDagarKlara={(antal) => klar({ dagar: antal })}
           onMenyKlar={(antal, andringar) => {
@@ -275,11 +290,17 @@ function Granskningsvy({
   receptKlara,
   dagarKlara,
   menyKlar,
+  programKlart,
+  idag,
+  onProgramKlart,
   onImporteraRecept,
   onDagarKlara,
   onMenyKlar,
   onTillbaka,
 }: {
+  programKlart: boolean
+  idag: string
+  onProgramKlart: (antal: number) => void
   db: StadigDatabas
   g: Granskning
   standardval: Dubblettval
@@ -422,6 +443,8 @@ function Granskningsvy({
       )}
 
       {g.veckomenyer.length > 0 && !menyKlar && <VeckomenyGranskning db={db} data={g.veckomenyer} importrecept={g.importrecept} onKlar={onMenyKlar} />}
+
+      {g.traningsprogram.length > 0 && !programKlart && <TraningsprogramGranskning db={db} data={g.traningsprogram} idag={idag} onKlar={onProgramKlart} />}
 
       {(g.dagslogg.rader.length > 0 || g.dagslogg.fel.length > 0) && !dagarKlara && (
         <section className="sektion" aria-labelledby="rubrik-dagsimport">

@@ -124,7 +124,7 @@ function Huvudsida({ db }: { db: StadigDatabas }) {
               <span>
                 Mål
                 <small className="svag" style={{ display: 'block' }}>
-                  Energi och protein per dag
+                  Energi, protein och steg per dag
                 </small>
               </span>
               <IkonPil />

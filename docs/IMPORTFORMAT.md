@@ -263,6 +263,13 @@ Resultat: gratängen lagas en gång (ingredienser för 4 portioner på inköpsli
 
 Passtyper: `promenad`, `kroppsvikt`, `styrka`, `kondition`, `simning`, `annat`. Övningar: `namn`, `set`, `reps`, `sekunder`, `belastningKg` – alla utom namn valfria.
 
+- `veckodagar` är ISO-veckodagar: 1 = måndag … 7 = söndag. Ogiltiga dagar hoppas över med en varning; ett pass utan veckodagar sparas men läggs inte ut i veckan.
+- `startdatum` och `slutdatum` är valfria (`ÅÅÅÅ-MM-DD`). Utan startdatum gäller programmet direkt; `slutdatum: null` = tills vidare.
+- **Simning** anges med tid (`varaktighetMin`). Längder och bassäng anges inte i programmet utan när passet registreras i appen; distansen räknas då fram (längder × bassäng) och sparas i km.
+- Efter importen läggs passen ut som *planerade* i innevarande och nästa vecka, från importdagen. De syns i Vecka och på Idag.
+- *Ersätt* behåller programmets id, byter ut passmallarna och tar bort kommande planerade pass från de gamla mallarna. Genomförda pass och historik rörs inte.
+- Tolerant: okänd passtyp blir `annat`, tal som inte kan läsas blir tomma (`null`), och båda visas som varningar i förhandsgranskningen. Ett program utan namn eller utan pass kan inte importeras.
+
 ## 7. Dagslogg
 
 ### JSON
@@ -325,7 +332,7 @@ Varningar (t.ex. avvikande näring) visas vid posten men stoppar inte importen.
 | Dagslogg | Samma datum | Fält som är tomma i appen fylls i (*läggs till*). Fält med annat värde *ändras* bara efter bekräftelse. |
 | Veckomeny | Det finns redan en måltid samma dag och måltidstyp | Ersätt eller behåll befintlig |
 | Program | Samma namn och startdatum | Hoppa över eller ersätt |
-| Träningsprogram | Samma namn | Hoppa över eller ersätt |
+| Träningsprogram | Samma namn (gemener, utan extra mellanslag) som ett program som inte är arkiverat | Hoppa över (förval) eller ersätt |
 
 **Recept: vad *Ersätt* och *Kopia* gör**
 

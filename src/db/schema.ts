@@ -71,7 +71,20 @@ export const SCHEMA_V4: Schemaversion = {
   tabeller: { ...SCHEMA_V3.tabeller },
 }
 
-export const SCHEMAVERSIONER: Schemaversion[] = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4]
+/**
+ * Version 5 (fas 7): pass kan sökas på typ och passmall (analyser och progression), tester på typ.
+ * Nya fält: pass.simning, pass.kalla och fysisktTest.typ.
+ */
+export const SCHEMA_V5: Schemaversion = {
+  version: 5,
+  tabeller: {
+    ...SCHEMA_V4.tabeller,
+    pass: 'id, datum, status, typ, passmallId',
+    fysisktTest: 'id, datum, typ',
+  },
+}
+
+export const SCHEMAVERSIONER: Schemaversion[] = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5]
 
 export function senasteVersion(versioner: Schemaversion[] = SCHEMAVERSIONER): Schemaversion {
   const senaste = versioner.at(-1)

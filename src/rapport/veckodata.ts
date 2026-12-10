@@ -7,12 +7,16 @@
  * färdigregistrerad förrän morgonen efter – sådant visas som ”väntar”, inte som saknat.
  */
 import { aktivtHuvudprogram, arAktivt, jamforMal, naringsmal, programvecka, type Malage, type Malintervall } from '../db/program'
-import type { Dagslogg, Handelse, Mal, Maltid, Maltidstyp, Program, Recept } from '../db/typer'
+import type { Dagslogg, FysisktTest, Handelse, Mal, Maltid, Maltidstyp, Pass, Program, Recept, Vana, Vanregistrering } from '../db/typer'
 import { datumForTidpunkt, isoVecka, laggTillDagar, veckansMandag, veckodag, type Datum } from '../lib/datum'
 import { trendforandring, trendserie, trendVid, veckomedel, viktmatningar, stegmedel, type Medel } from '../lib/vikt'
 import type { Planlage } from '../plan/andringar'
 import { MALTIDSTYPER } from '../plan/maltider'
 import { maltidsnaring, summera, type Naringsgrupp, type Naringssumma } from '../plan/naring'
+import { sorteraPass } from '../traning/pass'
+import { aktivitetsvecka, type Aktivitetsvecka } from '../traning/statistik'
+import { stegmalVid } from '../traning/stegmal'
+import { vanvecka } from '../traning/vanor'
 
 export interface Rapportindata {
   dagsloggar: readonly Dagslogg[]
@@ -20,6 +24,29 @@ export interface Rapportindata {
   lage: Planlage
   handelser: readonly Handelse[]
   recept: readonly Pick<Recept, 'namn' | 'skapad' | 'arExempel'>[]
+  /** Träning och vanor (fas 7). Saknas de räknas veckan som utan pass, tester och vanor. */
+  pass?: readonly Pass[]
+  tester?: readonly FysisktTest[]
+  vanor?: readonly Vana[]
+  vanregistreringar?: readonly Vanregistrering[]
+}
+
+export interface Rapportvana {
+  namn: string
+  ja: number
+  /** Dagar då vanan var aktiv och som kunnat registreras. */
+  dagar: number
+  registrerade: number
+}
+
+export interface Rapporttraning {
+  /** Stegmålet som gällde i slutet av veckan. null = inget stegmål. */
+  stegmal: number | null
+  aktivitet: Aktivitetsvecka
+  /** Veckans pass i datumordning (planerade, genomförda och de som inte blev av). */
+  pass: Pass[]
+  tester: FysisktTest[]
+  vanor: Rapportvana[]
 }
 
 export interface Rapportmaltid {
@@ -91,6 +118,7 @@ export interface Veckorapport {
     forandring: number | null
   }
   steg: Medel
+  traning: Rapporttraning
   dagar: Rapportdag[]
   naring: Naringssumma
   avvikelser: string[]
@@ -121,6 +149,28 @@ function rapportmaltid(m: Maltid, lage: Planlage): Rapportmaltid {
 
 function medel(varden: readonly number[]): number | null {
   return varden.length === 0 ? null : varden.reduce((s, v) => s + v, 0) / varden.length
+}
+
+/** Steg och vanor gäller ”i går”: dagen i dag är inte färdigregistrerad. */
+function samlaTraning(d: Rapportindata, mandag: Datum, sondag: Datum, idag: Datum): Rapporttraning {
+  const igar = laggTillDagar(idag, -1)
+  const stegmal = (dag: Datum) => stegmalVid(aktivtHuvudprogram([...d.program], dag) ?? null, dag)
+  const slut = sondag < igar ? sondag : igar
+  const pass = sorteraPass((d.pass ?? []).filter((p) => p.datum >= mandag && p.datum <= sondag))
+  const vanor = [...(d.vanor ?? [])]
+    .filter((v) => v.aktivFran <= sondag && (v.aktivTill === null || v.aktivTill >= mandag))
+    .sort((a, b) => a.ordning - b.ordning)
+    .map((v) => {
+      const vv = vanvecka(v, d.vanregistreringar ?? [], mandag, slut)
+      return { namn: v.namn, ja: vv.ja, dagar: vv.dagar, registrerade: vv.registrerade }
+    })
+  return {
+    stegmal: stegmal(sondag) ?? stegmal(mandag),
+    aktivitet: aktivitetsvecka(d.dagsloggar, pass, mandag, slut, stegmal),
+    pass,
+    tester: (d.tester ?? []).filter((t) => t.datum >= mandag && t.datum <= sondag).sort((a, b) => a.datum.localeCompare(b.datum)),
+    vanor,
+  }
 }
 
 export function samlaVecka(d: Rapportindata, mandag: Datum, idag: Datum): Veckorapport {
@@ -196,6 +246,7 @@ export function samlaVecka(d: Rapportindata, mandag: Datum, idag: Datum): Veckor
       forandring: trendforandring(serie, laggTillDagar(mandag, -1), slut),
     },
     steg: stegmedel(d.dagsloggar, mandag, sondag),
+    traning: samlaTraning(d, mandag, sondag, idag),
     dagar,
     naring,
     avvikelser: avvikelser(d, dagar, mandag, sondag),

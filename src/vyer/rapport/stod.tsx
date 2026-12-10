@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useFraga, useIdag } from '../../app/hooks'
 import { lasMeta, sattMeta, type StadigDatabas } from '../../db/databas'
-import type { Datum } from '../../lib/datum'
+import { laggTillDagar, type Datum } from '../../lib/datum'
 import { lasPlanlage } from '../../plan/andringar'
 import { veckorapportMarkdown } from '../../rapport/markdown'
 import { samlaVecka, type Veckorapport } from '../../rapport/veckodata'
@@ -14,14 +14,18 @@ export function useVeckorapport(db: StadigDatabas, mandag: Datum): Veckorapport 
   const idag = useIdag()
   return useFraga(
     useCallback(async () => {
-      const [dagsloggar, program, lage, handelser, recept] = await Promise.all([
+      const [dagsloggar, program, lage, handelser, recept, pass, tester, vanor, vanregistreringar] = await Promise.all([
         db.dagslogg.toArray(),
         db.program.toArray(),
         lasPlanlage(db),
         db.handelse.toArray(),
         db.recept.toArray(),
+        db.pass.where('datum').between(mandag, laggTillDagar(mandag, 6), true, true).toArray(),
+        db.fysisktTest.where('datum').between(mandag, laggTillDagar(mandag, 6), true, true).toArray(),
+        db.vana.toArray(),
+        db.vanregistrering.toArray(),
       ])
-      return samlaVecka({ dagsloggar, program, lage, handelser, recept }, mandag, idag)
+      return samlaVecka({ dagsloggar, program, lage, handelser, recept, pass, tester, vanor, vanregistreringar }, mandag, idag)
     }, [db, mandag, idag]),
   )
 }
