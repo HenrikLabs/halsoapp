@@ -301,11 +301,7 @@ I kostavsnittet ingår extra och alkohol.
 
 ## 8. Senare (inte i 7b eller 7c)
 
-- Genvägar på hemskärmen (manifest shortcuts)
-- Timer i kokläget
-- Streckkodsläsning för förpackade livsmedel (kräver nätverk)
-- Påminnelser som notiser (kräver en riktig Android-app)
-- Framstegsbilder
+Flyttat till *Senare* i `FASER.md`.
 
 ## 9. Medvetet utanför
 
