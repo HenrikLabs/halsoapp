@@ -186,12 +186,12 @@ describe('säkerhetskopia: version 2 med receptbilder', () => {
 
     const tolkad = tolkaSakerhetskopia(text)
     if (!tolkad.ok) throw new Error(tolkad.fel)
-    expect(tolkad.kopia.schemaversion).toBe(6)
+    expect(tolkad.kopia.schemaversion).toBe(7)
 
     const mal = await nyV2()
     await aterstallSakerhetskopia(mal, tolkad.kopia)
     const aterstalld = await lasAllaTabeller(mal)
-    expect(aterstalld).toEqual({ ...original, receptbild: [], receptminiatyr: [], portion: [], maltid: [], extra: [], dagstagg: [] })
+    expect(aterstalld).toEqual({ ...original, receptbild: [], receptminiatyr: [], portion: [], maltid: [], extra: [], dagstagg: [], forslag: [] })
   })
 })
 
@@ -206,7 +206,7 @@ describe('säkerhetskopia: version 2 till 3', () => {
     })
     const tolkad = tolkaSakerhetskopia(text)
     if (!tolkad.ok) throw new Error(tolkad.fel)
-    expect(tolkad.kopia.schemaversion).toBe(6)
+    expect(tolkad.kopia.schemaversion).toBe(7)
     expect(tolkad.kopia.data.portion?.[0]).toMatchObject({ id: 'p1', tinadDatum: null })
     expect(tolkad.kopia.data.maltid?.[0]).toMatchObject({ id: 'm1', planerat: null })
   })
@@ -220,7 +220,7 @@ describe('säkerhetskopia: version 3 till 4', () => {
     })
     const tolkad = tolkaSakerhetskopia(text)
     if (!tolkad.ok) throw new Error(tolkad.fel)
-    expect(tolkad.kopia.schemaversion).toBe(6)
+    expect(tolkad.kopia.schemaversion).toBe(7)
     expect(tolkad.kopia.data.program?.[0]).toMatchObject({ mal: [{ id: 'm', varde: 1900, min: null, max: null, fran: null }] })
   })
 })
@@ -236,7 +236,7 @@ describe('säkerhetskopia: version 4 till 5', () => {
     })
     const tolkad = tolkaSakerhetskopia(text)
     if (!tolkad.ok) throw new Error(tolkad.fel)
-    expect(tolkad.kopia.schemaversion).toBe(6)
+    expect(tolkad.kopia.schemaversion).toBe(7)
     expect(tolkad.kopia.data.pass?.[0]).toMatchObject({ id: 'p1', simning: null, kalla: 'eget' })
     expect(tolkad.kopia.data.fysisktTest?.[0]).toMatchObject({ id: 't1', typ: 'annat' })
   })
@@ -254,12 +254,31 @@ describe('säkerhetskopia: version 5 till 6', () => {
     })
     const tolkad = tolkaSakerhetskopia(text)
     if (!tolkad.ok) throw new Error(tolkad.fel)
-    expect(tolkad.kopia.schemaversion).toBe(6)
+    expect(tolkad.kopia.schemaversion).toBe(7)
     expect(tolkad.kopia.data.maltid?.[0]).toMatchObject({ portionsstorlek: 1, innehall: { sort: 'standard', standardmaltidId: 's1', naring: null } })
     expect(tolkad.kopia.data.tillagning?.[0]).toMatchObject({ betyg: null, betygAnteckning: null })
     expect(tolkad.kopia.data.vana?.[0]).toMatchObject({ koppling: null })
     expect(tolkad.kopia.data.extra).toEqual([])
     expect(tolkad.kopia.data.dagstagg).toEqual([])
+  })
+})
+
+describe('säkerhetskopia: version 6 till 7', () => {
+  it('en kopia från version 6 får kön, programtyp och tabellen förslag', () => {
+    const text = JSON.stringify({
+      format: 'halsoapp-sakerhetskopia', version: 1, schemaversion: 6, exporterad: '',
+      data: {
+        profil: [{ id: 'profil', langdCm: 180, fodelsear: 1990 }],
+        program: [{ id: 'p1', sort: 'huvud', namn: 'Testprogram', mal: [] }, { id: 'p2', sort: 'utmaning', namn: 'Testutmaning', mal: [] }],
+      },
+    })
+    const tolkad = tolkaSakerhetskopia(text)
+    if (!tolkad.ok) throw new Error(tolkad.fel)
+    expect(tolkad.kopia.schemaversion).toBe(7)
+    expect(tolkad.kopia.data.profil?.[0]).toMatchObject({ kon: null })
+    expect(tolkad.kopia.data.program?.[0]).toMatchObject({ typ: 'viktnedgang', stabiliseringsbandKg: null })
+    expect(tolkad.kopia.data.program?.[1]).toMatchObject({ typ: null, stabiliseringsbandKg: null })
+    expect(tolkad.kopia.data.forslag).toEqual([])
   })
 })
 

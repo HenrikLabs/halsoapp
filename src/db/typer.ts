@@ -28,11 +28,15 @@ export interface Profil extends Spara {
   id: 'profil'
   langdCm: number | null
   fodelsear: number | null
+  /** För startvärdet av förbränningen (Mifflin–St Jeor). Frivilligt. (Schemaversion 7.) */
+  kon: Kon | null
   matsal: { latt: MatsalVarden; normal: MatsalVarden; stor: MatsalVarden }
   /** Dag för söndagsgenomgången, ISO 1–7 (7 = söndag). */
   sondagsdag: number
   kylHallbarhetDagar: number
 }
+
+export type Kon = 'man' | 'kvinna'
 
 export type Maltyp = 'vikt' | 'steg' | 'kcal' | 'protein' | 'pass' | 'vana' | 'annat'
 
@@ -51,9 +55,15 @@ export interface Mal {
   text: string
 }
 
+export type Programtyp = 'viktnedgang' | 'stabilisering' | 'annat'
+
 export interface Program extends Spara {
   id: string
   sort: 'huvud' | 'utmaning'
+  /** Vad programmet går ut på. Styr insikterna. null = inte angivet (utmaningar). (Schemaversion 7.) */
+  typ: Programtyp | null
+  /** Stabilisering: bandet runt målvikten i kg, ±. null = förvalt 1,5. (Schemaversion 7.) */
+  stabiliseringsbandKg: number | null
   namn: string
   beskrivning: string | null
   startdatum: Datum | null
@@ -400,4 +410,62 @@ export interface Handelse {
   datum: Datum
   typ: string
   text: string
+}
+
+/* ---------- Förslag (schemaversion 7) ---------- */
+
+export type Forslagssort = 'starta_stabilisering' | 'datakvalitet' | 'foljsamhet' | 'aktivitet' | 'intag' | 'oka_intag'
+
+export type Forslagsstatus = 'aktivt' | 'paminn' | 'godkant' | 'avbojt' | 'inaktuellt'
+
+export interface Energiintervall {
+  min: number | null
+  max: number | null
+}
+
+/** Ett steg i en planerad ändring av energimålet. */
+export interface Energisteg {
+  fran: Datum
+  kcal: Energiintervall
+}
+
+export interface Forslagsandring {
+  programId: string
+  kcalFore: Energiintervall | null
+  /** Stegen i ordning. Ett vanligt förslag har ett steg; starta stabilisering trappar upp. */
+  steg: Energisteg[]
+}
+
+export interface Taktvarde {
+  kgPerVecka: number
+  lag: number
+  hog: number
+}
+
+export interface Utvardering {
+  datum: Datum
+  text: string
+  underlagSvagt: boolean
+  taktEfter: Taktvarde | null
+}
+
+export interface Forslag extends Spara {
+  id: string
+  /** Dagen förslaget skapades. */
+  datum: Datum
+  sort: Forslagssort
+  status: Forslagsstatus
+  /** Påminn nästa vecka: förslaget blir aktivt igen från den här dagen. */
+  paminnFran: Datum | null
+  /** Dagen förslaget godkändes, avböjdes eller blev inaktuellt. */
+  besvarad: Datum | null
+  rubrik: string
+  text: string
+  /** ”Därför föreslås detta”: siffrorna förslaget bygger på. */
+  underlag: string[]
+  /** Ändringen av energimålet, om förslaget ändrar något. */
+  andring: Forslagsandring | null
+  /** Takten när förslaget skapades, för utvärderingen. */
+  taktFore: Taktvarde | null
+  utvardering: Utvardering | null
 }

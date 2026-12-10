@@ -38,6 +38,7 @@ export class StadigDatabas extends Dexie {
   handelse!: Table<T.Handelse, string>
   extra!: Table<T.Extra, string>
   dagstagg!: Table<T.Dagstagg, string>
+  forslag!: Table<T.Forslag, string>
 
   readonly schemaversion: number
 
