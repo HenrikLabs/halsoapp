@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { valideraProfil, valideraProgram } from './onboardingValidering'
+import { valideraBand, valideraGolv, valideraMalvikt, valideraProfil, valideraProgram } from './onboardingValidering'
 
 describe('valideraProfil', () => {
   it('tomma fält är okända, inte noll', () => {
@@ -32,5 +32,27 @@ describe('valideraProgram', () => {
 
   it('avvisar slutdag före startdag', () => {
     expect(valideraProgram('Vår', '2027-01-11', '2027-01-10').ok).toBe(false)
+  })
+})
+
+describe('målvikt, band och golv', () => {
+  it('målvikt i kilo med komma eller punkt, tomt = ingen', () => {
+    expect(valideraMalvikt('82,5')).toEqual({ ok: true, varde: 82.5 })
+    expect(valideraMalvikt('82.54')).toEqual({ ok: true, varde: 82.5 })
+    expect(valideraMalvikt('')).toEqual({ ok: true, varde: null })
+    expect(valideraMalvikt('8').ok).toBe(false)
+  })
+
+  it('stabiliseringsbandet mellan 0,5 och 5 kg', () => {
+    expect(valideraBand('1,5')).toEqual({ ok: true, varde: 1.5 })
+    expect(valideraBand('')).toEqual({ ok: true, varde: null })
+    expect(valideraBand('0,2').ok).toBe(false)
+  })
+
+  it('golvet är ett heltal inom gränserna', () => {
+    expect(valideraGolv('1600', 800, 4000)).toEqual({ ok: true, varde: 1600 })
+    expect(valideraGolv('', 800, 4000).ok).toBe(false)
+    expect(valideraGolv('700', 800, 4000).ok).toBe(false)
+    expect(valideraGolv('1500,5', 800, 4000).ok).toBe(false)
   })
 })

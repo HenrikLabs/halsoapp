@@ -4,6 +4,8 @@ import { sattMeta, type StadigDatabas } from '../db/databas'
 import { begarBestandigLagring } from '../db/lagring'
 import { META_ONBOARDING_KLAR, nyttProgram, standardprofil } from '../db/standard'
 import { idag, tidpunkt } from '../lib/datum'
+import type { Kon, Programtyp } from '../db/typer'
+import { Val } from '../komponenter/Val'
 import { valideraProfil, valideraProgram, type Profiluppgifter, type Programuppgifter } from './onboardingValidering'
 
 type Steg = 'valkommen' | 'profil' | 'program'
@@ -12,6 +14,8 @@ export function Onboarding({ db, onKlar }: { db: StadigDatabas; onKlar: () => vo
   const [steg, setSteg] = useState<Steg>('valkommen')
   const [langd, setLangd] = useState('')
   const [fodelsear, setFodelsear] = useState('')
+  const [kon, setKon] = useState<Kon | null>(null)
+  const [programtyp, setProgramtyp] = useState<Programtyp | null>('viktnedgang')
   const [programnamn, setProgramnamn] = useState('')
   const [start, setStart] = useState(() => idag())
   const [slut, setSlut] = useState('')
@@ -22,9 +26,9 @@ export function Onboarding({ db, onKlar }: { db: StadigDatabas; onKlar: () => vo
     setSparar(true)
     const nu = tidpunkt()
     await db.transaction('rw', [db.profil, db.program, db.handelse, db.meta], async () => {
-      await db.profil.put({ ...standardprofil(nu), ...(profil ?? {}) })
+      await db.profil.put({ ...standardprofil(nu), ...(profil ?? {}), kon: profil ? kon : null })
       if (program) {
-        await db.program.put(nyttProgram(crypto.randomUUID(), program.namn, program.startdatum, program.slutdatum, nu))
+        await db.program.put({ ...nyttProgram(crypto.randomUUID(), program.namn, program.startdatum, program.slutdatum, nu), typ: programtyp })
         await db.handelse.add({
           id: crypto.randomUUID(),
           tidpunkt: nu,
@@ -100,6 +104,16 @@ export function Onboarding({ db, onKlar }: { db: StadigDatabas; onKlar: () => vo
                 onChange={(e) => setFodelsear(e.target.value)}
               />
             </label>
+            <Val
+              etikett="Kön"
+              alternativ={[
+                { varde: 'kvinna', text: 'Kvinna' },
+                { varde: 'man', text: 'Man' },
+              ]}
+              varde={kon}
+              onAndra={setKon}
+              beskrivning="Används bara för en första uppskattning av förbränningen."
+            />
           </>
         )}
 
@@ -121,6 +135,17 @@ export function Onboarding({ db, onKlar }: { db: StadigDatabas; onKlar: () => vo
               />
               <span className="falt-hjalp">Lämna tomt för att vänta med programmet.</span>
             </label>
+            <Val
+              etikett="Typ"
+              alternativ={[
+                { varde: 'viktnedgang', text: 'Viktnedgång' },
+                { varde: 'stabilisering', text: 'Stabilisering' },
+                { varde: 'annat', text: 'Annat' },
+              ]}
+              varde={programtyp}
+              onAndra={setProgramtyp}
+              beskrivning="Kan ändras under Inställningar → Mål."
+            />
             <label className="falt">
               <span className="falt-etikett">Startdag</span>
               <input className="inmatning" type="date" value={start} onChange={(e) => setStart(e.target.value)} />

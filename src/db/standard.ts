@@ -6,6 +6,7 @@ export function standardprofil(nu: string): Profil {
     id: 'profil',
     langdCm: null,
     fodelsear: null,
+    kon: null,
     // Egna ungefärliga värden för matsalslunch, märkta som uppskattade. Se docs/BESLUT.md.
     matsal: {
       latt: { kcal: 500, protein: 30 },
@@ -29,6 +30,8 @@ export function nyttProgram(
   return {
     id,
     sort: 'huvud',
+    typ: 'viktnedgang',
+    stabiliseringsbandKg: null,
     namn,
     beskrivning: null,
     startdatum,

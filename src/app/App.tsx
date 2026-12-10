@@ -11,6 +11,7 @@ import { ReceptVy } from '../vyer/recept/ReceptVy'
 import { Utveckling } from '../vyer/Utveckling'
 import { Rapportsida } from '../vyer/rapport/Rapportsida'
 import { Sondagsgenomgang } from '../vyer/sondag/Sondagsgenomgang'
+import { Nyheter } from '../vyer/Nyheter'
 import { Bottenmeny } from './Bottenmeny'
 import { useDatabas } from './hooks'
 import { useVy } from './navigering'
@@ -63,6 +64,7 @@ function Skal({ db }: { db: StadigDatabas }) {
       {vy === 'importera' && <Import db={db} />}
       {vy === 'rapport' && <Rapportsida db={db} />}
       {vy === 'sondag' && <Sondagsgenomgang db={db} />}
+      {vy === 'nytt' && <Nyheter />}
       <Bottenmeny aktiv={vy} />
     </div>
   )

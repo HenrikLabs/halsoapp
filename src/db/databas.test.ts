@@ -2,9 +2,9 @@ import { Dexie } from 'dexie'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FIKTIVT_RECEPT, fiktivDagslogg, uniktNamn } from '../test/fiktivdata'
 import { lasAllaTabeller, oppnaDatabas, type StadigDatabas } from './databas'
-import { MIGRERINGAR, MIGRERING_1_TILL_2, MIGRERING_2_TILL_3, MIGRERING_3_TILL_4, MIGRERING_4_TILL_5, MIGRERING_5_TILL_6, type Migrering } from './migreringar'
+import { MIGRERINGAR, MIGRERING_1_TILL_2, MIGRERING_2_TILL_3, MIGRERING_3_TILL_4, MIGRERING_4_TILL_5, MIGRERING_5_TILL_6, MIGRERING_6_TILL_7, type Migrering } from './migreringar'
 import { BEHALL_ANTAL, listaOgonblicksbilder, sparaOgonblicksbild } from './ogonblicksbild'
-import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMAVERSIONER, type Schemaversion } from './schema'
+import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMAVERSIONER, type Schemaversion } from './schema'
 
 /** Låtsad version 2 som bara finns i testerna: ny tabell och nytt fält i dagsloggen. */
 const TEST_V2: Schemaversion = {
@@ -277,7 +277,7 @@ describe('databasen', () => {
     const fore = await lasAllaTabeller(v5)
     v5.close()
 
-    const v6 = await oppnaDatabas(namn, SCHEMAVERSIONER, MIGRERINGAR)
+    const v6 = await oppnaDatabas(namn, SCHEMAVERSIONER.slice(0, 6), MIGRERINGAR.slice(0, 5))
     oppna.push(v6)
     expect(v6.verno).toBe(6)
     const efter = await lasAllaTabeller(v6)
@@ -318,6 +318,53 @@ describe('databasen', () => {
       dagstagg: [],
     })
     expect(MIGRERING_5_TILL_6.migrera({})).toEqual({ extra: [], dagstagg: [], maltid: [], tillagning: [], vana: [] })
+  })
+
+  it('riktiga version 7: migrerar profil och program från version 6 utan att något försvinner', async () => {
+    const namn = uniktNamn()
+    const v6 = await oppnaDatabas(namn, SCHEMAVERSIONER.slice(0, 6), MIGRERINGAR.slice(0, 5))
+    const nu = '2027-01-10T18:00:00+01:00'
+    const profil = { id: 'profil', langdCm: 180, fodelsear: 1990, matsal: { latt: { kcal: 500, protein: 30 }, normal: { kcal: 700, protein: 40 }, stor: { kcal: 900, protein: 50 } }, sondagsdag: 7, kylHallbarhetDagar: 3, skapad: nu, andrad: nu }
+    const huvud = { id: 'p1', sort: 'huvud', namn: 'Testprogram', beskrivning: null, startdatum: '2027-01-11', slutdatum: null, mal: [], vanaId: null, arkiverad: false, skapad: nu, andrad: nu }
+    const utmaning = { ...huvud, id: 'p2', sort: 'utmaning', namn: 'Testutmaning' }
+    await v6.profil.put(profil as never)
+    await v6.program.bulkPut([huvud, utmaning] as never)
+    await v6.dagslogg.put(fiktivDagslogg('2027-01-11', 80, 6500))
+    const fore = await lasAllaTabeller(v6)
+    v6.close()
+
+    const v7 = await oppnaDatabas(namn, SCHEMAVERSIONER, MIGRERINGAR)
+    oppna.push(v7)
+    expect(v7.verno).toBe(7)
+    const efter = await lasAllaTabeller(v7)
+    for (const tabell of Object.keys(SCHEMA_V6.tabeller).filter((t) => !['profil', 'program'].includes(t))) {
+      expect(efter[tabell], tabell).toEqual(fore[tabell])
+    }
+    expect(await v7.profil.get('profil')).toEqual({ ...profil, kon: null })
+    expect(await v7.program.get('p1')).toEqual({ ...huvud, typ: 'viktnedgang', stabiliseringsbandKg: null })
+    expect(await v7.program.get('p2')).toEqual({ ...utmaning, typ: null, stabiliseringsbandKg: null })
+    expect(efter.forslag).toEqual([])
+    expect(Object.keys(efter).sort()).toEqual(Object.keys(SCHEMA_V7.tabeller).sort())
+
+    const bilder = await listaOgonblicksbilder(namn)
+    expect(bilder[0]?.schemaversion).toBe(6)
+  })
+
+  it('migreringen 6 → 7 är en ren funktion som inte skriver över befintliga värden', () => {
+    const data = {
+      profil: [{ id: 'profil', kon: 'kvinna' }],
+      program: [{ id: 'a', sort: 'huvud', typ: 'stabilisering', stabiliseringsbandKg: 2 }, { id: 'b', sort: 'huvud' }],
+      forslag: [{ id: 'f' }],
+    }
+    expect(MIGRERING_6_TILL_7.migrera(data)).toEqual({
+      profil: [{ id: 'profil', kon: 'kvinna' }],
+      program: [
+        { id: 'a', sort: 'huvud', typ: 'stabilisering', stabiliseringsbandKg: 2 },
+        { id: 'b', sort: 'huvud', typ: 'viktnedgang', stabiliseringsbandKg: null },
+      ],
+      forslag: [{ id: 'f' }],
+    })
+    expect(MIGRERING_6_TILL_7.migrera({})).toEqual({ forslag: [], profil: [], program: [] })
   })
 
   it('en ny databas finns inte förrän den öppnats', async () => {

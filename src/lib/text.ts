@@ -41,6 +41,7 @@ const TABELLNAMN: Record<string, string> = {
   handelse: 'Händelser',
   extra: 'Extra och alkohol',
   dagstagg: 'Markerade dagar',
+  forslag: 'Förslag från insikterna',
 }
 
 export function tabellnamn(namn: string): string {

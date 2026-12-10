@@ -3,15 +3,15 @@
  * serverinställningar, även när en undersida laddas om.
  * Undersidor: #/recept/<id>, #/recept/<id>/laga/<portioner>/<tillagning>, #/recept/ny, #/recept/bilder, #/importera,
  * #/vecka/kyl, #/vecka/tillagning/<id>, #/installningar/mat, #/installningar/mal, #/installningar/inkop,
- * #/rapport/<måndag> (veckorapporten) och #/sondag (söndagsgenomgången).
+ * #/rapport/<måndag> (veckorapporten), #/sondag (söndagsgenomgången) och #/nytt (vad är nytt).
  */
 import { useSyncExternalStore } from 'react'
 
 export const FLIKAR = ['idag', 'vecka', 'handla', 'recept', 'utveckling'] as const
 export type Flik = (typeof FLIKAR)[number]
-export type Vy = Flik | 'installningar' | 'importera' | 'rapport' | 'sondag'
+export type Vy = Flik | 'installningar' | 'importera' | 'rapport' | 'sondag' | 'nytt'
 
-const ALLA_VYER: readonly Vy[] = [...FLIKAR, 'installningar', 'importera', 'rapport', 'sondag']
+const ALLA_VYER: readonly Vy[] = [...FLIKAR, 'installningar', 'importera', 'rapport', 'sondag', 'nytt']
 
 function delarFranHash(hash: string): string[] {
   return (hash.replace(/^#\/?/, '').split('?')[0] ?? '')

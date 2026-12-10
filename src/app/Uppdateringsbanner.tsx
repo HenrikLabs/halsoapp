@@ -1,34 +1,74 @@
 /**
  * ”Ny version finns”. Uppdaterar bara när användaren trycker – aldrig mitt i en registrering.
+ * Efter omstarten: ”Stadig är uppdaterad till version X” med Vad är nytt, eller att ingen ny
+ * version aktiverades.
  */
-import { useRegisterSW } from 'virtual:pwa-register/react'
+import { useEffect, useState } from 'react'
+import { hashForVy } from './navigering'
+import { senare, startaUppdateringar, uppdatera, useUppdatering } from './uppdatering'
+import { BESKED_TEXT, beskedEfterStart, tolkaMarkering, UPPDATERING_NYCKEL, type Uppdateringsbesked } from './uppdateringslogik'
 
-const KONTROLLERA_VAR_TIMME = 60 * 60 * 1000
+/** Läser och tar bort markeringen en gång, när appen startar. */
+function lasBesked(): Uppdateringsbesked | null {
+  try {
+    const text = window.localStorage.getItem(UPPDATERING_NYCKEL)
+    if (text === null) return null
+    window.localStorage.removeItem(UPPDATERING_NYCKEL)
+    return beskedEfterStart(tolkaMarkering(text), __APPVERSION__, Date.now())
+  } catch {
+    return null
+  }
+}
+
+const BESKED_SEKUNDER = 12
 
 export function Uppdateringsbanner() {
-  const {
-    needRefresh: [nyVersion, setNyVersion],
-    updateServiceWorker,
-  } = useRegisterSW({
-    onRegisteredSW(_url, registrering) {
-      if (!registrering) return
-      // Appen kan vara öppen länge. Leta efter nya versioner då och då och när den visas igen.
-      window.setInterval(() => void registrering.update(), KONTROLLERA_VAR_TIMME)
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') void registrering.update()
-      })
-    },
-  })
+  const lage = useUppdatering()
+  const [besked, setBesked] = useState<Uppdateringsbesked | null>(lasBesked)
 
-  if (!nyVersion) return null
+  useEffect(() => {
+    startaUppdateringar()
+  }, [])
+
+  useEffect(() => {
+    if (!besked) return
+    const timer = window.setTimeout(() => setBesked(null), BESKED_SEKUNDER * 1000)
+    return () => window.clearTimeout(timer)
+  }, [besked])
+
+  if (lage.uppdaterar) {
+    return (
+      <div className="banner" role="status">
+        <span>Uppdaterar …</span>
+      </div>
+    )
+  }
+  if (besked) {
+    return (
+      <div className="banner" role="status">
+        <span>{besked.sort === 'uppdaterad' ? BESKED_TEXT.uppdaterad(besked.version) : BESKED_TEXT.oforandrad}</span>
+        <span>
+          {besked.sort === 'uppdaterad' && (
+            <a className="knapp" href={hashForVy('nytt')} onClick={() => setBesked(null)}>
+              Vad är nytt
+            </a>
+          )}
+          <button type="button" className="knapp" onClick={() => setBesked(null)}>
+            OK
+          </button>
+        </span>
+      </div>
+    )
+  }
+  if (!lage.vantar || lage.dold) return null
   return (
     <div className="banner" role="status">
       <span>Ny version finns</span>
       <span>
-        <button type="button" className="knapp" onClick={() => setNyVersion(false)}>
+        <button type="button" className="knapp" onClick={senare}>
           Senare
         </button>
-        <button type="button" className="knapp" onClick={() => void updateServiceWorker(true)}>
+        <button type="button" className="knapp" onClick={uppdatera}>
           Uppdatera
         </button>
       </span>

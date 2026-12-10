@@ -224,3 +224,14 @@ describe('veckorapport för en vecka med luckor', () => {
     expect(text).not.toMatch(/\b0 kcal\/dag/)
   })
 })
+
+describe('avsnittet Insikter', () => {
+  it('står efter Mål och före Vikt, och saknas när det inte räknats', () => {
+    const r = samlaVecka(indata, MANDAG, SONDAG)
+    const med = veckorapportMarkdown({ ...r, insikter: ['- **Läge:** påhittad rad.'] }, '', '')
+    expect(med.indexOf('## Mål')).toBeLessThan(med.indexOf('## Insikter'))
+    expect(med.indexOf('## Insikter')).toBeLessThan(med.indexOf('## Vikt'))
+    expect(med).toContain('## Insikter\n\n- **Läge:** påhittad rad.\n')
+    expect(veckorapportMarkdown(r, '', '')).not.toContain('## Insikter')
+  })
+})

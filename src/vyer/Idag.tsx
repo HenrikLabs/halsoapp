@@ -148,7 +148,7 @@ function Trendkort({ loggar, datum, rad }: { loggar: Dagslogg[]; datum: string; 
 
   return (
     <div className="trendkort" role="group" aria-labelledby="rubrik-vikt">
-      <a className="sektionslank" href={hashForVy('utveckling')}>
+      <a className="sektionslank" href={hashForVy('utveckling', 'vikt')}>
         <span id="rubrik-vikt">Trendvikt</span>
         <IkonPil />
       </a>

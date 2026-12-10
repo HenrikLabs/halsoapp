@@ -195,6 +195,8 @@ export function veckorapportMarkdown(r: Veckorapport, reflektion: string, fragor
   rad('Komplett näring: frukost, lunch och middag är registrerade och alla måltider bekräftade med värden. ”Åts inte” räknas som 0. Extra och alkohol ingår i energin, protein räknas bara från måltiderna.')
   rad('')
 
+  if (r.insikter && r.insikter.length > 0) rad('## Insikter', '', ...r.insikter, '')
+
   // Vikt
   rad('## Vikt', '')
   const v = r.vikt

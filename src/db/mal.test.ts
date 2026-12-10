@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { FIKTIVT_PROGRAM, uniktNamn } from '../test/fiktivdata'
 import { oppnaDatabas, type StadigDatabas } from './databas'
-import { skapaHuvudprogram, sparaNaringsmal } from './mal'
+import { skapaHuvudprogram, sparaKroppsuppgifter, sparaNaringsmal, sparaProgramtyp } from './mal'
 import { naringsmal } from './program'
 
 const oppna: StadigDatabas[] = []
@@ -43,5 +43,23 @@ describe('sparaNaringsmal', () => {
     const id = await skapaHuvudprogram(db, 'Testprogram', '2027-01-17')
     expect((await db.program.get(id))?.startdatum).toBe('2027-01-17')
     expect(await db.handelse.count()).toBe(1)
+  })
+})
+
+describe('programtyp och kroppsuppgifter', () => {
+  it('sparar programtyp och band, loggar bara ändrad typ', async () => {
+    const db = await ny()
+    await db.program.put(FIKTIVT_PROGRAM)
+    expect(await sparaProgramtyp(db, FIKTIVT_PROGRAM.id, 'stabilisering', 1.5, '2027-02-01')).toBe(true)
+    expect(await sparaProgramtyp(db, FIKTIVT_PROGRAM.id, 'stabilisering', 1.5, '2027-02-01')).toBe(false)
+    expect(await sparaProgramtyp(db, FIKTIVT_PROGRAM.id, 'stabilisering', 2, '2027-02-01')).toBe(true)
+    expect(await db.program.get(FIKTIVT_PROGRAM.id)).toMatchObject({ typ: 'stabilisering', stabiliseringsbandKg: 2 })
+    expect((await db.handelse.toArray()).map((h) => h.text)).toEqual(['Programtyp: stabilisering'])
+  })
+
+  it('sparar kön, födelseår och längd i profilen', async () => {
+    const db = await ny()
+    await sparaKroppsuppgifter(db, { kon: 'kvinna', fodelsear: 1990, langdCm: 168 })
+    expect(await db.profil.get('profil')).toMatchObject({ kon: 'kvinna', fodelsear: 1990, langdCm: 168 })
   })
 })

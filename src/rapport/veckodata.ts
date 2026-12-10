@@ -158,6 +158,8 @@ export interface Veckorapport {
   kvalitet: Datakvalitet
   /** Markeringar som berör veckan. */
   markerade: Rapporttagg[]
+  /** Avsnittet Insikter (rader i markdown). Saknas när det inte räknats. */
+  insikter?: string[]
 }
 
 /** Vilken vecka rapporten gäller: på lördag och söndag innevarande vecka, annars förra. */

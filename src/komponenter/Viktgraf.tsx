@@ -1,6 +1,8 @@
 /**
  * Viktgraf som egen SVG. Fyllda punkter = uppmätta vikter, linje = trend.
  * Dagar utan mätning får ingen punkt, och trendlinjen bryts vid längre luckor.
+ * Under Insikter: förväntat band (ytan; prognosdelen streckad), målvikt eller stabiliseringsband
+ * och små streck för plan- och måländringar.
  */
 import { formateraDatum, type Datum } from '../lib/datum'
 import { formateraDecimal, formateraVikt } from '../lib/tal'
@@ -9,6 +11,13 @@ import { trendsegment, xposition, yskala } from './viktgrafSkala'
 
 const BREDD = 340
 
+export interface Grafband {
+  datum: Datum
+  lag: number
+  hog: number
+  prognos: boolean
+}
+
 export function Viktgraf({
   matningar,
   serie,
@@ -16,6 +25,9 @@ export function Viktgraf({
   till,
   kompakt = false,
   markeringar = [],
+  band = [],
+  malband = null,
+  handelser = [],
 }: {
   matningar: readonly Viktmatning[]
   serie: readonly Trendpunkt[]
@@ -24,10 +36,25 @@ export function Viktgraf({
   kompakt?: boolean
   /** Markerade dagar (sjuk, resa …): diskreta streck under grafen. */
   markeringar?: readonly { fran: Datum; till: Datum }[]
+  /** Förväntat band. Punkter efter i dag är prognos. */
+  band?: readonly Grafband[]
+  /** Målvikt (lag = hog) eller stabiliseringsband. */
+  malband?: { lag: number; hog: number } | null
+  /** Plan- och måländringar: små lodräta streck överst. */
+  handelser?: readonly { datum: Datum; text: string }[]
 }) {
   const synliga = matningar.filter((m) => m.datum >= fran && m.datum <= till)
   const synligTrend = serie.filter((p) => p.datum >= fran && p.datum <= till)
-  const skala = yskala([...synliga.map((m) => m.vikt), ...synligTrend.map((p) => p.trend)], kompakt ? 1.5 : 2)
+  const synligtBand = kompakt ? [] : band.filter((b) => b.datum >= fran && b.datum <= till)
+  const skala = yskala(
+    [
+      ...synliga.map((m) => m.vikt),
+      ...synligTrend.map((p) => p.trend),
+      ...synligtBand.flatMap((b) => [b.lag, b.hog]),
+      ...(malband && !kompakt ? [malband.lag, malband.hog] : []),
+    ],
+    kompakt ? 1.5 : 2,
+  )
 
   const hojd = kompakt ? 72 : 200
   const vanster = kompakt ? 4 : 40
@@ -44,6 +71,8 @@ export function Viktgraf({
         (synligTrend.length > 0 ? `, trend ${formateraVikt(synligTrend.at(-1)!.trend)} kg.` : '.')
 
   const synligaMarkeringar = kompakt ? [] : markeringar.filter((m) => m.till >= fran && m.fran <= till)
+  const synligaHandelser = kompakt ? [] : handelser.filter((h) => h.datum >= fran && h.datum <= till)
+  const bandytor = [synligtBand.filter((b) => !b.prognos), synligtBand.filter((b, i, a) => b.prognos || a[i + 1]?.prognos === true)]
   const senaste = synligTrend.at(-1)
   const ytick: number[] = []
   if (skala && !kompakt) {
@@ -72,6 +101,30 @@ export function Viktgraf({
           </text>
         </>
       )}
+      {skala && malband && !kompakt && (
+        <rect
+          className={malband.hog - malband.lag < 0.05 ? 'graf-mal graf-mal-linje' : 'graf-mal'}
+          x={vanster}
+          width={BREDD - hoger - vanster}
+          y={y(malband.hog)}
+          height={Math.max(1, y(malband.lag) - y(malband.hog))}
+        />
+      )}
+      {skala &&
+        bandytor.map((yta, i) =>
+          yta.length < 2 ? null : (
+            <polygon
+              key={i}
+              className={i === 0 ? 'graf-band' : 'graf-band graf-band-prognos'}
+              points={[...yta.map((b) => `${x(b.datum).toFixed(1)},${y(b.hog).toFixed(1)}`), ...[...yta].reverse().map((b) => `${x(b.datum).toFixed(1)},${y(b.lag).toFixed(1)}`)].join(' ')}
+            />
+          ),
+        )}
+      {synligaHandelser.map((h) => (
+        <line key={`${h.datum}-${h.text}`} className="graf-handelse" x1={x(h.datum)} x2={x(h.datum)} y1={topp - 4} y2={topp + 6}>
+          <title>{h.text}</title>
+        </line>
+      ))}
       {synligaMarkeringar.map((m) => {
         const x1 = x(m.fran < fran ? fran : m.fran)
         const x2 = x(m.till > till ? till : m.till)

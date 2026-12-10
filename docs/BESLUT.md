@@ -387,3 +387,59 @@ Ett tomt värde i inställningarna betyder *saknas*. Värdena kopieras till mål
 3. När en vana som redan finns kopplas till alkoholregistreringen får äldre dagar med registrerad alkohol Nej direkt.
 
 **Varför:** Användaren bekräftade alla tre efter fas 7b.
+
+### 2026-12-10 – Fas 7c: insikter
+
+**Beslut:** Insikter är första fliken under Utveckling och öppnas direkt. Trendkortet på Idag länkar fortfarande till fliken Vikt. Formler och konstanter står i `docs/INSIKTER-ALGORITMER.md`.
+**Varför:** Användarens val. Idag ska inte ändras i fas 7c.
+
+### 2026-12-10 – Programtyp och kön
+
+**Beslut:** Program får typ (viktnedgång, stabilisering, annat). Migreringen ger befintliga huvudprogram typen viktnedgång, eftersom det är appens första användning, och typen kan ändras under *Inställningar → Mål*. Kön läggs till i profilen, frivilligt, och används bara för förbränningens startvärde (Mifflin–St Jeor). Utan kön, ålder eller längd visas förbränningen först när datan räcker.
+**Varför:** Användarens val. Insikterna behöver veta vad programmet är till för.
+
+### 2026-12-10 – Takt och dess intervall
+
+**Beslut:** Takten är lutningen på trendvikten de senaste 21 dagarna (minst 10 vägningar under minst 14 dagar). Intervallet räknas från de råa vägningarnas spridning, inte från trendvärdena.
+**Varför:** Trendvärden hänger ihop med varandra, så deras spridning ger ett för smalt intervall och för säkra slutsatser.
+
+### 2026-12-10 – Platå, delmål och ”för långsam”
+
+**Beslut:** Platå när taktintervallet har innehållit 0 i minst 7 dagar i följd (och datan är god). Delmål i prognosen är nästa hela 5 kg mot målvikten. ”För långsam” takt för ett förslag om intag är under 0,25 % av kroppsvikten per vecka i 3 veckor.
+**Varför:** Användarens val och justering av första planen (platå efter 7 dagar i stället för 21).
+
+### 2026-12-10 – Följsamhet i procent
+
+**Beslut:** Följsamheten är den egna registreringen: ja = 1, delvis = ½, nej = 0. Finns färre än 7 svar på 14 dagar används andelen kompletta dagar som inte låg över energimålet.
+**Varför:** Den egna bedömningen är bäst, men det ska gå att räkna även när den saknas.
+
+### 2026-12-10 – Förslag: när, hur och vilka svar
+
+**Beslut:** Nya förslag skapas bara i söndagsgenomgången, så att de kommer högst en gång i veckan (och högst ett var 14:e dag). Ändringsförslag har Godkänn / Avböj / Påminn nästa vecka. Tips som inte ändrar något (datakvalitet, följsamhet, aktivitet) har i stället **Uppfattat** / Påminn nästa vecka – avvikelse från INSIKTER, där alla har Godkänn. Golvet för energimålet är 1 500 kcal som förval och kan ändras. Proteinmålet ändras aldrig.
+**Varför:** ”Godkänn” låter som att något ändras, men tips ändrar inget. En gång i veckan ger lugn och tid att se effekten.
+
+### 2026-12-10 – Stabilisering trappas upp
+
+**Beslut:** När målvikten nås föreslås ett nytt stabiliseringsprogram. Energin höjs +150 kcal per vecka i högst 4 steg mot förbränningen, sparat som energimål med kommande datum. De första 14 dagarna räknas bort i bandkontrollen. Ändras energimålet för hand tas de kommande stegen bort, och formuläret säger det.
+**Varför:** Användarens justering: vikten stiger av vätska när kolhydraterna ökar, och en stegvis ökning är lättare att följa.
+
+### 2026-12-10 – Insikter som byggs upp
+
+**Beslut:** När datan inte räcker visar Insikter vad som samlas in, med framsteg och ungefär när varje insikt blir tillgänglig. Tiden räknas från hur ofta det registrerats de senaste 14 dagarna. Utan registreringar står det ”när vikt registreras”.
+**Varför:** Användarens justering. Fliken ska kännas meningsfull redan i början.
+
+### 2026-12-10 – Tydligare uppdatering
+
+**Beslut:** Uppdatera visar ”Uppdaterar …” och laddar om appen (efter 10 sekunder även om service workern inte gör det). Versionen före sparas i `localStorage`, så att appen efter omstarten kan säga ”Stadig är uppdaterad till version X” med *Vad är nytt*, eller att ingen ny version aktiverades. Senare döljer bannern bara tills appen startas nästa gång. Under *Inställningar → Om appen* finns alltid Uppdatera nu eller Sök efter uppdatering. Versionen höjs och en nyhetspost skrivs vid varje fas eller justering.
+**Varför:** Användarens justering. Det ska gå att se att en uppdatering faktiskt blev av.
+
+### 2026-12-10 – Platån räknas på de enskilda vägningarna
+
+**Beslut:** Platån räknas på regression över de enskilda vägningarna, med skydd mot enstaka avvikande vägningar (de som ligger mer än 3 × robust spridning från linjen, minst 0,5 kg, tas bort). Det prövas med ett 95-procentigt intervall om takten går att skilja från noll. Kravet på 7 dagar i följd finns kvar. Takten som visas och förslagen bygger fortfarande på trendvikten.
+**Varför:** Användaren tyckte att 5 veckor var för sent. Nu syns platån efter cirka 3 veckor i testscenariot (förut cirka 6). Med 80 % fladdrade platån på helt stilla vikt, eftersom intervallet då utesluter noll ungefär var fjärde dag.
+
+### 2026-12-10 – Uppfattat på tips bekräftat
+
+**Beslut:** Tips som inte ändrar något (datakvalitet, följsamhet, aktivitet) behåller Uppfattat / Påminn nästa vecka.
+**Varför:** Användaren bekräftade avvikelsen från INSIKTER efter fas 7c.
+

@@ -4,6 +4,7 @@ import {
   dagarMellan,
   datumForTidpunkt,
   formateraDatum,
+  formateraManad,
   idag,
   isoVecka,
   laggTillDagar,
@@ -102,6 +103,11 @@ describe('svensk datumtext', () => {
     expect(formateraDatum('2027-01-10', 'kort')).toBe('sön 10 jan')
     expect(formateraDatum('2027-05-01', 'medAr')).toBe('1 maj 2027')
     expect(formateraDatum('2027-01-09', 'kortMedAr')).toBe('9 jan 2027')
+  })
+
+  it('formaterar månaden, med eller utan år', () => {
+    expect(formateraManad('2027-03-15')).toBe('mars')
+    expect(formateraManad('2027-12-01', true)).toBe('december 2027')
   })
 })
 

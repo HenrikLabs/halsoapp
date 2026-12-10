@@ -28,6 +28,7 @@ export const FIKTIV_PROFIL: T.Profil = {
   id: 'profil',
   langdCm: null,
   fodelsear: null,
+  kon: null,
   matsal: {
     latt: { kcal: 500, protein: 30 },
     normal: { kcal: 700, protein: 40 },
@@ -41,6 +42,8 @@ export const FIKTIVT_PROGRAM: T.Program = {
   ...spara,
   id: 'program-test-1',
   sort: 'huvud',
+  typ: 'viktnedgang',
+  stabiliseringsbandKg: null,
   namn: 'Testprogram',
   beskrivning: null,
   startdatum: '2027-01-11',

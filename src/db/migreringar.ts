@@ -106,8 +106,35 @@ export const MIGRERING_5_TILL_6: Migrering = {
   }),
 }
 
+/**
+ * Version 6 → 7: tabellen forslag. Profilen får kon null. Huvudprogram får typen viktnedgang
+ * (appens första användningsområde, kan ändras under Inställningar → Mål), utmaningar null.
+ * Alla program får stabiliseringsbandKg null. Befintliga värden skrivs aldrig över.
+ */
+export const MIGRERING_6_TILL_7: Migrering = {
+  fran: 6,
+  till: 7,
+  beskrivning: 'Lägger till förslag, kön i profilen och programtyp',
+  migrera: (data) => ({
+    ...data,
+    forslag: data.forslag ?? [],
+    profil: (data.profil ?? []).map((p) => ({ kon: null, ...(p as object) })),
+    program: (data.program ?? []).map((p) => {
+      const program = p as { sort?: unknown }
+      return { typ: program.sort === 'huvud' ? 'viktnedgang' : null, stabiliseringsbandKg: null, ...(p as object) }
+    }),
+  }),
+}
+
 /** Alla migreringar i ordning. */
-export const MIGRERINGAR: Migrering[] = [MIGRERING_1_TILL_2, MIGRERING_2_TILL_3, MIGRERING_3_TILL_4, MIGRERING_4_TILL_5, MIGRERING_5_TILL_6]
+export const MIGRERINGAR: Migrering[] = [
+  MIGRERING_1_TILL_2,
+  MIGRERING_2_TILL_3,
+  MIGRERING_3_TILL_4,
+  MIGRERING_4_TILL_5,
+  MIGRERING_5_TILL_6,
+  MIGRERING_6_TILL_7,
+]
 
 /**
  * Migrerar data steg för steg från en schemaversion till en annan.

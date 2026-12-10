@@ -2660,3 +2660,101 @@ select.inmatning {
     transform: none;
   }
 }
+
+/* Förväntat band, mål och händelser i viktgrafen (Insikter). */
+.graf-band {
+  fill: var(--data-band);
+  stroke: none;
+}
+
+.graf-band-prognos {
+  fill: none;
+  stroke: var(--data-svag);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.graf-mal {
+  fill: var(--data-band);
+  stroke: var(--data-svag);
+  stroke-width: 1;
+  stroke-dasharray: 1 3;
+}
+
+.graf-mal-linje {
+  fill: none;
+}
+
+.graf-handelse {
+  stroke: var(--text-svag);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.teckenforklaring-band {
+  display: inline-block;
+  vertical-align: middle;
+  width: 16px;
+  height: 10px;
+  margin: 0 var(--s-1) 0 var(--s-2);
+  border-radius: 2px;
+  background: var(--data-band);
+  outline: 1px solid var(--data-band);
+}
+
+/* ---------- Insikter ---------- */
+
+/* Fem flikar på 360 px: knapparna delar bredden, ingen extra utfyllnad. */
+.segment-knapp {
+  min-width: 0;
+  padding: 0 var(--s-1);
+}
+
+.insikt-status {
+  margin: 0;
+  font-size: var(--t-brod);
+  font-weight: var(--v-halvfet);
+  line-height: 1.45;
+}
+
+.forslag .forslag-text {
+  margin-top: var(--s-1);
+}
+
+.utfallbar {
+  margin-top: var(--s-2);
+}
+
+.utfallbar > summary {
+  min-height: var(--tryckyta);
+  display: flex;
+  align-items: center;
+  font-weight: var(--v-halvfet);
+  cursor: pointer;
+}
+
+.utfallbar .brodtext p {
+  margin: 0 0 var(--s-2);
+}
+
+.insamlingsrad .rad {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.insamlingsrad .graf-fot {
+  margin: 0 0 var(--s-2);
+}
+
+.sondag-insikter {
+  margin-top: var(--s-3);
+}
+
+.sondag-insikter + .forslag,
+.insikt-status + .forslag {
+  margin-top: var(--s-3);
+}
+
+.lista > li.insamlingsrad {
+  display: block;
+}

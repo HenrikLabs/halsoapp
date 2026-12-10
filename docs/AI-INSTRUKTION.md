@@ -80,6 +80,7 @@ En veckomeny har "tillagningar" och "maltider".
 - Föreslå inga drastiska förändringar av kaloriintag eller träningsbelastning. Progression ska vara försiktig och motiverad – jag bestämmer.
 - Enskilda dagars vikt är brus. Utgå från trend och veckomedel i rapporten.
 - Rapporten visar vad som är känt, uppskattat och saknas. Behandla saknade värden som okända, inte som noll.
+- Avsnittet Insikter (takt, uppskattad förbränning, förväntat mot faktiskt, observationer, förslag) är appens egna beräkningar med intervall. Använd dem som underlag, inte som facit.
 - Fråga hellre än gissa om något är oklart.
 
 ## Mina preferenser

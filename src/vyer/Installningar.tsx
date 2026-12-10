@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ImportExport } from './ImportExport'
 import { MorgonInstallning } from './MorgonInstallning'
 import { gaTill, hashForVy, undervagFranHash, useHash } from '../app/navigering'
+import { sokEfterUppdatering, uppdatera, useUppdatering } from '../app/uppdatering'
 import { InkopInstallning } from './installningar/InkopInstallning'
 import { MalInstallning } from './installningar/MalInstallning'
 import { MatInstallning } from './installningar/MatInstallning'
@@ -216,6 +217,10 @@ function Huvudsida({ db }: { db: StadigDatabas }) {
           <span className="etikett">Databasversion</span>
           <span>{db.verno}</span>
         </div>
+        <Uppdateringsrad />
+        <a className="knapp knapp-text" href={hashForVy('nytt')}>
+          Vad är nytt
+        </a>
       </section>
     </main>
   )
@@ -310,4 +315,26 @@ function Aterstallningsvy({
       )
     }
   }
+}
+
+/** Uppdatering: Uppdatera nu när en ny version väntar, annars Sök efter uppdatering. */
+function Uppdateringsrad() {
+  const u = useUppdatering()
+  return (
+    <>
+      <div className="rad">
+        <span className="etikett">Uppdatering</span>
+        <span>{u.uppdaterar ? 'Uppdaterar …' : u.vantar ? 'Ny version väntar' : u.soker ? 'Söker …' : (u.sokSvar ?? '')}</span>
+      </div>
+      {u.vantar ? (
+        <button type="button" className="knapp knapp-primar knapp-bred" disabled={u.uppdaterar} onClick={uppdatera}>
+          Uppdatera nu
+        </button>
+      ) : (
+        <button type="button" className="knapp knapp-tonal knapp-bred" disabled={u.soker} onClick={() => void sokEfterUppdatering()}>
+          Sök efter uppdatering
+        </button>
+      )}
+    </>
+  )
 }
