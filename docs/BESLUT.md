@@ -378,3 +378,12 @@ Ett tomt värde i inställningarna betyder *saknas*. Värdena kopieras till mål
 
 **Beslut:** AI-coachen räknar näringen per ingrediens från Livsmedelsverkets livsmedelsdatabas (eller Matvaretabellen), med rå vikt, och anger källan i `kalla`. Rimlighetskontrollen (±15 %) finns kvar.
 **Varför:** En uppskattning av hela rätten blir ofta fel. Med uppslag per ingrediens går värdet att kontrollera.
+
+### 2026-12-10 – Fas 7b: öppna frågor besvarade
+
+**Beslut:** Användaren behåller alla tre som de är:
+1. Markerade dagar som räknas bort (sjuk och resa som standard) ingår inte i veckans snitt mot målen. Rapporten visar vilka dagar det gäller.
+2. På tillagningssidan ersätter Ångra för betyget Ångra för ”Markerad som lagad”. Det är godtagbart.
+3. När en vana som redan finns kopplas till alkoholregistreringen får äldre dagar med registrerad alkohol Nej direkt.
+
+**Varför:** Användaren bekräftade alla tre efter fas 7b.
