@@ -8,7 +8,8 @@ import type { Maltid, Portion, Standardmaltid, Tidpunkt, Tillagning } from '../d
 
 export interface Andring {
   tabell: string
-  nyckel: string
+  /** Postens nyckel. Sammansatt nyckel (t.ex. vanregistrering [datum, vanaId]) som lista. */
+  nyckel: string | [string, string]
   /** Posten före. undefined = fanns inte. */
   fore: unknown
   /** Posten efter. undefined = tas bort. */
@@ -116,7 +117,7 @@ export class Arbetskopia {
 export function slaIhop(...listor: readonly (readonly Andring[])[]): Andring[] {
   const per = new Map<string, Andring>()
   for (const a of listor.flat()) {
-    const nyckel = `${a.tabell}\u0000${a.nyckel}`
+    const nyckel = `${a.tabell}\u0000${Array.isArray(a.nyckel) ? a.nyckel.join('\u0000') : a.nyckel}`
     const tidigare = per.get(nyckel)
     per.set(nyckel, tidigare ? { ...tidigare, efter: a.efter } : a)
   }
