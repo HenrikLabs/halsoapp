@@ -190,7 +190,7 @@ export function Import({ db }: { db: StadigDatabas }) {
       {tillstand.steg === 'skriv' && (
         <>
           <p className="brodtext">
-            Klistra in svaret från din AI-coach – recept, veckomeny, eller dagslogg i radformat <span className="siffror">2027-01-05;80,4;6500</span>. Du får se
+            Klistra in svaret från din AI-coach – recept, veckomeny, träningsprogram eller dagslogg i radformat <span className="siffror">2027-01-05;80,4;6500</span>. Du får se
             allt innan något sparas.
           </p>
           <label className="falt" style={{ marginTop: 12 }}>
