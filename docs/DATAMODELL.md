@@ -200,12 +200,18 @@ Själva listan sparas inte – den räknas fram (se avsnitt 5).
 |---|---|
 | `traningsprogram` | `{ id, namn, startdatum, slutdatum, pass: Passmall[], arkiverad }` |
 | `Passmall` | `{ id, namn, typ, veckodagar: number[] (ISO 1–7), varaktighetMin, ovningar: Ovning[] }` |
-| `pass` | `{ id, datum, typ, namn, status: 'planerad' \| 'genomford' \| 'ej_genomford', varaktighetMin, distansKm, anstrangning (1–5), ovningar: Ovning[], passmallId, anteckning }` |
+| `pass` | `{ id, datum, typ, namn, status: 'planerad' \| 'genomford' \| 'ej_genomford', varaktighetMin, distansKm, anstrangning (1–5), ovningar: Ovning[], passmallId, anteckning, simning, kalla }` |
+| `Simning` | `{ langder, bassangM }` – bara för simpass (schemaversion 5). Distansen räknas fram (längder × bassäng) och sparas också i `distansKm`, så att alla typer har en distanskolumn. |
 | `Ovning` | `{ namn, set, reps, sekunder, belastningKg }` – alla utom namn kan vara `null` |
-| `fysisktTest` | `{ id, datum, namn, varde, enhet }` |
+| `fysisktTest` | `{ id, datum, typ, namn, varde, enhet }` |
 
 Passtyper: `'promenad' | 'kroppsvikt' | 'styrka' | 'kondition' | 'simning' | 'annat'`.
-Progressionsförslag räknas fram och sparas först när användaren godkänt dem (som en ändrad passmall).
+`kalla` (schemaversion 5): `'program'` (utlagt från träningsprogrammet), `'eget'` (registrerat i appen) eller `'import'`.
+`anstrangning` är upplevd intensitet 1–5. Saknad tid, distans eller ansträngning är `null`, aldrig 0.
+Testtyper (schemaversion 5): `'armhavningar' | 'knaboj30s' | 'planka' | 'promenad2km' | 'sim100m' | 'annat'`. Samma typ kan följas över tid; `annat` grupperas på namnet. Om ett högre eller lägre värde är bättre följer av typen och sparas inte.
+
+Planerade pass läggs ut från träningsprogrammet en gång per vecka (innevarande och nästa), så att ett flyttat eller borttaget pass inte kommer tillbaka.
+Progressionsförslag och stegförslag räknas fram och sparas först när användaren godkänt dem (som en ändrad passmall respektive ett nytt stegmål med `fran`). Båda loggas som *Händelse*.
 
 ### Vanor
 
@@ -220,7 +226,7 @@ Progressionsförslag räknas fram och sparas först när användaren godkänt de
 
 ### Meta (nyckel–värde)
 
-`schemaversion`, `senasteSakerhetskopia`, `senasteOgonblicksbild`, `exempeldataBorttagen`, `exempelreceptSkapade` (exempelrecepten har lagts in en gång), `morgonfalt` (vilka frivilliga fält som visas direkt i morgonregistreringen, standard `["energi", "hunger"]`), `receptsortering` (senast vald sortering i receptlistan), `sondagsflode` (`{ vecka, steg, startad, klar }` – söndagsgenomgångens läge), `rapporttext:<måndag>` (`{ reflektion, fragor }` för veckans rapport), `veckomall` (`{ frukostId, matsalDagar, matsalStorlek }` – standardfrukost och matsalsluncher för *Fyll i standardmåltider*), `inkopsstartdataSkapad` (butikens kategorier och basvaror har lagts in en gång).
+`schemaversion`, `senasteSakerhetskopia`, `senasteOgonblicksbild`, `exempeldataBorttagen`, `exempelreceptSkapade` (exempelrecepten har lagts in en gång), `morgonfalt` (vilka frivilliga fält som visas direkt i morgonregistreringen, standard `["energi", "hunger"]`), `receptsortering` (senast vald sortering i receptlistan), `sondagsflode` (`{ vecka, steg, startad, klar }` – söndagsgenomgångens läge), `rapporttext:<måndag>` (`{ reflektion, fragor }` för veckans rapport), `veckomall` (`{ frukostId, matsalDagar, matsalStorlek }` – standardfrukost och matsalsluncher för *Fyll i standardmåltider*), `inkopsstartdataSkapad` (butikens kategorier och basvaror har lagts in en gång), `bassangM` (senast använda bassänglängd i meter), `stegforslagAvbojt` (dagen då ett stegförslag senast fick *Inte nu*), `progression:<passmallId>` (dagen då ett progressionsförslag för passmallen senast godkändes eller avböjdes – bara pass efter den dagen räknas för nästa förslag), `passUtlagda:<måndag>` (id för de träningsprogram vars pass redan lagts ut den veckan).
 
 ## 4. Relationer
 
@@ -266,7 +272,7 @@ Alla är rena funktioner med tester.
 
 ## 7. Versioner och migreringar
 
-- Databasen har ett versionsnummer (Dexie `db.version(n)`). Version 1 skapas i fas 2. Version 2 (fas 4) lägger till `receptbild` och `receptminiatyr`; migreringen rör inga befintliga poster. Version 3 (fas 5) lägger till `Portion.tinadDatum`, `Maltid.planerat` och index på `maltid.innehall.portionId`; migreringen sätter de nya fälten till `null`. Version 4 (fas 6) lägger till `min`, `max` och `fran` på programmens mål; migreringen sätter dem till `null` och rör inga tabeller.
+- Databasen har ett versionsnummer (Dexie `db.version(n)`). Version 1 skapas i fas 2. Version 2 (fas 4) lägger till `receptbild` och `receptminiatyr`; migreringen rör inga befintliga poster. Version 3 (fas 5) lägger till `Portion.tinadDatum`, `Maltid.planerat` och index på `maltid.innehall.portionId`; migreringen sätter de nya fälten till `null`. Version 4 (fas 6) lägger till `min`, `max` och `fran` på programmens mål; migreringen sätter dem till `null` och rör inga tabeller. Version 5 (fas 7) lägger till `Pass.simning`, `Pass.kalla` och `FysisktTest.typ` samt index på `pass.typ`, `pass.passmallId` och `fysisktTest.typ`; migreringen sätter `simning: null`, `kalla` till `'program'` om passet har en passmall och annars `'eget'`, och `typ: 'annat'` på tester. Befintliga värden skrivs inte över.
 - **Varje schemaändring:** ny version + migrering + test som migrerar data från föregående version.
 - **Migreringar är rena funktioner** på vanliga objekt (`migrera1till2(data) → data`). Samma funktioner används när databasen uppgraderas och när en äldre säkerhetskopia återställs.
 - **Ögonblicksbild före migrering:** hela databasen sparas som JSON i en separat databas (`halsoapp-ogonblicksbilder`) innan uppgraderingen. De tre senaste sparas. Misslyckas migreringen kan den återställas.

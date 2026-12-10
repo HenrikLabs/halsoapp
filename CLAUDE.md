@@ -48,7 +48,8 @@ Kräver Node 22.
 - `src/plan` – rena funktioner för veckoplanen: ångra (`andringar.ts`), tillagningar, portioner, måltider, näring, påminnelser, inköpslista, veckomeny
 - `src/rapport` – rena funktioner för veckorapporten (`veckodata.ts`, `markdown.ts`) och CSV-exporten (`csv.ts`)
 - `src/sondag` – söndagsgenomgångens läge och regler (`flode.ts`), påminnelse om säkerhetskopia
-- `src/vyer` – en fil per vy; `src/vyer/vecka`, `src/vyer/recept`, `src/vyer/rapport` och `src/vyer/sondag` har egna mappar, `src/vyer/installningar` undersidorna Mål, Mat och Inköp
+- `src/traning` – rena funktioner för träning och vanor: pass och simdistans (`pass.ts`), stegförslag (`stegmal.ts`), progression, statistik per vecka, vanor, import av träningsprogram. Databasdelen ligger i `src/db/traning.ts`
+- `src/vyer` – en fil per vy; `src/vyer/vecka`, `src/vyer/recept`, `src/vyer/rapport`, `src/vyer/sondag` och `src/vyer/traning` har egna mappar, `src/vyer/installningar` undersidorna Mål, Mat och Inköp
 - `src/komponenter` – återanvändbara komponenter
 - `src/test` – uppenbart påhittad testdata
 

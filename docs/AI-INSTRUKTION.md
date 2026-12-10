@@ -66,7 +66,7 @@ En veckomeny har "tillagningar" och "maltider".
 ## Program och träningsprogram
 
 - Program: { "namn", "sort" ("huvud" eller "utmaning"), "startdatum", "slutdatum" (null = tills vidare), "beskrivning", "mal": [ { "typ", "varde", "enhet", "text" } ] }. Måltyper: vikt, steg, kcal, protein, pass, vana, annat.
-- Träningsprogram: { "namn", "startdatum", "slutdatum", "pass": [ { "namn", "typ", "veckodagar", "varaktighetMin", "ovningar": [ { "namn", "set", "reps", "sekunder", "belastningKg" } ] } ] }. Passtyper: promenad, kroppsvikt, styrka, kondition, simning, annat.
+- Träningsprogram: { "namn", "startdatum", "slutdatum", "pass": [ { "namn", "typ", "veckodagar", "varaktighetMin", "ovningar": [ { "namn", "set", "reps", "sekunder", "belastningKg" } ] } ] }. Passtyper: promenad, kroppsvikt, styrka, kondition, simning, annat. "veckodagar" är 1–7 där 1 = måndag. Simning anges med tid i minuter; längder och bassäng fyller jag i själv när jag har simmat.
 
 ## Om innehållet
 
