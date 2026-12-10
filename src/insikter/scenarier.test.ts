@@ -7,6 +7,7 @@ import { laggTillDagar } from '../lib/datum'
 import { byggUnderlag, jamn, testmidja, testtagg, type Scenario } from '../test/insiktsdata'
 import { beraknaInsikter } from './insikter'
 import { bedomPlata, dagarMedNoll } from './plata'
+import { beraknaRaTakt } from './takt'
 
 const START = '2027-01-04'
 const DAGAR = 70
@@ -111,6 +112,42 @@ describe('scenario: platå', () => {
     expect(bedomPlata(p, sexDagar).sort).toBe('ingen')
     expect(dagarMedNoll(i.serie, sjunde)).toBe(7)
     expect(bedomPlata(p, sjunde).sort).toBe('plata')
+  })
+})
+
+describe('scenario: platå efter nedgång – hur snabbt den syns', () => {
+  // Sex veckor med −0,7 kg/vecka, sedan stilla. Platån räknas på de enskilda vägningarna.
+  const dagarTillPlata = (fro: number) => {
+    const s: Scenario = { ...bas, fro, dagar: 110, brus: 0.2, intag: () => TDEE, vikt: (d) => (d < 42 ? 100 - 0.1 * d : 100 - 4.2) }
+    const i = beraknaInsikter(byggUnderlag(s), laggTillDagar(START, 109))
+    const p = { serie: i.serie, dagdata: i.dagdata, foljsamhet: i.foljsamhet, kroppsmatt: [] }
+    for (let k = 0; k < 68; k++) if (bedomPlata(p, laggTillDagar(START, 42 + k)).sort === 'plata') return k
+    return Infinity
+  }
+
+  it('syns efter cirka 3–4 veckor (förut cirka 5–6 veckor med trendvikten)', () => {
+    const dagar = [1, 2, 3, 4, 5].map(dagarTillPlata).sort((a, b) => a - b)
+    expect(dagar[2]).toBeGreaterThanOrEqual(19)
+    expect(dagar[2]).toBeLessThanOrEqual(28)
+    expect(dagar.at(-1)).toBeLessThanOrEqual(31)
+  })
+
+  it('en enstaka avvikande vägning bryter inte platån', () => {
+    const avvikare = 60
+    const s: Scenario = { ...bas, vikt: (d) => (d === avvikare ? 97.5 : 95), intag: () => TDEE, brus: 0.3 }
+    const i = beraknaInsikter(byggUnderlag(s), IDAG)
+    expect(i.serie.some((p) => p.datum === laggTillDagar(START, avvikare))).toBe(true)
+    expect(i.plata?.sort).toBe('plata')
+    expect(dagarMedNoll(i.serie, IDAG)).toBeGreaterThanOrEqual(7)
+    const t = beraknaRaTakt(i.serie, IDAG)
+    expect(t.ok && t.uteslutna).toBe(1)
+  })
+
+  it('en långsam men verklig nedgång (−0,25 kg/vecka) blir ingen platå', () => {
+    for (const fro of [1, 2, 3]) {
+      const i = beraknaInsikter(byggUnderlag({ ...bas, fro, vikt: jamn(100, -0.25), brus: 0.2, intag: () => TDEE - 275 }), IDAG)
+      expect(i.plata?.sort).toBe('ingen')
+    }
   })
 })
 

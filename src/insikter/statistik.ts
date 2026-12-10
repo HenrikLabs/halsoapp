@@ -64,3 +64,55 @@ export function t80(df: number): number {
   }
   return df > 120 ? 1.2816 : t
 }
+
+/** t-värden för ett tvåsidigt 95-procentigt intervall (t 0,975) per frihetsgrad. */
+const T95: readonly [number, number][] = [
+  [1, 12.706], [2, 4.303], [3, 3.182], [4, 2.776], [5, 2.571], [6, 2.447], [7, 2.365], [8, 2.306],
+  [9, 2.262], [10, 2.228], [12, 2.179], [15, 2.131], [20, 2.086], [25, 2.06], [30, 2.042], [60, 2.0], [120, 1.98],
+]
+
+/** t-värdet för 95 % med `df` frihetsgrader, på samma sätt som t80. */
+export function t95(df: number): number {
+  if (df < 1) return Infinity
+  let t = 1.96
+  for (const [d, v] of T95) {
+    if (d <= df) t = v
+    else break
+  }
+  return df > 120 ? 1.96 : t
+}
+
+/** Median. null för en tom lista. */
+export function median(varden: readonly number[]): number | null {
+  if (varden.length === 0) return null
+  const s = [...varden].sort((a, b) => a - b)
+  const mitt = Math.floor(s.length / 2)
+  return s.length % 2 === 1 ? (s[mitt] as number) : ((s[mitt - 1] as number) + (s[mitt] as number)) / 2
+}
+
+/** Avvikelser som är större än så här många robusta standardavvikelser räknas som avvikare. */
+export const AVVIKARE_GRANS = 3
+/** Men aldrig mindre än så här många enheter (kg), så att inget tas bort när bruset nästan saknas. */
+export const AVVIKARE_MIN = 0.5
+
+export interface RobustRegression extends Regression {
+  /** Antal punkter som togs bort som avvikare. */
+  uteslutna: number
+}
+
+/**
+ * Regression med skydd mot enstaka avvikare: en vanlig regression, sedan tas punkter bort som
+ * ligger mer än 3 × robust spridning (1,4826 × medianen av avvikelserna) från linjen, minst 0,5.
+ * Därefter räknas regressionen om en gång.
+ */
+export function robustRegression(punkter: readonly Punkt[]): RobustRegression | null {
+  const forsta = linjarRegression(punkter)
+  if (!forsta) return null
+  const avvikelser = punkter.map((p) => Math.abs(p.y - (forsta.skarning + forsta.lutning * p.x)))
+  const spridning = 1.4826 * (median(avvikelser) ?? 0)
+  const grans = Math.max(AVVIKARE_GRANS * spridning, AVVIKARE_MIN)
+  const kvar = punkter.filter((_, i) => (avvikelser[i] ?? 0) <= grans)
+  if (kvar.length === punkter.length) return { ...forsta, uteslutna: 0 }
+  const andra = linjarRegression(kvar)
+  return andra ? { ...andra, uteslutna: punkter.length - kvar.length } : { ...forsta, uteslutna: 0 }
+}

@@ -26,7 +26,9 @@ export function forbranningstext(f: Forbranningsintervall): string {
 export function platatext(p: Plata | null): string | null {
   if (!p || p.sort === 'ingen') return null
   const midja = p.midjaMinskadCm !== null ? ` ${midjatext(p.midjaMinskadCm)}` : ''
-  if (p.sort === 'plata') return `Vikten har stått still i ${p.dagarMedNoll} dagar, med bra data.${midja}`
+  if (p.sort === 'plata') {
+    return `Vikten har stått still i ${p.dagarMedNoll} dagar, räknat på de enskilda vägningarna, med bra data. Trendvikten släpar efter och kan visa en liten nedgång en tid till.${midja}`
+  }
   return `Takten är nära noll sedan ${p.dagarMedNoll} dagar, men underlaget är osäkert: ${p.saknas.join(', ')}.${midja}`
 }
 

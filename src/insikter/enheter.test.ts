@@ -13,7 +13,7 @@ import { STANDARD_INSIKTSINSTALLNINGAR, tolkaInsiktsinstallningar } from './inst
 import { milstolpar } from './milstolpar'
 import { nastaDelmal, periodtext } from './prognos'
 import { intervallKring, stabiliseringslage, upptrappning } from './stabilisering'
-import { linjarRegression, medel, standardavvikelse, t80 } from './statistik'
+import { linjarRegression, median, medel, robustRegression, standardavvikelse, t80, t95 } from './statistik'
 import { beraknaTakt } from './takt'
 
 describe('statistik', () => {
@@ -207,5 +207,33 @@ describe('inställningar', () => {
     expect(tolkaInsiktsinstallningar(undefined)).toEqual(STANDARD_INSIKTSINSTALLNINGAR)
     expect(tolkaInsiktsinstallningar({ golvKcal: 1700, milstolpar: false })).toEqual({ golvKcal: 1700, milstolpar: false })
     expect(tolkaInsiktsinstallningar({ golvKcal: 50 })).toEqual(STANDARD_INSIKTSINSTALLNINGAR)
+  })
+})
+
+describe('robust regression', () => {
+  const linje = Array.from({ length: 15 }, (_, x) => ({ x, y: 95 - 0.05 * x + (x % 2 ? 0.1 : -0.1) }))
+
+  it('utan avvikare blir den samma som en vanlig regression', () => {
+    const r = robustRegression(linje)
+    expect(r?.uteslutna).toBe(0)
+    expect(r?.lutning).toBeCloseTo(linjarRegression(linje)?.lutning ?? NaN, 10)
+  })
+
+  it('en enstaka vägning +3 kg tas bort och påverkar inte lutningen', () => {
+    const med = linje.map((p) => (p.x === 12 ? { ...p, y: p.y + 3 } : p))
+    const r = robustRegression(med)
+    expect(r?.uteslutna).toBe(1)
+    expect(r?.lutning).toBeCloseTo(-0.05, 2)
+    expect(Math.abs((linjarRegression(med)?.lutning ?? 0) + 0.05)).toBeGreaterThan(0.02)
+  })
+
+  it('median och t-värden för 95 %', () => {
+    expect(median([3, 1, 2])).toBe(2)
+    expect(median([4, 1, 3, 2])).toBe(2.5)
+    expect(median([])).toBeNull()
+    expect(t95(10)).toBe(2.228)
+    expect(t95(11)).toBe(2.228)
+    expect(t95(500)).toBe(1.96)
+    expect(t95(10)).toBeGreaterThan(t80(10))
   })
 })

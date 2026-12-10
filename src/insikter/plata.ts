@@ -2,7 +2,8 @@
  * Platå (INSIKTER 4.5, justerat fas 7c). Rena funktioner.
  *
  * Platå: taktintervallet för de senaste 21 dagarna innehåller 0, och har gjort det varje dag de
- * senaste 7 dagarna. Datakvaliteten i 21-dagarsfönstret ska vara god: minst 5 vägningar varje vecka,
+ * senaste 7 dagarna. Takten för platån räknas på de enskilda vägningarna med skydd mot avvikare
+ * (beraknaRaTakt) – trendvikten släpar efter och skulle visa platån flera veckor för sent. Datakvaliteten i 21-dagarsfönstret ska vara god: minst 5 vägningar varje vecka,
  * minst 70 % kompletta dagar och följsamhet minst 80 %. Annars är underlaget osäkert, och det sägs
  * vad som saknas. Har midjan minskat under perioden nämns det.
  */
@@ -20,18 +21,18 @@ import {
   PLATA_MIN_VAGNINGAR_VECKA,
   TAKT_FONSTER_DAGAR,
 } from './konstanter'
-import { beraknaTakt, innehallerNoll } from './takt'
+import { beraknaRaTakt, innehallerNoll } from './takt'
 
 export type Plata =
   | { sort: 'ingen'; dagarMedNoll: number }
   | { sort: 'plata'; dagarMedNoll: number; midjaMinskadCm: number | null }
   | { sort: 'osakert'; dagarMedNoll: number; saknas: string[]; midjaMinskadCm: number | null }
 
-/** Hur många dagar i följd (bakåt från `idag`) taktintervallet har innehållit 0. Högst `max`. */
+/** Hur många dagar i följd (bakåt från `idag`) intervallet för takten på enskilda vägningar har innehållit 0. Högst `max`. */
 export function dagarMedNoll(serie: readonly Trendpunkt[], idag: Datum, max = 60): number {
   let n = 0
   for (; n < max; n++) {
-    const t = beraknaTakt(serie, laggTillDagar(idag, -n))
+    const t = beraknaRaTakt(serie, laggTillDagar(idag, -n))
     if (!t.ok || !innehallerNoll(t)) break
   }
   return n
