@@ -358,7 +358,7 @@ export function tillampaVeckomeny(
       case 'standard': {
         const s = standard.get(normaliseraNamn(m.innehall.namn))
         if (!s) continue
-        innehall = { sort: 'standard', standardmaltidId: s.id }
+        innehall = { sort: 'standard', standardmaltidId: s.id, naring: null }
         break
       }
       case 'matsal':

@@ -381,7 +381,7 @@ describe('scenario: gratäng på söndag, fyra portioner, tre äts och en fryses
   it('ger rätt näring per dag och fryst portion räknas inte', () => {
     const { kopia, tillagning } = gratangScenario({ ...TOMT_PLANLAGE, standardmaltider: [GROT] })
     const id = raknare('x')
-    sattInnehall(kopia, { datum: MANDAG, typ: 'frukost' }, { sort: 'standard', standardmaltidId: GROT.id }, id)
+    sattInnehall(kopia, { datum: MANDAG, typ: 'frukost' }, { sort: 'standard', standardmaltidId: GROT.id, naring: null }, id)
     sattInnehall(kopia, { datum: MANDAG, typ: 'lunch' }, matsalsinnehall(FIKTIV_PROFIL, 'normal', 'kycklinggryta'), id)
 
     // Före bekräftelse är allt planerat.

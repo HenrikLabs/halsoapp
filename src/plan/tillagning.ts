@@ -56,6 +56,8 @@ export function planeraTillagning(
     portioner: antal,
     status: 'planerad',
     lagadDatum: null,
+    betyg: null,
+    betygAnteckning: null,
   })
   const platser = fordelning.maltider.slice(0, antal)
   const frys = Math.min(fordelning.frys, antal - platser.length)

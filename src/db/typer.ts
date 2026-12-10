@@ -163,6 +163,10 @@ export interface Tillagning extends Spara {
   portioner: number
   status: 'planerad' | 'lagad' | 'struken'
   lagadDatum: Datum | null
+  /** Hur blev den? 1–5 efter matlagningen. null = inget betyg. (Schemaversion 6.) */
+  betyg: Skala | null
+  /** Valfri anteckning till betyget. (Schemaversion 6.) */
+  betygAnteckning: string | null
 }
 
 export interface Portion extends Spara {
@@ -179,7 +183,15 @@ export type Maltidstyp = 'frukost' | 'lunch' | 'middag' | 'mellanmal'
 
 export type Maltidsinnehall =
   | { sort: 'portion'; portionId: string }
-  | { sort: 'standard'; standardmaltidId: string }
+  | {
+      sort: 'standard'
+      standardmaltidId: string
+      /**
+       * Låsta värden för just den här måltiden. null = den egna måltidens aktuella värden gäller.
+       * Sätts när en egen måltid får nya värden ”från i dag”, så att tidigare dagar behåller sina. (Schemaversion 6.)
+       */
+      naring: Naring | null
+    }
   | {
       sort: 'matsal'
       storlek: 'latt' | 'normal' | 'stor'
@@ -198,6 +210,46 @@ export interface Maltid extends Spara {
   status: 'planerad' | 'genomford' | 'ej_aten'
   /** Det som var planerat när användaren valde ”Åt något annat”. null = inget avsteg. (Schemaversion 3.) */
   planerat: Maltidsinnehall | null
+  /** Portionsstorlek för portioner och egna måltider: 0,75, 1, 1,25 eller 1,5. Näringen räknas om, portionsförrådet påverkas inte. (Schemaversion 6.) */
+  portionsstorlek: number
+}
+
+/** Kategori för ”+ Extra” och ”+ Alkohol”. (Schemaversion 6.) */
+export type Extrasort = 'snacks' | 'efterratt' | 'dryck' | 'annat' | 'alkohol'
+export type Extrastorlek = 'liten' | 'mellan' | 'stor'
+export type Alkoholdryck = 'ol33' | 'ol50' | 'vin' | 'drink' | 'sprit'
+
+/**
+ * Något utöver måltiderna: snacks och godis, efterrätt, dryck, annat eller alkohol. Flera per dag.
+ * kcal och standardglas är uppskattningar som sparas när posten registreras, så att ändrade
+ * inställningar aldrig skriver om historiken. (Schemaversion 6.)
+ */
+export interface Extra extends Spara {
+  id: string
+  datum: Datum
+  sort: Extrasort
+  /** Storlek för allt utom alkohol. */
+  storlek: Extrastorlek | null
+  /** Dryck för alkohol. */
+  dryck: Alkoholdryck | null
+  antal: number
+  /** Uppskattad energi för alla `antal` tillsammans. */
+  kcal: number
+  /** Standardglas (12 g alkohol) för alla `antal` tillsammans. 0 för annat än alkohol. */
+  standardglas: number
+  text: string | null
+}
+
+export type Taggtyp = 'sjuk' | 'resa' | 'fest' | 'hard_traning' | 'dalig_somn' | 'salt_mat' | 'annat'
+
+/** En markering av en dag eller period (fran–till, båda med). (Schemaversion 6.) */
+export interface Dagstagg extends Spara {
+  id: string
+  typ: Taggtyp
+  fran: Datum
+  till: Datum
+  /** Fritext, främst för ”annat”. */
+  text: string | null
 }
 
 export interface Standardmaltid extends Spara {
@@ -332,6 +384,8 @@ export interface Vana extends Spara {
   aktivTill: Datum | null
   ordning: number
   arkiverad: boolean
+  /** ”alkoholfri”: dagar med registrerad alkohol blir automatiskt Nej. (Schemaversion 6.) */
+  koppling: 'alkoholfri' | null
 }
 
 export interface Vanregistrering extends Spara {

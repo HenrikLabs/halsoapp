@@ -206,7 +206,7 @@ export async function laggTillVana(db: StadigDatabas, namn: string, fraga: strin
   return db.transaction('rw', [db.vana, db.handelse], async () => {
     const vanor = await db.vana.toArray()
     if (!kanLaggaTillVana(vanor, datum)) return `Högst ${MAX_AKTIVA_VANOR} vanor kan vara aktiva samtidigt.`
-    const vana: Vana = { id: crypto.randomUUID(), namn, fraga, aktivFran: datum, aktivTill: null, ordning: nastaOrdning(vanor), arkiverad: false, skapad: nu, andrad: nu }
+    const vana: Vana = { id: crypto.randomUUID(), namn, fraga, aktivFran: datum, aktivTill: null, ordning: nastaOrdning(vanor), arkiverad: false, koppling: null, skapad: nu, andrad: nu }
     await db.vana.add(vana)
     await db.handelse.add({ id: crypto.randomUUID(), tidpunkt: nu, datum, typ: 'vana', text: `Ny vana: ${namn}` })
     return null

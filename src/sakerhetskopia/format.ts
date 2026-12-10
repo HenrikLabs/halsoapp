@@ -118,10 +118,13 @@ export function sammanfatta(kopia: Sakerhetskopia): Sammanfattning {
   let till: Datum | null = null
   for (const namn of TABELLER_MED_DATUM) {
     for (const post of kopia.data[namn] ?? []) {
-      const datum = (post as { datum?: unknown }).datum
-      if (typeof datum !== 'string' || !arGiltigtDatum(datum)) continue
-      if (fran === null || datum < fran) fran = datum
-      if (till === null || datum > till) till = datum
+      // Markerade dagar (dagstagg) har fran och till i stället för datum.
+      const p = post as { datum?: unknown; fran?: unknown; till?: unknown }
+      for (const datum of [p.datum, p.fran, p.till]) {
+        if (typeof datum !== 'string' || !arGiltigtDatum(datum)) continue
+        if (fran === null || datum < fran) fran = datum
+        if (till === null || datum > till) till = datum
+      }
     }
   }
   return {

@@ -39,6 +39,8 @@ const TABELLNAMN: Record<string, string> = {
   vana: 'Vanor',
   vanregistrering: 'Vanregistreringar',
   handelse: 'Händelser',
+  extra: 'Extra och alkohol',
+  dagstagg: 'Markerade dagar',
 }
 
 export function tabellnamn(namn: string): string {

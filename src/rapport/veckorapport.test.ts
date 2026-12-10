@@ -32,7 +32,7 @@ const dagsloggar: Dagslogg[] = [
 ]
 
 const gratang: Tillagning = {
-  ...spara, id: 't1', receptId: 'r1', receptNamn: 'Testgratäng', datum: '2027-01-10', portioner: 4, status: 'lagad', lagadDatum: '2027-01-10',
+  ...spara, id: 't1', receptId: 'r1', receptNamn: 'Testgratäng', datum: '2027-01-10', portioner: 4, status: 'lagad', lagadDatum: '2027-01-10', betyg: null, betygAnteckning: null,
   naringPerPortion: { kcal: 500, protein: 48, kolhydrater: null, fett: null, fiber: null },
 }
 const portion = (id: string, status: Portion['status'] = 'tillganglig', andrad = NU): Portion => ({
@@ -44,7 +44,7 @@ const frukost: Standardmaltid = {
 }
 let n = 0
 const maltid = (datum: string, typ: Maltid['typ'], innehall: Maltidsinnehall, status: Maltid['status'] = 'genomford', planerat: Maltidsinnehall | null = null): Maltid => ({
-  ...spara, id: `m${++n}`, datum, typ, innehall, status, planerat,
+  ...spara, id: `m${++n}`, datum, typ, innehall, status, planerat, portionsstorlek: 1,
 })
 const matsal = (storlek: 'normal' | 'stor', beskrivning: string, kcal: number, protein: number): Maltidsinnehall => ({ sort: 'matsal', storlek, beskrivning, kcal, protein })
 
@@ -54,20 +54,20 @@ const lage: Planlage = {
   standardmaltider: [frukost],
   maltider: [
     // mån: komplett – 350 + 700 + 500 = 1 550 kcal, 12 + 40 + 48 = 100 g
-    maltid('2027-01-11', 'frukost', { sort: 'standard', standardmaltidId: 's1' }),
+    maltid('2027-01-11', 'frukost', { sort: 'standard', standardmaltidId: 's1', naring: null }),
     maltid('2027-01-11', 'lunch', matsal('normal', 'testgryta', 700, 40)),
     maltid('2027-01-11', 'middag', { sort: 'portion', portionId: 'p1' }),
     // tis: okänd lunch – ofullständig
     maltid('2027-01-12', 'lunch', { sort: 'okant' }),
     maltid('2027-01-12', 'middag', { sort: 'portion', portionId: 'p2' }),
     // ons: åt något annat – komplett energi, protein okänt
-    maltid('2027-01-13', 'frukost', { sort: 'standard', standardmaltidId: 's1' }),
+    maltid('2027-01-13', 'frukost', { sort: 'standard', standardmaltidId: 's1', naring: null }),
     maltid('2027-01-13', 'middag', { sort: 'ute', beskrivning: 'testpizza', kcal: 900 }, 'genomford', { sort: 'portion', portionId: 'p3' }),
     // tor: inga måltider
     // fre: planerad men inte bekräftad
     maltid('2027-01-15', 'middag', { sort: 'portion', portionId: 'p3' }, 'planerad'),
     // lör: frukosten åts inte, stor matsalslunch – komplett 900 kcal, 50 g
-    maltid('2027-01-16', 'frukost', { sort: 'standard', standardmaltidId: 's1' }, 'ej_aten'),
+    maltid('2027-01-16', 'frukost', { sort: 'standard', standardmaltidId: 's1', naring: null }, 'ej_aten'),
     maltid('2027-01-16', 'lunch', matsal('stor', 'testsoppa', 900, 50)),
     // sön (i dag): planerad
     maltid('2027-01-17', 'middag', { sort: 'portion', portionId: 'p5' }, 'planerad'),

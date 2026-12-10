@@ -191,7 +191,7 @@ describe('aktivitet per vecka', () => {
 
 describe('vanor', () => {
   const vana = (id: string, ordning: number, ext: Partial<Vana> = {}): Vana => ({
-    id, namn: `Testvana ${id}`, fraga: 'Testfråga?', aktivFran: '2027-01-01', aktivTill: null, ordning, arkiverad: false, skapad: NU, andrad: NU, ...ext,
+    id, namn: `Testvana ${id}`, fraga: 'Testfråga?', aktivFran: '2027-01-01', aktivTill: null, ordning, arkiverad: false, koppling: null, skapad: NU, andrad: NU, ...ext,
   })
   const reg = (datum: string, vanaId: string, uppfylld: boolean): Vanregistrering => ({ datum, vanaId, uppfylld, skapad: NU, andrad: NU })
 

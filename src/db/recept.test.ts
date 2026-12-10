@@ -77,7 +77,7 @@ describe('exempelrecepten', () => {
     const [forsta] = await db.recept.toArray()
     await db.tillagning.put({
       id: 't1', receptId: forsta?.id ?? '', receptNamn: 'x', naringPerPortion: FIKTIVT_RECEPT.naringPerPortion,
-      datum: '2027-01-10', portioner: 4, status: 'planerad', lagadDatum: null, skapad: NU, andrad: NU,
+      datum: '2027-01-10', portioner: 4, status: 'planerad', lagadDatum: null, betyg: null, betygAnteckning: null, skapad: NU, andrad: NU,
     })
     await taBortExempelrecept(db, NU)
     const kvar = await db.recept.toArray()
@@ -126,7 +126,7 @@ describe('planerade tillagningar följer receptet', () => {
   it('ny näring och nytt namn följer med till planerade men inte lagade tillagningar', async () => {
     const db = await oppnaDatabas(uniktNamn())
     const nu = '2027-01-10T18:00:00+01:00'
-    const bas = { receptId: FIKTIVT_RECEPT.id, receptNamn: FIKTIVT_RECEPT.namn, naringPerPortion: FIKTIVT_RECEPT.naringPerPortion, datum: '2027-01-10', portioner: 4, lagadDatum: null, skapad: nu, andrad: nu }
+    const bas = { receptId: FIKTIVT_RECEPT.id, receptNamn: FIKTIVT_RECEPT.namn, naringPerPortion: FIKTIVT_RECEPT.naringPerPortion, datum: '2027-01-10', portioner: 4, lagadDatum: null, betyg: null, betygAnteckning: null, skapad: nu, andrad: nu }
     await db.recept.put(FIKTIVT_RECEPT)
     await db.tillagning.bulkPut([
       { ...bas, id: 'planerad', status: 'planerad' },

@@ -282,7 +282,7 @@ export function Innehallsval({
           </h3>
           <div className="val-knappar">
             {standard.map((s) => (
-              <button key={s.id} type="button" className="val-knapp" onClick={() => onValj({ sort: 'standard', standardmaltidId: s.id })}>
+              <button key={s.id} type="button" className="val-knapp" onClick={() => onValj({ sort: 'standard', standardmaltidId: s.id, naring: null })}>
                 {s.namn}
                 {saknarNaring(s.naring) && <span className="varningstext"> · näring saknas</span>}
               </button>

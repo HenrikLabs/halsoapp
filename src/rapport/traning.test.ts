@@ -34,6 +34,7 @@ const vana = (id: string, namn: string, ordning: number, aktivFran = '2027-01-01
   aktivTill: null,
   ordning,
   arkiverad: false,
+  koppling: null,
 })
 const vanor = [vana('v2', 'Testvana två', 2, '2027-01-14'), vana('v1', 'Testvana ett', 1)]
 const svar = (datum: string, vanaId: string, uppfylld: boolean): Vanregistrering => ({ ...spara, datum, vanaId, uppfylld })

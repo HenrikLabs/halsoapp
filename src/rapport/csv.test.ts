@@ -46,13 +46,13 @@ describe('historik som CSV', () => {
 
   it('tar med näringen per dag uppdelad i känt och uppskattat, och räknar måltider utan näring', () => {
     const maltid = (id: string, datum: string, innehall: Maltid['innehall'], status: Maltid['status'] = 'genomford'): Maltid => ({
-      ...spara, id, datum, typ: 'lunch', innehall, status, planerat: null,
+      ...spara, id, datum, typ: 'lunch', innehall, status, planerat: null, portionsstorlek: 1,
     })
     const lage: Planlage = {
       ...tomt,
       standardmaltider: [{ ...spara, id: 's', namn: 'Test', typ: 'frukost', beskrivning: null, arkiverad: false, naring: { kcal: 400, protein: 20, kolhydrater: null, fett: null, fiber: null } }],
       maltider: [
-        maltid('a', '2027-01-11', { sort: 'standard', standardmaltidId: 's' }),
+        maltid('a', '2027-01-11', { sort: 'standard', standardmaltidId: 's', naring: null }),
         { ...maltid('b', '2027-01-11', { sort: 'matsal', storlek: 'normal', beskrivning: null, kcal: 700, protein: 40 }), typ: 'middag' },
         { ...maltid('c', '2027-01-11', { sort: 'okant' }), typ: 'mellanmal' },
         // Framtida och planerade måltider skapar inga rader.

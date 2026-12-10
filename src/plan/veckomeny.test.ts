@@ -134,7 +134,7 @@ describe('import av veckomeny', () => {
     const behall = importera(MENY, fore, 'behall').lage
     expect(maltidPa(behall, { datum: '2027-01-11', typ: 'frukost' })!.innehall).toEqual({ sort: 'okant' })
     const ersatt = importera(MENY, fore, 'ersatt').lage
-    expect(maltidPa(ersatt, { datum: '2027-01-11', typ: 'frukost' })!.innehall).toEqual({ sort: 'standard', standardmaltidId: 's-grot' })
+    expect(maltidPa(ersatt, { datum: '2027-01-11', typ: 'frukost' })!.innehall).toEqual({ sort: 'standard', standardmaltidId: 's-grot', naring: null })
     expect(maltidPa(ersatt, { datum: '2027-01-11', typ: 'lunch' })!.innehall).toEqual({ sort: 'okant' })
   })
 
@@ -162,7 +162,7 @@ describe('import av veckomeny', () => {
     const smoothie = lage.standardmaltider.find((s) => s.namn === 'testsmoothie')!
     expect(smoothie).toMatchObject({ typ: 'frukost', beskrivning: 'bär och yoghurt', naring: { kcal: 300, protein: 20 } })
     // Måltiden använder den nya standardmåltiden och räknas som känd.
-    expect(maltidPa(lage, { datum: '2027-01-12', typ: 'frukost' })!.innehall).toEqual({ sort: 'standard', standardmaltidId: smoothie.id })
+    expect(maltidPa(lage, { datum: '2027-01-12', typ: 'frukost' })!.innehall).toEqual({ sort: 'standard', standardmaltidId: smoothie.id, naring: null })
     expect(dagsnaring(lage, '2027-01-12').planerat.saknas).toBe(0)
 
     // Appens version behålls.

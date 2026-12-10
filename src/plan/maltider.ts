@@ -86,7 +86,7 @@ export function sattInnehall(kopia: Arbetskopia, plats: Plats, innehall: Maltids
     if (ny.status === 'genomford') atPortion(kopia, innehall)
     return ny
   }
-  return kopia.satt('maltid', { id: nyttId(), datum: plats.datum, typ: plats.typ, innehall, status: 'planerad', planerat: null })
+  return kopia.satt('maltid', { id: nyttId(), datum: plats.datum, typ: plats.typ, innehall, status: 'planerad', planerat: null, portionsstorlek: 1 })
 }
 
 /** Tar bort en måltid. En uppäten portion blir tillgänglig igen. */
@@ -117,9 +117,9 @@ export function atNagotAnnat(kopia: Arbetskopia, plats: Plats, avsteg: Avsteg, n
   const befintlig = maltidPa(kopia.lage(), plats)
   if (!befintlig) {
     if (avsteg === 'ej_aten') {
-      return kopia.satt('maltid', { id: nyttId(), ...plats, innehall: { sort: 'okant' }, status: 'ej_aten', planerat: null })
+      return kopia.satt('maltid', { id: nyttId(), ...plats, innehall: { sort: 'okant' }, status: 'ej_aten', planerat: null, portionsstorlek: 1 })
     }
-    const ny = kopia.satt('maltid', { id: nyttId(), ...plats, innehall: avsteg, status: 'genomford', planerat: null })
+    const ny = kopia.satt('maltid', { id: nyttId(), ...plats, innehall: avsteg, status: 'genomford', planerat: null, portionsstorlek: 1 })
     atPortion(kopia, avsteg)
     return ny
   }
@@ -212,6 +212,8 @@ export function kopieraVecka(
       portioner: t.portioner,
       status: 'planerad',
       lagadDatum: null,
+      betyg: null,
+      betygAnteckning: null,
     })
     const gamla = lage.portioner.filter((p) => p.tillagningId === t.id)
     const antal = Math.max(t.portioner, gamla.length)
@@ -254,7 +256,7 @@ export function kopieraVecka(
     } else {
       innehall = kalla
     }
-    kopia.satt('maltid', { id: nyttId(), ...plats, innehall, status: 'planerad', planerat: null })
+    kopia.satt('maltid', { id: nyttId(), ...plats, innehall, status: 'planerad', planerat: null, portionsstorlek: 1 })
     resultat.maltider++
   }
   return resultat
@@ -284,11 +286,11 @@ export function fyllStandardvecka(
   for (let i = 0; i < 7; i++) {
     const datum = laggTillDagar(mandag, i)
     if (frukost && !maltidPa(kopia.lage(), { datum, typ: 'frukost' })) {
-      kopia.satt('maltid', { id: nyttId(), datum, typ: 'frukost', innehall: { sort: 'standard', standardmaltidId: frukost.id }, status: 'planerad', planerat: null })
+      kopia.satt('maltid', { id: nyttId(), datum, typ: 'frukost', innehall: { sort: 'standard', standardmaltidId: frukost.id, naring: null }, status: 'planerad', planerat: null, portionsstorlek: 1 })
       antal++
     }
     if (mall.matsalDagar.includes(veckodag(datum)) && !maltidPa(kopia.lage(), { datum, typ: 'lunch' })) {
-      kopia.satt('maltid', { id: nyttId(), datum, typ: 'lunch', innehall: matsalsinnehall(profil, mall.matsalStorlek, null), status: 'planerad', planerat: null })
+      kopia.satt('maltid', { id: nyttId(), datum, typ: 'lunch', innehall: matsalsinnehall(profil, mall.matsalStorlek, null), status: 'planerad', planerat: null, portionsstorlek: 1 })
       antal++
     }
   }

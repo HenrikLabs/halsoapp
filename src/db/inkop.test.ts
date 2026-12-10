@@ -48,6 +48,8 @@ async function nyDatabas() {
     portioner: 4,
     status: 'planerad',
     lagadDatum: null,
+    betyg: null,
+    betygAnteckning: null,
     skapad: NU,
     andrad: NU,
   })
