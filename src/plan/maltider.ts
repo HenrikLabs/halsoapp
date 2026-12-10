@@ -7,8 +7,9 @@
  */
 import type { Datum } from '../lib/datum'
 import { dagarMellan, laggTillDagar, veckodag } from '../lib/datum'
-import type { Maltid, Maltidsinnehall, Maltidstyp, Profil, Standardmaltid } from '../db/typer'
+import type { Maltid, Maltidsinnehall, Maltidstyp, Naring, Profil, Standardmaltid } from '../db/typer'
 import type { Arbetskopia, Planlage } from './andringar'
+import { harPortionsstorlek, maltidsnaring, PORTIONSSTORLEKAR } from './naring'
 
 export const MALTIDSTYPER: readonly Maltidstyp[] = ['frukost', 'lunch', 'middag', 'mellanmal']
 
@@ -68,25 +69,137 @@ export function matsalsinnehall(
   return { sort: 'matsal', storlek, beskrivning, kcal: varden.kcal, protein: varden.protein }
 }
 
+/* ---------- Portionsstorlek ---------- */
+
+/** Senaste portionsstorlek per recept (`recept:<id>`) och egen måltid (`egen:<id>`). Sparas i meta under `portionsminne`. */
+export type Portionsminne = Readonly<Record<string, number>>
+
+export function tolkaPortionsminne(varde: unknown): Record<string, number> {
+  const resultat: Record<string, number> = {}
+  if (!varde || typeof varde !== 'object') return resultat
+  for (const [k, v] of Object.entries(varde)) if (typeof v === 'number' && PORTIONSSTORLEKAR.includes(v)) resultat[k] = v
+  return resultat
+}
+
+/** Nyckeln i portionsminnet för ett innehåll, eller null om storleken inte gäller (matsal, ute, okänt). */
+export function portionsminnesnyckel(innehall: Maltidsinnehall, lage: Pick<Planlage, 'portioner' | 'tillagningar'>): string | null {
+  if (innehall.sort === 'standard') return `egen:${innehall.standardmaltidId}`
+  if (innehall.sort !== 'portion') return null
+  const p = lage.portioner.find((x) => x.id === innehall.portionId)
+  const t = p && lage.tillagningar.find((x) => x.id === p.tillagningId)
+  return t ? `recept:${t.receptId}` : null
+}
+
+/** Storleken som föreslås för ett innehåll: senaste valet, annars 1. */
+export function foreslagenStorlek(innehall: Maltidsinnehall, lage: Pick<Planlage, 'portioner' | 'tillagningar'>, minne: Portionsminne | undefined): number {
+  const nyckel = portionsminnesnyckel(innehall, lage)
+  return (nyckel && minne?.[nyckel]) || 1
+}
+
+/** Sätter portionsstorleken på en måltid. Portionsförrådet påverkas inte. */
+export function sattPortionsstorlek(kopia: Arbetskopia, maltidId: string, storlek: number): Maltid | undefined {
+  const m = kopia.hamta('maltid', maltidId)
+  if (!m || !harPortionsstorlek(m.innehall) || !PORTIONSSTORLEKAR.includes(storlek)) return m
+  return m.portionsstorlek === storlek ? m : kopia.andra('maltid', m.id, { portionsstorlek: storlek })
+}
+
 /**
  * Sätter innehållet på en plats. Finns en måltid där byts innehållet; en portion den hade blir ledig.
  * Används en portion som redan hör till en annan planerad måltid, flyttas den hit och den andra platsen töms.
+ * Portionsstorleken blir den senast valda för receptet eller den egna måltiden (annars 1).
  */
-export function sattInnehall(kopia: Arbetskopia, plats: Plats, innehall: Maltidsinnehall, nyttId: Nyttid): Maltid {
+export function sattInnehall(kopia: Arbetskopia, plats: Plats, innehall: Maltidsinnehall, nyttId: Nyttid, minne?: Portionsminne): Maltid {
   if (innehall.sort === 'portion') {
     const annan = portionensMaltid(kopia.lage(), innehall.portionId)
     if (annan && (annan.datum !== plats.datum || annan.typ !== plats.typ)) kopia.taBort('maltid', annan.id)
   }
+  const portionsstorlek = foreslagenStorlek(innehall, kopia.lage(), minne)
   const befintlig = maltidPa(kopia.lage(), plats)
   if (befintlig) {
     if (befintlig.innehall.sort === 'portion' && !(innehall.sort === 'portion' && innehall.portionId === befintlig.innehall.portionId)) {
       slappPortion(kopia, befintlig.innehall)
     }
-    const ny = kopia.andra('maltid', befintlig.id, { innehall })
+    const sammaKalla = portionsminnesnyckel(befintlig.innehall, kopia.lage()) === portionsminnesnyckel(innehall, kopia.lage())
+    const ny = kopia.andra('maltid', befintlig.id, { innehall, portionsstorlek: sammaKalla ? befintlig.portionsstorlek : portionsstorlek })
     if (ny.status === 'genomford') atPortion(kopia, innehall)
     return ny
   }
-  return kopia.satt('maltid', { id: nyttId(), datum: plats.datum, typ: plats.typ, innehall, status: 'planerad', planerat: null, portionsstorlek: 1 })
+  return kopia.satt('maltid', { id: nyttId(), datum: plats.datum, typ: plats.typ, innehall, status: 'planerad', planerat: null, portionsstorlek })
+}
+
+/** ”Åts inte” med ett tryck: känt, 0 kcal. Fungerar även på en tom plats. En portion blir ledig. */
+export function atsInte(kopia: Arbetskopia, plats: Plats, nyttId: Nyttid): Maltid {
+  return atNagotAnnat(kopia, plats, 'ej_aten', nyttId)
+}
+
+/* ---------- Mina måltider ---------- */
+
+function skalaNaring(n: Naring, faktor: number): Naring {
+  const s = (x: number | null) => (x === null ? null : Math.round(x * faktor * 10) / 10)
+  return { kcal: s(n.kcal), protein: s(n.protein), kolhydrater: s(n.kolhydrater), fett: s(n.fett), fiber: s(n.fiber) }
+}
+
+/** Näringen för en måltid som egen måltid: per portion × storlek, med alla fält som finns. */
+export function naringForEgenMaltid(maltid: Pick<Maltid, 'innehall' | 'portionsstorlek'>, lage: Planlage): Naring {
+  const i = maltid.innehall
+  const tom: Naring = { kcal: null, protein: null, kolhydrater: null, fett: null, fiber: null }
+  if (i.sort === 'portion') {
+    const p = lage.portioner.find((x) => x.id === i.portionId)
+    const t = p && lage.tillagningar.find((x) => x.id === p.tillagningId)
+    return t ? skalaNaring(t.naringPerPortion, maltid.portionsstorlek) : tom
+  }
+  if (i.sort === 'standard') {
+    const s = lage.standardmaltider.find((x) => x.id === i.standardmaltidId)
+    const n = i.naring ?? s?.naring
+    return n ? skalaNaring(n, maltid.portionsstorlek) : tom
+  }
+  if (i.sort === 'matsal') return { ...tom, kcal: i.kcal, protein: i.protein }
+  if (i.sort === 'ute') return { ...tom, kcal: i.kcal }
+  return tom
+}
+
+/** ”Spara som min måltid”: ny egen måltid med namn, typ och näring. Ger den. */
+export function sparaSomMinMaltid(
+  kopia: Arbetskopia,
+  falt: { namn: string; typ: Maltidstyp; beskrivning: string | null; naring: Naring },
+  nyttId: Nyttid,
+): Standardmaltid | null {
+  const namn = falt.namn.trim()
+  if (namn === '') return null
+  return kopia.satt('standardmaltid', { id: nyttId(), namn, typ: falt.typ, beskrivning: falt.beskrivning?.trim() || null, naring: { ...falt.naring }, arkiverad: false })
+}
+
+/** Förslag på namn när en måltid sparas som egen. */
+export function namnForEgenMaltid(maltid: Pick<Maltid, 'innehall'>, lage: Planlage): string {
+  const i = maltid.innehall
+  if (i.sort === 'matsal') return i.beskrivning ?? `Matsal, ${i.storlek === 'latt' ? 'lätt' : i.storlek}`
+  if (i.sort === 'ute') return i.beskrivning ?? 'Äts ute'
+  if (i.sort === 'okant') return ''
+  return maltidsnaring(maltid, lage).namn
+}
+
+/**
+ * Ändrar näringen på en egen måltid. Med `franDatum` behåller måltider före den dagen sina gamla
+ * värden (de låses på måltiden); utan gäller de nya värdena alla dagar, även bakåt.
+ * Måltider som redan har låsta värden ändras aldrig.
+ */
+export function andraEgenMaltid(kopia: Arbetskopia, standardmaltidId: string, naring: Naring, franDatum: Datum | null): void {
+  const s = kopia.hamta('standardmaltid', standardmaltidId)
+  if (!s) return
+  if (franDatum !== null) {
+    for (const m of kopia.alla('maltid')) {
+      if (m.datum >= franDatum || m.innehall.sort !== 'standard' || m.innehall.standardmaltidId !== s.id || m.innehall.naring !== null) continue
+      kopia.andra('maltid', m.id, { innehall: { ...m.innehall, naring: { ...s.naring } } })
+    }
+  }
+  kopia.andra('standardmaltid', s.id, { naring: { ...naring } })
+}
+
+/** Måltider som använder den egna måltiden utan låsta värden före ett datum – de som påverkas av ”även bakåt”. */
+export function egenMaltidAnvandBakat(lage: Pick<Planlage, 'maltider'>, standardmaltidId: string, fore: Datum): number {
+  return lage.maltider.filter(
+    (m) => m.datum < fore && m.innehall.sort === 'standard' && m.innehall.standardmaltidId === standardmaltidId && m.innehall.naring === null && m.status !== 'ej_aten',
+  ).length
 }
 
 /** Tar bort en måltid. En uppäten portion blir tillgänglig igen. */
@@ -262,15 +375,17 @@ export function kopieraVecka(
   return resultat
 }
 
-/** Veckomallen: standardfrukost varje dag och matsalslunch vissa veckodagar. Sparas i meta. */
+/** Veckomallen: standardfrukost varje dag, matsalslunch och rester som lunch vissa veckodagar. Sparas i meta. */
 export interface Veckomall {
   frukostId: string | null
   /** ISO-veckodagar (1 = måndag) med matsalslunch. */
   matsalDagar: number[]
   matsalStorlek: 'latt' | 'normal' | 'stor'
+  /** ISO-veckodagar då lunchen normalt är rester hemifrån. En dag är aldrig både matsal och rester. */
+  resterDagar: number[]
 }
 
-export const STANDARD_VECKOMALL: Veckomall = { frukostId: null, matsalDagar: [1, 2, 3, 4, 5], matsalStorlek: 'normal' }
+export const STANDARD_VECKOMALL: Veckomall = { frukostId: null, matsalDagar: [1, 2, 3, 4, 5], matsalStorlek: 'normal', resterDagar: [] }
 
 /** Fyller tomma platser i veckan enligt mallen. Fyllda platser lämnas orörda. Ger antal nya måltider. */
 export function fyllStandardvecka(

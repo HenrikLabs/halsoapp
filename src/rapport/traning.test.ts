@@ -12,7 +12,7 @@ const NU = '2027-01-10T19:30:00+01:00'
 const spara = { skapad: NU, andrad: NU }
 const MANDAG = '2027-01-11'
 const SONDAG = '2027-01-17'
-const tomt: Planlage = { tillagningar: [], portioner: [], maltider: [], standardmaltider: [] }
+const tomt: Planlage = { tillagningar: [], portioner: [], maltider: [], standardmaltider: [], extra: [] }
 
 const pass = [
   nyttPass('p1', '2027-01-11', { typ: 'simning', varaktighetMin: 35, distansKm: 1, simning: { langder: 40, bassangM: 25 }, anstrangning: 3 }, NU),

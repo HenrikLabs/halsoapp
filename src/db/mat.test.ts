@@ -32,8 +32,8 @@ describe('inställningar för mat', () => {
   it('veckomallen har förval och sparas', async () => {
     const db = await nyDatabas()
     expect(await lasVeckomall(db)).toEqual(STANDARD_VECKOMALL)
-    await sparaVeckomall(db, { frukostId: 'x', matsalDagar: [1, 3], matsalStorlek: 'stor' })
-    expect(await lasVeckomall(db)).toEqual({ frukostId: 'x', matsalDagar: [1, 3], matsalStorlek: 'stor' })
+    await sparaVeckomall(db, { frukostId: 'x', matsalDagar: [1, 3], matsalStorlek: 'stor', resterDagar: [2] })
+    expect(await lasVeckomall(db)).toEqual({ frukostId: 'x', matsalDagar: [1, 3], matsalStorlek: 'stor', resterDagar: [2] })
   })
 
   it('ändrar kylhållbarhet och matsalsvärden utan att röra resten av profilen', async () => {

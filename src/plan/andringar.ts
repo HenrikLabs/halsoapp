@@ -4,7 +4,7 @@
  * angra() skriver tillbaka det som fanns före – allt i en transaktion.
  */
 import type { StadigDatabas } from '../db/databas'
-import type { Maltid, Portion, Standardmaltid, Tidpunkt, Tillagning } from '../db/typer'
+import type { Extra, Maltid, Portion, Standardmaltid, Tidpunkt, Tillagning } from '../db/typer'
 
 export interface Andring {
   tabell: string
@@ -16,17 +16,19 @@ export interface Andring {
   efter: unknown
 }
 
-/** Det planen bygger på: tillagningar, portioner, måltider och standardmåltider. */
+/** Det planen bygger på: tillagningar, portioner, måltider, standardmåltider (mina måltider) och extra. */
 export interface Planlage {
   tillagningar: readonly Tillagning[]
   portioner: readonly Portion[]
   maltider: readonly Maltid[]
   standardmaltider: readonly Standardmaltid[]
+  /** Snacks, efterrätt, dryck, annat och alkohol. (Schemaversion 6.) */
+  extra: readonly Extra[]
 }
 
-export const TOMT_PLANLAGE: Planlage = { tillagningar: [], portioner: [], maltider: [], standardmaltider: [] }
+export const TOMT_PLANLAGE: Planlage = { tillagningar: [], portioner: [], maltider: [], standardmaltider: [], extra: [] }
 
-type Planposter = { tillagning: Tillagning; portion: Portion; maltid: Maltid; standardmaltid: Standardmaltid }
+type Planposter = { tillagning: Tillagning; portion: Portion; maltid: Maltid; standardmaltid: Standardmaltid; extra: Extra }
 export type Plantabell = keyof Planposter
 
 /**
@@ -47,6 +49,7 @@ export class Arbetskopia {
       portion: new Map(lage.portioner.map((p) => [p.id, p])),
       maltid: new Map(lage.maltider.map((p) => [p.id, p])),
       standardmaltid: new Map(lage.standardmaltider.map((p) => [p.id, p])),
+      extra: new Map(lage.extra.map((p) => [p.id, p])),
     }
   }
 
@@ -65,6 +68,7 @@ export class Arbetskopia {
       portioner: this.alla('portion'),
       maltider: this.alla('maltid'),
       standardmaltider: this.alla('standardmaltid'),
+      extra: this.alla('extra'),
     }
   }
 
@@ -153,13 +157,14 @@ export function angra(db: StadigDatabas, andringar: readonly Andring[]): Promise
 
 /** Läser planens tabeller. */
 export async function lasPlanlage(db: StadigDatabas): Promise<Planlage> {
-  const [tillagningar, portioner, maltider, standardmaltider] = await Promise.all([
+  const [tillagningar, portioner, maltider, standardmaltider, extra] = await Promise.all([
     db.tillagning.toArray(),
     db.portion.toArray(),
     db.maltid.toArray(),
     db.standardmaltid.toArray(),
+    db.extra.toArray(),
   ])
-  return { tillagningar, portioner, maltider, standardmaltider }
+  return { tillagningar, portioner, maltider, standardmaltider, extra }
 }
 
 /** Kör en ren planändring mot databasen och returnerar ändringarna (för Ångra). */

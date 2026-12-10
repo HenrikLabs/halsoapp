@@ -121,7 +121,7 @@ describe('planera en tillagning', () => {
   it('ta bort en planerad tillagning tar bort portioner och måltider', () => {
     const { kopia, tillagning } = gratangScenario()
     expect(taBortTillagning(kopia, tillagning.id)).toBeNull()
-    expect(kopia.lage()).toEqual({ tillagningar: [], portioner: [], maltider: [], standardmaltider: [] })
+    expect(kopia.lage()).toEqual({ tillagningar: [], portioner: [], maltider: [], standardmaltider: [], extra: [] })
     expect(kopia.andringar()).toEqual([])
   })
 
@@ -239,11 +239,11 @@ describe('måltider', () => {
   it('fyller standardveckan bara på tomma platser', () => {
     const { kopia, id } = gratangScenario({ ...TOMT_PLANLAGE, standardmaltider: [GROT] })
     sattInnehall(kopia, { datum: MANDAG, typ: 'lunch' }, { sort: 'okant' }, id)
-    const antal = fyllStandardvecka(kopia, MANDAG, { frukostId: GROT.id, matsalDagar: [1, 2, 3, 4, 5], matsalStorlek: 'normal' }, FIKTIV_PROFIL, [GROT], id)
+    const antal = fyllStandardvecka(kopia, MANDAG, { frukostId: GROT.id, matsalDagar: [1, 2, 3, 4, 5], matsalStorlek: 'normal', resterDagar: [] }, FIKTIV_PROFIL, [GROT], id)
     expect(antal).toBe(7 + 4)
     expect(maltidPa(kopia.lage(), { datum: MANDAG, typ: 'lunch' })?.innehall.sort).toBe('okant')
     expect(maltidPa(kopia.lage(), { datum: '2027-01-16', typ: 'lunch' })).toBeUndefined()
-    expect(fyllStandardvecka(kopia, MANDAG, { frukostId: GROT.id, matsalDagar: [1, 2, 3, 4, 5], matsalStorlek: 'normal' }, FIKTIV_PROFIL, [GROT], id)).toBe(0)
+    expect(fyllStandardvecka(kopia, MANDAG, { frukostId: GROT.id, matsalDagar: [1, 2, 3, 4, 5], matsalStorlek: 'normal', resterDagar: [] }, FIKTIV_PROFIL, [GROT], id)).toBe(0)
   })
 })
 
@@ -361,7 +361,7 @@ describe('ångra', () => {
 
     await angra(db, forsta)
     const tomt = await lasPlanlage(db)
-    expect(tomt).toEqual({ tillagningar: [], portioner: [], maltider: [], standardmaltider: [] })
+    expect(tomt).toEqual({ tillagningar: [], portioner: [], maltider: [], standardmaltider: [], extra: [] })
   })
 
   it('slår ihop ändringar på samma post', async () => {

@@ -52,6 +52,7 @@ const lage: Planlage = {
   tillagningar: [gratang],
   portioner: [portion('p1', 'uppaten'), portion('p2', 'uppaten'), portion('p3'), portion('p4', 'kastad', '2027-01-14T20:00:00+01:00'), portion('p5')],
   standardmaltider: [frukost],
+  extra: [],
   maltider: [
     // mån: komplett – 350 + 700 + 500 = 1 550 kcal, 12 + 40 + 48 = 100 g
     maltid('2027-01-11', 'frukost', { sort: 'standard', standardmaltidId: 's1', naring: null }),
@@ -186,7 +187,7 @@ describe('veckorapport för en vecka med luckor', () => {
   })
 
   it('utan mål, program och data: säger att det saknas i stället för att visa 0', () => {
-    const tom = samlaVecka({ dagsloggar: [], program: [], lage: { tillagningar: [], portioner: [], maltider: [], standardmaltider: [] }, handelser: [], recept: [] }, MANDAG, '2027-01-25')
+    const tom = samlaVecka({ dagsloggar: [], program: [], lage: { tillagningar: [], portioner: [], maltider: [], standardmaltider: [], extra: [] }, handelser: [], recept: [] }, MANDAG, '2027-01-25')
     const text = veckorapportMarkdown(tom, '  ', '')
     expect(text).toContain('**Program:** inget aktivt program')
     expect(text).toContain('- **Energi:** inget mål angivet')

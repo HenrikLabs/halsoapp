@@ -2,10 +2,10 @@
  * Tillagningar: planera, föreslå fördelning, ändra antal portioner, markera lagad, ta bort.
  * Ingredienserna hör till tillagningen och räknas en gång; näringen hör till måltiderna. Rena funktioner.
  */
-import { laggTillDagar, type Datum } from '../lib/datum'
-import type { Maltid, Recept, Tillagning } from '../db/typer'
+import { laggTillDagar, veckodag, type Datum } from '../lib/datum'
+import type { Maltid, Recept, Skala, Tillagning } from '../db/typer'
 import type { Arbetskopia, Planlage } from './andringar'
-import { maltidPa, markeraLagadIKopia, portionensMaltid, sattInnehall, type Nyttid, type Plats } from './maltider'
+import { maltidPa, markeraLagadIKopia, portionensMaltid, sattInnehall, type Nyttid, type Plats, type Portionsminne, type Veckomall } from './maltider'
 
 export interface Fordelning {
   /** Platser som får en portion var. */
@@ -15,22 +15,49 @@ export interface Fordelning {
 }
 
 /**
- * Förslag: middag samma dag och följande dagar så länge kylhållbarheten räcker, bara på lediga
- * middagar. Resten fryses. Exempel: 4 portioner på söndag, 3 dagars hållbarhet →
- * middag sön, mån, tis och 1 i frysen.
+ * Lediga platser för rester i tidsordning, så länge kylhållbarheten räcker: middag samma dag,
+ * sedan lunch (bara på veckodagar med rester hemifrån enligt veckomallen, aldrig matsalsdagar)
+ * och middag följande dagar.
+ */
+export function resterplatser(
+  lage: Pick<Planlage, 'maltider'>,
+  datum: Datum,
+  kylDagar: number,
+  mall?: Pick<Veckomall, 'resterDagar' | 'matsalDagar'>,
+): Plats[] {
+  const platser: Plats[] = []
+  const ledig = (plats: Plats) => {
+    const dar = maltidPa(lage, plats)
+    return !dar || dar.status === 'ej_aten'
+  }
+  for (let d = 0; d < Math.max(1, kylDagar); d++) {
+    const dag = laggTillDagar(datum, d)
+    const vd = veckodag(dag)
+    // Lunch samma dag som rätten lagas kan inte vara rester.
+    if (d > 0 && mall && mall.resterDagar.includes(vd) && !mall.matsalDagar.includes(vd)) {
+      const lunch: Plats = { datum: dag, typ: 'lunch' }
+      if (ledig(lunch)) platser.push(lunch)
+    }
+    const middag: Plats = { datum: dag, typ: 'middag' }
+    if (ledig(middag)) platser.push(middag)
+  }
+  return platser
+}
+
+/**
+ * Förslag: lediga platser enligt `resterplatser` tills portionerna räcker. Resten fryses.
+ * Exempel: 4 portioner på söndag, 3 dagars hållbarhet, inga resterdagar →
+ * middag sön, mån, tis och 1 i frysen. Med rester hemifrån på måndag blir det middag sön,
+ * lunch mån, middag mån och middag tis.
  */
 export function foreslaFordelning(
   lage: Pick<Planlage, 'maltider'>,
   datum: Datum,
   portioner: number,
   kylDagar: number,
+  mall?: Pick<Veckomall, 'resterDagar' | 'matsalDagar'>,
 ): Fordelning {
-  const maltider: Plats[] = []
-  for (let d = 0; d < Math.max(1, kylDagar) && maltider.length < portioner; d++) {
-    const plats: Plats = { datum: laggTillDagar(datum, d), typ: 'middag' }
-    const dar = maltidPa(lage, plats)
-    if (!dar || dar.status === 'ej_aten') maltider.push(plats)
-  }
+  const maltider = resterplatser(lage, datum, kylDagar, mall).slice(0, Math.max(0, portioner))
   return { maltider, frys: Math.max(0, portioner - maltider.length) }
 }
 
@@ -45,6 +72,7 @@ export function planeraTillagning(
   portioner: number,
   fordelning: Fordelning,
   nyttId: Nyttid,
+  minne?: Portionsminne,
 ): Tillagning {
   const antal = Math.max(1, Math.round(portioner))
   const tillagning = kopia.satt('tillagning', {
@@ -65,7 +93,7 @@ export function planeraTillagning(
     const plats = i >= antal - frys ? 'frys' : 'kyl'
     const portion = kopia.satt('portion', { id: nyttId(), tillagningId: tillagning.id, plats, status: 'kommande', frystDatum: null, tinadDatum: null })
     const maltid = platser[i]
-    if (maltid) sattInnehall(kopia, maltid, { sort: 'portion', portionId: portion.id }, nyttId)
+    if (maltid) sattInnehall(kopia, maltid, { sort: 'portion', portionId: portion.id }, nyttId, minne)
   }
   return tillagning
 }
@@ -113,6 +141,32 @@ export function markeraLagad(kopia: Arbetskopia, tillagningId: string, datum: Da
   if (!t || t.status === 'lagad') return
   if (recept) kopia.andra('tillagning', t.id, { naringPerPortion: { ...recept.naringPerPortion } })
   markeraLagadIKopia(kopia, tillagningId, datum)
+}
+
+/**
+ * Betyg efter matlagningen: sparas på tillagningen, receptets betyg blir det senaste och en
+ * anteckning läggs till med datum i receptets anteckningar.
+ */
+export function betygForTillagning(
+  tillagning: Pick<Tillagning, 'lagadDatum' | 'datum'>,
+  receptAnteckningar: string | null,
+  betyg: Skala,
+  anteckning: string | null,
+): { receptBetyg: Skala; receptAnteckningar: string | null; betygAnteckning: string | null } {
+  const text = anteckning?.trim() || null
+  if (!text) return { receptBetyg: betyg, receptAnteckningar, betygAnteckning: null }
+  const dag = tillagning.lagadDatum ?? tillagning.datum
+  const rad = `${dag}: ${text}`
+  return { receptBetyg: betyg, receptAnteckningar: receptAnteckningar?.trim() ? `${receptAnteckningar.trim()}\n${rad}` : rad, betygAnteckning: text }
+}
+
+/**
+ * Raden ”Hur smakade … i går?” på Idag: tillagningar som lagades i går och saknar betyg,
+ * utom de vars rad har stängts. Visas bara dagen efter och försvinner sedan av sig själv.
+ */
+export function betygAttFraga(tillagningar: readonly Tillagning[], idag: Datum, stangda: readonly string[]): Tillagning[] {
+  const igar = laggTillDagar(idag, -1)
+  return tillagningar.filter((t) => t.status === 'lagad' && t.lagadDatum === igar && t.betyg === null && !stangda.includes(t.id))
 }
 
 /** Tar bort en planerad tillagning med dess portioner och de måltider som skulle äta dem. */

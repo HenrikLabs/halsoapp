@@ -4,11 +4,14 @@
  * - Uppskattat: matsal med värden, eller äts ute med kcal.
  * - Saknas: okänt innehåll eller näring saknas.
  * - Planerat: måltider som inte är bekräftade. Räknas aldrig in i det som ätits.
- * Måltider som inte åts räknas inte alls. Rena funktioner.
+ * - Åts inte: känd, 0 kcal. Räknas som känd för datakvaliteten men bidrar inte till summan.
+ * - Extra och alkohol: uppskattade kcal, redovisade separat. Protein räknas bara från måltiderna.
+ * Portioner och egna måltider räknas med portionsstorleken. Rena funktioner.
  */
 import { laggTillDagar, type Datum } from '../lib/datum'
-import type { Maltid, Naring } from '../db/typer'
+import type { Extra, Maltid, Naring } from '../db/typer'
 import type { Planlage } from './andringar'
+import { summeraExtra, type Extrasumma } from './extra'
 
 export type Naringsgrupp = 'kant' | 'uppskattat' | 'saknas'
 
@@ -37,21 +40,55 @@ export interface Naringssumma {
   saknas: number
   /** Planerat men inte bekräftat. `saknas` = planerade måltider utan värden. */
   planerat: Naringsdel & { saknas: number }
+  /** Måltider som inte åts – känt: 0 kcal. */
+  ejAten: number
+  /** Snacks, efterrätt, dryck och annat. */
+  extra: Extrasumma
+  /** Alkohol. */
+  alkohol: Extrasumma
 }
 
 const tomDel = (): Naringsdel => ({ antal: 0, kcal: 0, protein: 0, proteinOkant: 0 })
 
 export function tomSumma(): Naringssumma {
-  return { kant: tomDel(), uppskattat: tomDel(), saknas: 0, planerat: { ...tomDel(), saknas: 0 } }
+  return {
+    kant: tomDel(),
+    uppskattat: tomDel(),
+    saknas: 0,
+    planerat: { ...tomDel(), saknas: 0 },
+    ejAten: 0,
+    extra: { antal: 0, kcal: 0, standardglas: 0 },
+    alkohol: { antal: 0, kcal: 0, standardglas: 0 },
+  }
+}
+
+/** Valbara portionsstorlekar. */
+export const PORTIONSSTORLEKAR: readonly number[] = [0.75, 1, 1.25, 1.5]
+
+/** ”¾”, ”1”, ”1¼”, ”1½”. Andra värden med decimalkomma. */
+export function portionsstorlekText(storlek: number): string {
+  const text: Record<string, string> = { '0.75': '¾', '1': '1', '1.25': '1¼', '1.5': '1½' }
+  return text[String(storlek)] ?? String(storlek).replace('.', ',')
+}
+
+/** Gäller portionsstorleken den här sortens innehåll? (Portion och egen måltid.) */
+export function harPortionsstorlek(innehall: Pick<Maltid, 'innehall'>['innehall']): boolean {
+  return innehall.sort === 'portion' || innehall.sort === 'standard'
 }
 
 const STORLEK: Record<string, string> = { latt: 'lätt', normal: 'normal', stor: 'stor' }
 
-/** Vad en måltid ger, oavsett om den är planerad eller genomförd. */
-export function maltidsnaring(maltid: Pick<Maltid, 'innehall'>, lage: Planlage): Maltidsnaring {
+/**
+ * Vad en måltid ger, oavsett om den är planerad eller genomförd. Portioner och egna måltider
+ * multipliceras med portionsstorleken (saknas den räknas 1).
+ */
+export function maltidsnaring(maltid: Pick<Maltid, 'innehall'> & { portionsstorlek?: number }, lage: Pick<Planlage, 'portioner' | 'tillagningar' | 'standardmaltider'>): Maltidsnaring {
   const i = maltid.innehall
-  const franNaring = (n: Naring | undefined, namn: string): Maltidsnaring =>
-    n && n.kcal !== null ? { grupp: 'kant', kcal: n.kcal, protein: n.protein, namn } : { grupp: 'saknas', kcal: null, protein: null, namn }
+  const faktor = maltid.portionsstorlek ?? 1
+  const franNaring = (n: Naring | null | undefined, namn: string): Maltidsnaring =>
+    n && n.kcal !== null
+      ? { grupp: 'kant', kcal: n.kcal * faktor, protein: n.protein === null ? null : n.protein * faktor, namn }
+      : { grupp: 'saknas', kcal: null, protein: null, namn }
   switch (i.sort) {
     case 'portion': {
       const p = lage.portioner.find((x) => x.id === i.portionId)
@@ -60,7 +97,8 @@ export function maltidsnaring(maltid: Pick<Maltid, 'innehall'>, lage: Planlage):
     }
     case 'standard': {
       const s = lage.standardmaltider.find((x) => x.id === i.standardmaltidId)
-      return franNaring(s?.naring, s?.namn ?? 'Okänd standardmåltid')
+      // Låsta värden (ändrat ”från i dag”) går före den egna måltidens aktuella.
+      return franNaring(i.naring ?? s?.naring, s?.namn ?? 'Okänd måltid')
     }
     case 'matsal': {
       const namn = `Matsal, ${STORLEK[i.storlek] ?? i.storlek}${i.beskrivning ? ` – ${i.beskrivning}` : ''}`
@@ -82,11 +120,17 @@ function lagg(del: Naringsdel, n: Maltidsnaring) {
   else del.protein += n.protein
 }
 
-/** Summerar måltider. */
-export function summera(maltider: readonly Maltid[], lage: Planlage): Naringssumma {
+/** Summerar måltider och extra. */
+export function summera(maltider: readonly Maltid[], lage: Planlage, extra: readonly Extra[] = []): Naringssumma {
   const s = tomSumma()
+  const e = summeraExtra(extra)
+  s.extra = e.extra
+  s.alkohol = e.alkohol
   for (const m of maltider) {
-    if (m.status === 'ej_aten') continue
+    if (m.status === 'ej_aten') {
+      s.ejAten++
+      continue
+    }
     const n = maltidsnaring(m, lage)
     if (m.status === 'planerad') {
       if (n.grupp === 'saknas') s.planerat.saknas++
@@ -103,6 +147,7 @@ export function dagsnaring(lage: Planlage, datum: Datum): Naringssumma {
   return summera(
     lage.maltider.filter((m) => m.datum === datum),
     lage,
+    lage.extra.filter((e) => e.datum === datum),
   )
 }
 
@@ -111,12 +156,20 @@ export function veckonaring(lage: Planlage, mandag: Datum): Naringssumma {
   return summera(
     lage.maltider.filter((m) => m.datum >= mandag && m.datum <= sondag),
     lage,
+    lage.extra.filter((e) => e.datum >= mandag && e.datum <= sondag),
   )
 }
 
-/** Allt som ätits och har värden (känt + uppskattat). Saknade måltider räknas aldrig som 0 – se `saknas`. */
+/**
+ * Allt som ätits och druckits och har värden: känt + uppskattat + extra + alkohol. Protein bara från
+ * måltiderna. `antal` = måltider med värden plus poster med extra. Saknade måltider räknas aldrig som 0 – se `saknas`.
+ */
 export function atetSumma(s: Naringssumma): { kcal: number; protein: number; antal: number } {
-  return { kcal: s.kant.kcal + s.uppskattat.kcal, protein: s.kant.protein + s.uppskattat.protein, antal: s.kant.antal + s.uppskattat.antal }
+  return {
+    kcal: s.kant.kcal + s.uppskattat.kcal + s.extra.kcal + s.alkohol.kcal,
+    protein: s.kant.protein + s.uppskattat.protein,
+    antal: s.kant.antal + s.uppskattat.antal + s.extra.antal + s.alkohol.antal,
+  }
 }
 
 /** Näringen räknas som saknad när energin är okänd – samma regel som i dags- och veckosumman. */

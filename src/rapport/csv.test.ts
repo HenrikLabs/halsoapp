@@ -6,7 +6,7 @@ import { csvCell, historikCsv, kroppsmattCsv } from './csv'
 
 const NU = '2027-01-10T19:30:00+01:00'
 const spara = { skapad: NU, andrad: NU }
-const tomt: Planlage = { tillagningar: [], portioner: [], maltider: [], standardmaltider: [] }
+const tomt: Planlage = { tillagningar: [], portioner: [], maltider: [], standardmaltider: [], extra: [] }
 
 const rader = (text: string) => text.replace(/^\uFEFF/, '').trimEnd().split('\r\n')
 

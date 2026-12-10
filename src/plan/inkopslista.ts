@@ -261,3 +261,20 @@ export function flyttaIOrdning<T extends { id: string; ordning: number }>(lista:
   if (i >= 0 && j >= 0 && j < sorterad.length) [sorterad[i], sorterad[j]] = [sorterad[j]!, sorterad[i]!]
   return sorterad.map((k, ordning) => ({ ...k, ordning }))
 }
+
+/**
+ * Listan som ren text för Androids delningsmeny: en rubrik per kategori i butikens ordning,
+ * ”Kolla hemma” sist. Avbockade varor och det som finns hemma tas inte med.
+ */
+export function inkopslistaSomText(lista: Pick<Inkopslista, 'sektioner' | 'kollaHemma'>, rubrik = 'Inköpslista'): string {
+  const rad = (r: Varurad) => `- ${r.namn}${r.mangdtext ? `, ${r.mangdtext}` : ''}`
+  const block: string[] = []
+  for (const s of lista.sektioner) {
+    const rader = s.rader.filter((r) => !r.avbockad && !r.finnsHemma)
+    if (rader.length > 0) block.push([s.namn, ...rader.map(rad)].join('\n'))
+  }
+  const kolla = lista.kollaHemma.filter((r) => !r.avbockad && !r.finnsHemma)
+  if (kolla.length > 0) block.push(['Kolla hemma', ...kolla.map(rad)].join('\n'))
+  if (block.length === 0) return `${rubrik}\n\nListan är tom.`
+  return `${rubrik}\n\n${block.join('\n\n')}`
+}

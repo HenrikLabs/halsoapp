@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avsluta, behoverSakerhetskopia, gaTillSteg, idagkort, pagar, planeringsvecka, startaFlode, tolkaFlode, tolkaRapporttext } from './flode'
+import { avsluta, behoverSakerhetskopia, foreslaMidja, gaTillSteg, idagkort, pagar, planeringsvecka, startaFlode, tolkaFlode, tolkaRapporttext } from './flode'
 
 const SONDAG = '2027-01-17'
 
@@ -57,5 +57,18 @@ describe('påminnelse om säkerhetskopia', () => {
     expect(behoverSakerhetskopia('2027-01-10T20:00:00+01:00', SONDAG)).toBe(false)
     expect(behoverSakerhetskopia('2027-01-09T20:00:00+01:00', SONDAG)).toBe(true)
     expect(behoverSakerhetskopia('2027-01-17T08:00:00+01:00', SONDAG)).toBe(false)
+  })
+})
+
+describe('midjemått varannan vecka', () => {
+  it('föreslås när det aldrig mätts', () => {
+    expect(foreslaMidja([], null, '2027-01-17')).toBe(true)
+  })
+
+  it('föreslås 13 dagar efter senaste mätningen eller ”Hoppa över”, inte tidigare', () => {
+    expect(foreslaMidja(['2027-01-03'], null, '2027-01-15')).toBe(false)
+    expect(foreslaMidja(['2027-01-03'], null, '2027-01-16')).toBe(true)
+    expect(foreslaMidja(['2026-12-01'], '2027-01-10', '2027-01-17')).toBe(false)
+    expect(foreslaMidja(['2027-01-10'], '2026-12-27', '2027-01-24')).toBe(true)
   })
 })
