@@ -11,6 +11,13 @@ export interface Nyhet {
 
 export const NYHETER: readonly Nyhet[] = [
   {
+    version: '0.7.1',
+    datum: '2026-12-10',
+    punkter: [
+      'Platå visas tidigare – efter cirka 3 veckor i stället för 5–6. Den räknas nu på de enskilda vägningarna, och en enstaka avvikande vägning påverkar inte.',
+    ],
+  },
+  {
     version: '0.7.0',
     datum: '2026-12-10',
     punkter: [

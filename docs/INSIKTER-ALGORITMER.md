@@ -39,8 +39,13 @@ En serie per dag byggs en gång: vikt, steg, datakvalitet (komplett / delvis / b
 
 ## Platå (`plata.ts`)
 
-- Platå när taktintervallet innehåller 0 i dag och har gjort det **varje dag de senaste 7 dagarna**.
+- Takten för platån räknas på **de enskilda vägningarna**, inte på trendvikten. Trendvikten släpar efter, så platån syntes förut först 5–6 veckor efter att vikten slutat sjunka. Nu syns den efter cirka 3–4 veckor (19–31 dagar i testscenariot, median 21).
+- Samma fönster och krav som takten: 21 dagar, minst 10 vägningar under minst 14 dagar.
+- **Skydd mot avvikare:** en första regression, sedan tas vägningar bort som ligger mer än 3 × robust spridning från linjen (1,4826 × medianen av avvikelserna, minst 0,5 kg). Därefter räknas regressionen om.
+- Frågan är om takten går att skilja från noll. Det prövas med ett **95-procentigt intervall**. Det 80-procentiga intervallet som visas för takten utesluter noll ungefär var fjärde dag även när vikten står helt still, så sju dagar i följd skulle nästan aldrig hålla.
+- Platå när intervallet innehåller 0 i dag och har gjort det **varje dag de senaste 7 dagarna** (skydd mot fladder).
 - Kräver dessutom minst 5 vägningar varje vecka i 21-dagarsfönstret, minst 70 % kompletta dagar och följsamhet minst 80 %. Annars ”osäkert underlag”, med vad som saknas.
+- En långsam men verklig nedgång på 0,25 kg/vecka eller mer blir normalt ingen platå. Vid mycket långsam nedgång (cirka 0,15 kg/vecka) och mycket brus kan det bli platå – 21 dagar räcker då inte för att skilja den från noll.
 - Har midjan minskat minst 1 cm under perioden nämns det.
 
 ## Prognos (`prognos.ts`)
