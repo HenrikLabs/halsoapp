@@ -41,6 +41,7 @@ Statusen följer av var värdet kommer ifrån, så den lagras bara där den kan 
 | `id` | `'profil'` | |
 | `langdCm` | number \| null | |
 | `fodelsear` | number \| null | |
+| `kon` | `'man' \| 'kvinna'` \| null | Frivilligt. Används bara för förbränningens startvärde (schemaversion 7). |
 | `matsal` | `{ latt, normal, stor }`, var och en `{ kcal, protein }` med number \| null | Egna uppskattningar, ändras i inställningarna. Startvärden: lätt 500 kcal / 30 g, normal 700 / 40, stor 900 / 50. `null` = saknas. |
 | `sondagsdag` | 1–7 | Dag för söndagsgenomgången, ISO (7 = söndag). |
 | `kylHallbarhetDagar` | number | Förval 3. Ger påminnelse om kylportioner. |
@@ -53,6 +54,8 @@ Både huvudprogram och utmaningar. Huvudprogram får inte överlappa varandra; u
 |---|---|---|
 | `id` | string | |
 | `sort` | `'huvud' \| 'utmaning'` | |
+| `typ` | `'viktnedgang' \| 'stabilisering' \| 'annat'` \| null | Styr insikterna. Migreringen gav huvudprogram `'viktnedgang'` (schemaversion 7). |
+| `stabiliseringsbandKg` | number \| null | ± kg kring målvikten vid stabilisering, förval 1,5 (schemaversion 7). |
 | `namn` | string | |
 | `beskrivning` | string \| null | |
 | `startdatum` | datum \| null | |
@@ -63,6 +66,25 @@ Både huvudprogram och utmaningar. Huvudprogram får inte överlappa varandra; u
 
 **Mal:** `{ id, typ: 'vikt' | 'steg' | 'kcal' | 'protein' | 'pass' | 'vana' | 'annat', varde: number | null, min: number | null, max: number | null, fran: Datum | null, enhet: string | null, text: string }`. `varde` är ett enskilt målvärde, `min`/`max` ett intervall (bara `min` = minst, bara `max` = högst). `fran` = dagen målet gäller från; `null` = sedan programmets start. Ett nytt mål av samma typ ersätter det gamla från sin dag, så gamla veckor behåller sitt mål (schemaversion 4).
 Ändras ett mål sparas en händelse (se *Händelse*) så att rapporten kan visa vad som ändrats.
+Målvikten är ett mål med `typ: 'vikt'` och `varde` i kg, med samma historik. Energimål kan ha `fran` i framtiden: en upptrappning vid stabilisering sparas som kommande steg. Ändras energimålet för hand tas de kommande stegen bort.
+
+### Förslag (schemaversion 7, `'id, datum, status'`)
+
+Förslag från insikterna. Skapas bara i söndagsgenomgången.
+
+| Fält | Typ | Kommentar |
+|---|---|---|
+| `id` | string | |
+| `datum` | datum | Dagen förslaget skapades |
+| `sort` | `'starta_stabilisering' \| 'datakvalitet' \| 'foljsamhet' \| 'aktivitet' \| 'intag' \| 'oka_intag'` | |
+| `status` | `'aktivt' \| 'paminn' \| 'godkant' \| 'avbojt' \| 'inaktuellt'` | Tips som besvaras med Uppfattat får `godkant` utan `andring`. |
+| `paminnFran` | datum \| null | Påminn nästa vecka: visas igen från den dagen |
+| `besvarad` | datum \| null | |
+| `rubrik`, `text` | string | Texten som visades |
+| `underlag` | string[] | ”Därför föreslås detta”, med siffrorna |
+| `andring` | `{ programId, kcalFore, steg: { fran, kcal: { min, max } }[] }` \| null | Ändringen av energimålet. Proteinet ändras aldrig. |
+| `taktFore` | `{ kgPerVecka, lag, hog }` \| null | Takten när förslaget skapades |
+| `utvardering` | `{ datum, text, underlagSvagt, taktEfter }` \| null | 21 dagar efter godkännandet, en gång |
 
 ### Dagslogg (nyckel: `datum`)
 
@@ -256,7 +278,9 @@ Progressionsförslag och stegförslag räknas fram och sparas först när använ
 
 ### Meta (nyckel–värde)
 
-`schemaversion`, `senasteSakerhetskopia`, `senasteOgonblicksbild`, `exempeldataBorttagen`, `exempelreceptSkapade` (exempelrecepten har lagts in en gång), `morgonfalt` (vilka frivilliga fält som visas direkt i morgonregistreringen, standard `["energi", "hunger", "taggar"]`. Listor sparade före fas 7b visar `taggar` tills fältet döljs; då sparas markören `ej:taggar`), `receptsortering` (senast vald sortering i receptlistan), `sondagsflode` (`{ vecka, steg, startad, klar }` – söndagsgenomgångens läge), `rapporttext:<måndag>` (`{ reflektion, fragor }` för veckans rapport), `veckomall` (`{ frukostId, matsalDagar, matsalStorlek, resterDagar }` – standardfrukost och matsalsluncher för *Fyll i standardmåltider*; `resterDagar` är veckodagar 1–7 då rester hemifrån föreslås till lunch, aldrig samma dag som matsal), `inkopsstartdataSkapad` (butikens kategorier och basvaror har lagts in en gång), `bassangM` (senast använda bassänglängd i meter), `stegforslagAvbojt` (dagen då ett stegförslag senast fick *Inte nu*), `progression:<passmallId>` (dagen då ett progressionsförslag för passmallen senast godkändes eller avböjdes – bara pass efter den dagen räknas för nästa förslag), `passUtlagda:<måndag>` (id för de träningsprogram vars pass redan lagts ut den veckan), `portionsminne` (senaste portionsstorlek per `recept:<id>` och `egen:<id>`), `extravarden` (`{ storlek: { liten, mellan, stor }, alkohol: { ol33, ol50, vin, drink, sprit } }` i kcal), `taggregler` (per markering: räknas bort från analysen, förvalt sjuk och resa), `midjaHoppad` (dagen då midjemåttet senast hoppades över i söndagsgenomgången), `betygStangda` (tillagningar vars rad ”Hur smakade … i går?” stängts, de senaste 20).
+`schemaversion`, `senasteSakerhetskopia`, `senasteOgonblicksbild`, `exempeldataBorttagen`, `exempelreceptSkapade` (exempelrecepten har lagts in en gång), `morgonfalt` (vilka frivilliga fält som visas direkt i morgonregistreringen, standard `["energi", "hunger", "taggar"]`. Listor sparade före fas 7b visar `taggar` tills fältet döljs; då sparas markören `ej:taggar`), `receptsortering` (senast vald sortering i receptlistan), `sondagsflode` (`{ vecka, steg, startad, klar }` – söndagsgenomgångens läge), `rapporttext:<måndag>` (`{ reflektion, fragor }` för veckans rapport), `veckomall` (`{ frukostId, matsalDagar, matsalStorlek, resterDagar }` – standardfrukost och matsalsluncher för *Fyll i standardmåltider*; `resterDagar` är veckodagar 1–7 då rester hemifrån föreslås till lunch, aldrig samma dag som matsal), `inkopsstartdataSkapad` (butikens kategorier och basvaror har lagts in en gång), `bassangM` (senast använda bassänglängd i meter), `stegforslagAvbojt` (dagen då ett stegförslag senast fick *Inte nu*), `progression:<passmallId>` (dagen då ett progressionsförslag för passmallen senast godkändes eller avböjdes – bara pass efter den dagen räknas för nästa förslag), `passUtlagda:<måndag>` (id för de träningsprogram vars pass redan lagts ut den veckan), `portionsminne` (senaste portionsstorlek per `recept:<id>` och `egen:<id>`), `extravarden` (`{ storlek: { liten, mellan, stor }, alkohol: { ol33, ol50, vin, drink, sprit } }` i kcal), `taggregler` (per markering: räknas bort från analysen, förvalt sjuk och resa), `midjaHoppad` (dagen då midjemåttet senast hoppades över i söndagsgenomgången), `betygStangda` (tillagningar vars rad ”Hur smakade … i går?” stängts, de senaste 20), `insikter` (`{ golvKcal, milstolpar }` – golvet för energimålet i förslag, förval 1 500, och om milstolpar visas).
+
+Utanför databasen: `localStorage['stadig-uppdatering']` (`{ fran, tid }`) sätts när Uppdatera trycks och tas bort efter omstarten. Ingen persondata.
 
 ## 4. Relationer
 
@@ -291,6 +315,7 @@ Alla är rena funktioner med tester.
   6. Lägg till återkommande och egna varor. Basvaror hamnar under ”Kolla hemma”.
   7. Kategori: användarens val i `varukategori` först, annars ingrediensens `kategori`, annars *Övrigt*. Sektionerna visas i butikens ordning.
   8. Visa i lämplig enhet: 1 000 g eller mer som kg. Volymer räknas i ml men visas i köksmått: 1 000 ml eller mer som l, 50 ml eller mer som dl, 15 ml eller mer som msk, 5 ml eller mer som tsk, annars krm. Skedmått avrundas till halva.
+- **Insikter** (takt, förbränning, band, platå, prognos, observationer, stabilisering, milstolpar, förslag): se `docs/INSIKTER-ALGORITMER.md`.
 - **Påminnelser:** portion i frysen kopplad till en måltid i dag eller i morgon → ”ta fram”. Planerad tillagning i dag, eller försenad högst 7 dagar → ”laga”. Tillgänglig kylportion som legat `kylHallbarhetDagar` dagar eller mer (räknat från tining eller tillagning) → ”ät eller frys”.
 
 ## 6. Historik
@@ -302,7 +327,7 @@ Alla är rena funktioner med tester.
 
 ## 7. Versioner och migreringar
 
-- Databasen har ett versionsnummer (Dexie `db.version(n)`). Version 1 skapas i fas 2. Version 2 (fas 4) lägger till `receptbild` och `receptminiatyr`; migreringen rör inga befintliga poster. Version 3 (fas 5) lägger till `Portion.tinadDatum`, `Maltid.planerat` och index på `maltid.innehall.portionId`; migreringen sätter de nya fälten till `null`. Version 4 (fas 6) lägger till `min`, `max` och `fran` på programmens mål; migreringen sätter dem till `null` och rör inga tabeller. Version 5 (fas 7) lägger till `Pass.simning`, `Pass.kalla` och `FysisktTest.typ` samt index på `pass.typ`, `pass.passmallId` och `fysisktTest.typ`; migreringen sätter `simning: null`, `kalla` till `'program'` om passet har en passmall och annars `'eget'`, och `typ: 'annat'` på tester. Befintliga värden skrivs inte över. Version 6 (fas 7b) lägger till tabellerna `extra` (`'id, datum'`) och `dagstagg` (`'id, fran, till'`), `Maltid.portionsstorlek`, låsta värden `naring` på egna måltider (även i `planerat`), `Tillagning.betyg` och `betygAnteckning` samt `Vana.koppling`; migreringen sätter `portionsstorlek: 1` och övriga nya fält till `null`.
+- Databasen har ett versionsnummer (Dexie `db.version(n)`). Version 1 skapas i fas 2. Version 2 (fas 4) lägger till `receptbild` och `receptminiatyr`; migreringen rör inga befintliga poster. Version 3 (fas 5) lägger till `Portion.tinadDatum`, `Maltid.planerat` och index på `maltid.innehall.portionId`; migreringen sätter de nya fälten till `null`. Version 4 (fas 6) lägger till `min`, `max` och `fran` på programmens mål; migreringen sätter dem till `null` och rör inga tabeller. Version 5 (fas 7) lägger till `Pass.simning`, `Pass.kalla` och `FysisktTest.typ` samt index på `pass.typ`, `pass.passmallId` och `fysisktTest.typ`; migreringen sätter `simning: null`, `kalla` till `'program'` om passet har en passmall och annars `'eget'`, och `typ: 'annat'` på tester. Befintliga värden skrivs inte över. Version 6 (fas 7b) lägger till tabellerna `extra` (`'id, datum'`) och `dagstagg` (`'id, fran, till'`), `Maltid.portionsstorlek`, låsta värden `naring` på egna måltider (även i `planerat`), `Tillagning.betyg` och `betygAnteckning` samt `Vana.koppling`; migreringen sätter `portionsstorlek: 1` och övriga nya fält till `null`. Version 7 (fas 7c) lägger till tabellen `forslag` (`'id, datum, status'`), `Profil.kon`, `Program.typ` och `Program.stabiliseringsbandKg`; migreringen sätter `kon: null`, `typ: 'viktnedgang'` på huvudprogram och `null` på utmaningar, och `stabiliseringsbandKg: null`.
 - **Varje schemaändring:** ny version + migrering + test som migrerar data från föregående version.
 - **Migreringar är rena funktioner** på vanliga objekt (`migrera1till2(data) → data`). Samma funktioner används när databasen uppgraderas och när en äldre säkerhetskopia återställs.
 - **Ögonblicksbild före migrering:** hela databasen sparas som JSON i en separat databas (`halsoapp-ogonblicksbilder`) innan uppgraderingen. De tre senaste sparas. Misslyckas migreringen kan den återställas.
