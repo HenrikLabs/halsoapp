@@ -147,3 +147,28 @@ export function tolkaMalfalt(typ: Naringsmaltyp, franText: string, tillText: str
   if (fran.varde === null && till.varde === null) return { ok: true, intervall: null }
   return { ok: true, intervall: { min: fran.varde, max: till.varde } }
 }
+
+/** Mål av en typ som börjar gälla efter `datum` (t.ex. kommande steg i en upptrappning). */
+export function kommandeMal(program: Program, typ: Program['mal'][number]['typ'], datum: Datum): Program['mal'] {
+  return program.mal.filter((m) => m.typ === typ && m.fran !== null && m.fran > datum).sort((a, b) => (a.fran ?? '').localeCompare(b.fran ?? ''))
+}
+
+/** Programmet utan kommande mål av typen. Används när målet ändras för hand. */
+export function utanKommandeMal(program: Program, typ: Program['mal'][number]['typ'], datum: Datum, nu: string): Program {
+  const bort = kommandeMal(program, typ, datum)
+  if (bort.length === 0) return program
+  return { ...program, mal: program.mal.filter((m) => !bort.includes(m)), andrad: nu }
+}
+
+/**
+ * Sätter målvikten (kg) från och med `datum`, med samma historik som energimålet.
+ * `null` = ingen målvikt från datumet. Returnerar ett nytt program.
+ */
+export function sattMalvikt(program: Program, kg: number | null, datum: Datum, nyttId: () => string, nu: string): Program {
+  const ovriga = program.mal.filter((m) => !(m.typ === 'vikt' && m.fran === datum))
+  const tidigare = ovriga.some((m) => m.typ === 'vikt' && (m.fran === null || m.fran < datum))
+  if (kg === null && !tidigare) return { ...program, mal: ovriga, andrad: nu }
+  const nytt: Program['mal'][number] = { id: nyttId(), typ: 'vikt', varde: kg, min: null, max: null, fran: tidigare ? datum : null, enhet: 'kg', text: 'Målvikt' }
+  const behall = tidigare ? ovriga : ovriga.filter((m) => m.typ !== 'vikt')
+  return { ...program, mal: [...behall, nytt], andrad: nu }
+}

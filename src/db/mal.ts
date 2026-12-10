@@ -1,7 +1,11 @@
-/** Sparar energi- och proteinmål på programmet och loggar ändringen som händelse (syns i veckorapporten). */
+/**
+ * Sparar energi- och proteinmål på programmet och loggar ändringen som händelse (syns i veckorapporten).
+ * Ändras energimålet för hand tas kommande steg (t.ex. en upptrappning) bort – formuläret säger det.
+ */
 import { tidpunkt, type Datum } from '../lib/datum'
 import type { StadigDatabas } from './databas'
-import { maltext, naringsmal, sattNaringsmal, type Malintervall, type Naringsmaltyp } from './program'
+import { formateraVikt } from '../lib/tal'
+import { kommandeMal, malVid, maltext, naringsmal, sattMalvikt, sattNaringsmal, utanKommandeMal, type Malintervall, type Naringsmaltyp } from './program'
 import { nyttProgram } from './standard'
 import type { Handelse } from './typer'
 
@@ -23,13 +27,17 @@ export async function sparaNaringsmal(
     const handelser: Handelse[] = []
     for (const typ of ['kcal', 'protein'] as const) {
       if (lika(fore[typ], nya[typ])) continue
+      const kommande = kommandeMal(program, typ, datum).length
+      program = utanKommandeMal(program, typ, datum, nu)
       program = sattNaringsmal(program, typ, nya[typ], datum, () => crypto.randomUUID(), nu)
       handelser.push({
         id: crypto.randomUUID(),
         tidpunkt: nu,
         datum,
         typ: 'mal',
-        text: `Ändrat mål: ${typ === 'kcal' ? 'energi' : 'protein'} ${maltext(typ, nya[typ])} (tidigare ${maltext(typ, fore[typ])})`,
+        text:
+          `Ändrat mål: ${typ === 'kcal' ? 'energi' : 'protein'} ${maltext(typ, nya[typ])} (tidigare ${maltext(typ, fore[typ])})` +
+          (kommande > 0 ? `. ${kommande === 1 ? 'Ett kommande steg' : `${kommande} kommande steg`} togs bort.` : ''),
       })
     }
     if (handelser.length === 0) return
@@ -38,6 +46,23 @@ export async function sparaNaringsmal(
     antal = handelser.length
   })
   return antal
+}
+
+const viktText = (kg: number | null) => (kg === null ? 'ingen' : `${formateraVikt(kg)} kg`)
+
+/** Sparar målvikten från och med `datum` och loggar ändringen. Returnerar true om något ändrades. */
+export async function sparaMalvikt(db: StadigDatabas, programId: string, kg: number | null, datum: Datum, nu: string = tidpunkt()): Promise<boolean> {
+  let andrad = false
+  await db.transaction('rw', [db.program, db.handelse], async () => {
+    const program = await db.program.get(programId)
+    if (!program) throw new Error('Programmet finns inte')
+    const fore = malVid(program, 'vikt', datum)?.varde ?? null
+    if (fore === kg) return
+    await db.program.put(sattMalvikt(program, kg, datum, () => crypto.randomUUID(), nu))
+    await db.handelse.add({ id: crypto.randomUUID(), tidpunkt: nu, datum, typ: 'mal', text: `Ändrat mål: målvikt ${viktText(kg)} (tidigare ${viktText(fore)})` })
+    andrad = true
+  })
+  return andrad
 }
 
 /** Skapar ett huvudprogram som börjar i dag, för den som hoppade över programmet i introduktionen. */
