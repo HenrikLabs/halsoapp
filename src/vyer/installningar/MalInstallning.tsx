@@ -4,13 +4,14 @@ import { useFraga, useIdag } from '../../app/hooks'
 import { gaTill } from '../../app/navigering'
 import type { StadigDatabas } from '../../db/databas'
 import { skapaHuvudprogram, sparaNaringsmal } from '../../db/mal'
-import { aktivtHuvudprogram, maltext, naringsmal, tolkaMalfalt, type Malintervall, type Naringsmaltyp } from '../../db/program'
+import { aktivtHuvudprogram, kommandeMal, maltext, naringsmal, tolkaMalfalt, type Malintervall, type Naringsmaltyp } from '../../db/program'
 import type { Program } from '../../db/typer'
 import { IkonTillbaka } from '../../komponenter/Ikoner'
 import { formateraDatum } from '../../lib/datum'
 import { formateraDecimal, formateraHeltal, tolkaDecimal } from '../../lib/tal'
 import { sparaStegmal } from '../../db/traning'
 import { stegmalVid } from '../../traning/stegmal'
+import { Forslagsinstallning, Kroppsinstallning, Programinstallning } from './Insiktsinstallning'
 
 export function MalInstallning({ db }: { db: StadigDatabas }) {
   const datum = useIdag()
@@ -26,7 +27,16 @@ export function MalInstallning({ db }: { db: StadigDatabas }) {
       <header className="sidhuvud">
         <h1>Mål</h1>
       </header>
-      {aktivt ? <Malformular key={aktivt.id} db={db} program={aktivt} datum={datum} /> : <NyttProgram db={db} datum={datum} />}
+      {aktivt ? (
+        <>
+          <Malformular key={aktivt.id} db={db} program={aktivt} datum={datum} />
+          <Programinstallning key={`typ-${aktivt.id}`} db={db} program={aktivt} datum={datum} />
+        </>
+      ) : (
+        <NyttProgram db={db} datum={datum} />
+      )}
+      <Forslagsinstallning db={db} />
+      <Kroppsinstallning db={db} />
     </main>
   )
 }
@@ -43,6 +53,7 @@ function Malformular({ db, program, datum }: { db: StadigDatabas; program: Progr
     steg: falttext(stegmalVid(program, datum)),
   })
   const stegNu = stegmalVid(program, datum)
+  const kommande = kommandeMal(program, 'kcal', datum)
   const [fel, setFel] = useState<string | null>(null)
   const [meddelande, setMeddelande] = useState<string | null>(null)
 
@@ -83,6 +94,12 @@ function Malformular({ db, program, datum }: { db: StadigDatabas; program: Progr
         onFran={andra('kcalFran')}
         onTill={andra('kcalTill')}
       />
+      {kommande.length > 0 && (
+        <p className="brodtext svag siffror">
+          Planerade steg: {kommande.map((m) => `från ${formateraDatum(m.fran ?? datum, 'kort')} ${maltext('kcal', { min: m.min, max: m.max })}`).join(' · ')}. Ändrar du
+          energimålet här tas de planerade stegen bort.
+        </p>
+      )}
       <Malpar
         typ="protein"
         rubrik="Protein"

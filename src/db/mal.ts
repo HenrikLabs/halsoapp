@@ -6,8 +6,8 @@ import { tidpunkt, type Datum } from '../lib/datum'
 import type { StadigDatabas } from './databas'
 import { formateraVikt } from '../lib/tal'
 import { kommandeMal, malVid, maltext, naringsmal, sattMalvikt, sattNaringsmal, utanKommandeMal, type Malintervall, type Naringsmaltyp } from './program'
-import { nyttProgram } from './standard'
-import type { Handelse } from './typer'
+import { nyttProgram, standardprofil } from './standard'
+import type { Handelse, Profil, Programtyp } from './typer'
 
 const lika = (a: Malintervall | null, b: Malintervall | null) => a?.min === b?.min && a?.max === b?.max
 
@@ -73,4 +73,37 @@ export async function skapaHuvudprogram(db: StadigDatabas, namn: string, datum: 
     await db.handelse.add({ id: crypto.randomUUID(), tidpunkt: nu, datum, typ: 'program', text: `Nytt program: ${namn}` })
   })
   return id
+}
+
+const PROGRAMTYP_TEXT: Record<Programtyp, string> = { viktnedgang: 'viktnedgång', stabilisering: 'stabilisering', annat: 'annat' }
+
+/** Sparar programtyp och stabiliseringsband. En ändrad typ loggas som händelse. */
+export async function sparaProgramtyp(
+  db: StadigDatabas,
+  programId: string,
+  typ: Programtyp | null,
+  bandKg: number | null,
+  datum: Datum,
+  nu: string = tidpunkt(),
+): Promise<boolean> {
+  let andrad = false
+  await db.transaction('rw', [db.program, db.handelse], async () => {
+    const program = await db.program.get(programId)
+    if (!program) throw new Error('Programmet finns inte')
+    if (program.typ === typ && program.stabiliseringsbandKg === bandKg) return
+    await db.program.put({ ...program, typ, stabiliseringsbandKg: bandKg, andrad: nu })
+    if (program.typ !== typ) {
+      await db.handelse.add({ id: crypto.randomUUID(), tidpunkt: nu, datum, typ: 'program', text: `Programtyp: ${typ ? PROGRAMTYP_TEXT[typ] : 'inte angiven'}` })
+    }
+    andrad = true
+  })
+  return andrad
+}
+
+/** Sparar kön, födelseår och längd (används för förbränningens startvärde). */
+export async function sparaKroppsuppgifter(db: StadigDatabas, uppgifter: Pick<Profil, 'kon' | 'fodelsear' | 'langdCm'>, nu: string = tidpunkt()): Promise<void> {
+  await db.transaction('rw', db.profil, async () => {
+    const p = (await db.profil.get('profil')) ?? standardprofil(nu)
+    await db.profil.put({ ...p, ...uppgifter, andrad: nu })
+  })
 }

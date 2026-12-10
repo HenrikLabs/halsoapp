@@ -7,6 +7,29 @@ export interface Profiluppgifter {
   fodelsear: number | null
 }
 
+/** Målvikt i kg. Tomt = ingen målvikt. */
+export function valideraMalvikt(text: string): Resultat<number | null> {
+  const v = tolkaDecimal(text)
+  if (!v.ok || (v.varde !== null && (v.varde < 30 || v.varde > 300))) return { ok: false, fel: 'Skriv målvikten i kilo, t.ex. 82,5.' }
+  return { ok: true, varde: v.varde === null ? null : Math.round(v.varde * 10) / 10 }
+}
+
+/** Stabiliseringsbandet: ± kg kring målvikten. Tomt = förvalet. */
+export function valideraBand(text: string): Resultat<number | null> {
+  const v = tolkaDecimal(text)
+  if (!v.ok || (v.varde !== null && (v.varde < 0.5 || v.varde > 5))) return { ok: false, fel: 'Bandet ska vara mellan 0,5 och 5 kg.' }
+  return { ok: true, varde: v.varde === null ? null : Math.round(v.varde * 10) / 10 }
+}
+
+/** Golvet för energimålet i förslag, kcal per dag. */
+export function valideraGolv(text: string, min: number, max: number): Resultat<number> {
+  const v = tolkaDecimal(text)
+  if (!v.ok || v.varde === null || !Number.isInteger(v.varde) || v.varde < min || v.varde > max) {
+    return { ok: false, fel: `Golvet ska vara ett heltal mellan ${min} och ${max} kcal.` }
+  }
+  return { ok: true, varde: v.varde }
+}
+
 export type Resultat<T> = { ok: true; varde: T } | { ok: false; fel: string }
 
 export function valideraProfil(langd: string, fodelsear: string, iAr: number): Resultat<Profiluppgifter> {
