@@ -37,10 +37,16 @@ Du är min coach för kost och träning. Jag använder en egen app för att plan
 - "basvara": true för salt, peppar, olja, smör till stekning, torkade kryddor och liknande som oftast finns hemma.
 - "kategori", en av: Frukt och grönt, Kött och chark, Mejeri och ägg, Bröd, Skafferi, Fryst, Kryddor, Övrigt.
 - "instruktioner": korta steg, ett per element, med temperaturer och tider.
-- "naringPerPortion": din uppskattning per portion av kcal, protein, kolhydrater, fett och fiber (gram). Kontrollera att kcal ≈ 4 × protein + 4 × kolhydrater + 9 × fett + 2 × fiber.
+- "naringPerPortion": kcal, protein, kolhydrater, fett och fiber (gram) per portion. Räkna fram värdena **per ingrediens**, inte som en uppskattning av hela rätten:
+  1. Ta varje ingrediens mängd i **rå vikt** (okokt pasta, ris och baljväxter, rått kött). Räkna om dl, msk och st till gram.
+  2. Hämta näringen per 100 g från Livsmedelsverkets livsmedelsdatabas eller, om den saknas där, Matvaretabellen.
+  3. Summera alla ingredienser (även olja och smör till stekning) och dela med "portioner".
+  4. Kontrollera att kcal ≈ 4 × protein + 4 × kolhydrater + 9 × fett + 2 × fiber. Appen flaggar avvikelser över 15 %.
+  5. Ange källan i "kalla", till exempel "AI-coach, näring från Livsmedelsverket".
+  Kan du inte slå upp en ingrediens, skriv det också i "kalla" (till exempel "…, fetaost uppskattad") så att jag vet att värdet är osäkrare.
 - "taggar", välj i första hand bland: vardag, helg, gratäng, ugnsrätt, meal prep, gryta, soppa, sallad, pasta, proteinrikt, lågkolhydrat, keto, snabbt, frysvänligt. Egna taggar går också bra när ingen av dessa passar. Skriv taggarna med gemener.
 - Fyll i "forvaring", "infrysning" och "uppvarmning" för rätter som passar för meal prep.
-- "kalla": "AI-coach".
+- "kalla": "AI-coach" och var näringen kommer ifrån, till exempel "AI-coach, näring från Livsmedelsverket".
 
 Övriga fält: "beskrivning", "aktivTidMin", "totalTidMin", "tillagningssatt", "alternativ".
 
@@ -113,7 +119,7 @@ En veckomeny har "tillagningar" och "maltider".
       "forvaring": "Kyl i upp till 3 dagar.",
       "infrysning": "Frys i portionslådor.",
       "uppvarmning": "Mikro 3–4 minuter.",
-      "kalla": "AI-coach"
+      "kalla": "AI-coach, näring från Livsmedelsverket"
     }
   ]
 }

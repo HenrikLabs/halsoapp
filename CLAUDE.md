@@ -42,10 +42,10 @@ Kräver Node 22.
 ## Kodstruktur
 
 - `src/lib` – rena hjälpfunktioner: datum (lokal tid, ISO-veckor), tal (decimalkomma), text
-- `src/db` – Dexie-databas, schema, migreringar, ögonblicksbilder, typer
+- `src/db` – Dexie-databas, schema, migreringar, ögonblicksbilder, typer. `intag.ts` har inställningar och databasdelen för fas 7b (portionsminne, extravärden, markerade dagar, betyg, midja)
 - `src/sakerhetskopia` – export, kontroll och återställning
 - `src/app` – skal, navigering (`#/idag`), banner för ny version
-- `src/plan` – rena funktioner för veckoplanen: ångra (`andringar.ts`), tillagningar, portioner, måltider, näring, påminnelser, inköpslista, veckomeny
+- `src/plan` – rena funktioner för veckoplanen: ångra (`andringar.ts`), tillagningar, portioner, måltider, näring, påminnelser, inköpslista, veckomeny, extra och alkohol (`extra.ts`), markerade dagar (`taggar.ts`), datakvalitet per dag (`datakvalitet.ts`)
 - `src/rapport` – rena funktioner för veckorapporten (`veckodata.ts`, `markdown.ts`) och CSV-exporten (`csv.ts`)
 - `src/sondag` – söndagsgenomgångens läge och regler (`flode.ts`), påminnelse om säkerhetskopia
 - `src/traning` – rena funktioner för träning och vanor: pass och simdistans (`pass.ts`), stegförslag (`stegmal.ts`), progression, statistik per vecka, vanor, import av träningsprogram. Databasdelen ligger i `src/db/traning.ts`

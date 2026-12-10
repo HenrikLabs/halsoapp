@@ -338,3 +338,43 @@ Ett tomt värde i inställningarna betyder *saknas*. Värdena kopieras till mål
 
 **Beslut:** En ändring (`Andring`) kan ha en sammansatt nyckel (`[datum, vanaId]`) så att vanregistreringar kan ångras på samma sätt som måltider och pass.
 **Varför:** Tabellen `vanregistrering` har nyckeln `[datum+vanaId]`.
+
+### 2026-12-10 – Fas 7b: bättre intagsdata (schemaversion 6)
+
+**Beslut:** Nya tabeller `extra` (snacks, efterrätt, dryck, annat och alkohol) och `dagstagg` (markerade dagar), och nya fält: portionsstorlek på måltider, låsta värden på egna måltider, betyg på tillagningar och koppling på vanor. Schemaversion 6 med migrering och test. Allt nytt kan ångras.
+**Varför:** `docs/INSIKTER.md` avsnitt 2: intaget ska komma närmare sanningen utan vägning, så att fas 7c kan räkna på dagar som går att lita på.
+
+### 2026-12-10 – Komplett dag
+
+**Beslut:** Intaget är komplett när frukost, lunch och middag finns och alla dagens måltider (även mellanmål) är bekräftade med näring, eller markerade *åts inte*, som räknas som känt: 0 kcal. En dag är **komplett** när intaget är komplett och vikten finns, **delvis** när något saknas och **bortraknad** när den har en markering som räknas bort. Veckorapporten och CSV:n använder samma definition. Markerade dagar som räknas bort ingår inte i veckans snitt mot målen.
+**Varför:** Tidigare räknades en dag med bara middag som komplett, vilket ger för lågt intag i analysen. ”Åts inte” är ett känt värde, inte ett saknat.
+
+### 2026-12-10 – Extra och alkohol
+
+**Beslut:** + Extra är kategori och storlek (litet 150, mellan 300, stort 500 kcal). Storleken sparar direkt, så det blir högst tre tryck. + Alkohol är ett tryck per dryck: öl 33 cl 140 kcal och 1,1 standardglas, öl 50 cl 215 och 1,6, vin 15 cl 120 och 1,2, drink 180 och 1,0, sprit 4 cl 95 och 1,0 (ett standardglas = 12 g alkohol). kcal och standardglas sparas på posten, så ändrade inställningar skriver aldrig om historiken. Allt räknas som uppskattat. Extra och alkohol ingår i energin men aldrig i proteinet. Alkohol visas på båda sätten: ”4 drycker (≈ 5 standardglas) ≈ 620 kcal”.
+**Varför:** Snacks och alkohol är de vanligaste luckorna i intaget. Användaren valde att visa både antal drycker och standardglas.
+
+### 2026-12-10 – Mina måltider: ”Från i dag” eller ”Även bakåt”
+
+**Beslut:** Standardmåltider heter *Mina måltider* i gränssnittet och visas först i valet. Får en egen måltid nya kcal eller protein, och den redan använts, frågar appen varje gång: *Från i dag* låser de gamla värdena på tidigare måltider, *Även bakåt* rättar alla. Portionsstorleken (¾, 1, 1¼, 1½) minns per recept och egen måltid.
+**Varför:** Användarens val. En ändrad måltid ska inte skriva om historiken, men en felräkning ska kunna rättas.
+
+### 2026-12-10 – Markerade dagar
+
+**Beslut:** Sjuk, resa, fest, hård träning, dålig sömn, salt mat och annat. Sätts med ett tryck i morgonregistreringen (för i går), i Vecka och på Idag. Markeringar av samma typ som ligger intill slås ihop till en period. Sjuk och resa räknas bort från analysen som standard, och det kan ändras under *Inställningar → Mat*.
+**Varför:** Dagar som avviker ska kunna sorteras bort i insikterna utan att historiken försvinner.
+
+### 2026-12-10 – Alkoholfri vana kopplad till registreringen
+
+**Beslut:** En vana kan räknas från alkoholregistreringen (förvalt på om namnet innehåller ”alkohol”). Registreras alkohol en dag får vanan Nej i samma ändring. Tas all alkohol bort den dagen tas Nej bort. Ett eget Nej rörs aldrig annars, och utan alkohol frågas vanan som vanligt.
+**Varför:** Appen kan inte veta att en dag var alkoholfri bara för att inget registrerades. Saknat är okänt.
+
+### 2026-12-10 – Rester som lunch, betyg, dela lista och midja
+
+**Beslut:** Veckomallen får *Rester hemifrån* per veckodag, aldrig samma dag som matsal. När en tillagning planeras föreslås middag samma dag och sedan lunch eller middag inom kylhållbarheten. Efter lagning frågar appen ”Hur blev den?” (1–5, går att hoppa över). Receptets betyg blir det senaste, och anteckningen läggs till med datum. Dagen efter visar Idag ”Hur smakade … i går?”. Inköpslistan kan delas som ren text, eller kopieras om delning inte går. Midjemåttet föreslås i söndagsgenomgången när senaste mått eller ”Hoppa över” är minst 13 dagar gammalt.
+**Varför:** `docs/INSIKTER.md` avsnitt 2. Små steg som ger bättre data utan extra arbete.
+
+### 2026-12-10 – Näring i AI-instruktionen per ingrediens
+
+**Beslut:** AI-coachen räknar näringen per ingrediens från Livsmedelsverkets livsmedelsdatabas (eller Matvaretabellen), med rå vikt, och anger källan i `kalla`. Rimlighetskontrollen (±15 %) finns kvar.
+**Varför:** En uppskattning av hela rätten blir ofta fel. Med uppslag per ingrediens går värdet att kontrollera.
