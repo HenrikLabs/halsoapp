@@ -168,6 +168,7 @@ describe('insamling', () => {
     expect(dagarTills(4, 7)).toBe(8)
     expect(dagarTills(4, 0)).toBeNull()
     expect(dagarTills(0, 0)).toBe(0)
+    expect(dagarTills(7, 3, 5)).toBeCloseTo(11.67, 1)
   })
 })
 

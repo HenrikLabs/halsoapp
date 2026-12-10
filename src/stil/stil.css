@@ -2754,3 +2754,7 @@ select.inmatning {
 .insikt-status + .forslag {
   margin-top: var(--s-3);
 }
+
+.lista > li.insamlingsrad {
+  display: block;
+}

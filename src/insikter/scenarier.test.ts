@@ -206,3 +206,10 @@ describe('scenario: stabilisering', () => {
     expect(i.plata).toBeNull()
   })
 })
+
+describe('observationer i början', () => {
+  it('visas inte förrän det finns 29 dagars historik', () => {
+    const s = { start: '2027-01-04', dagar: 10, vikt: (d: number) => 100 - d * 0.05, steg: () => 7000 }
+    expect(beraknaInsikter(byggUnderlag(s), '2027-01-13').observationer).toEqual([])
+  })
+})

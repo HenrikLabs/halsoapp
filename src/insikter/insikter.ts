@@ -4,7 +4,7 @@
  */
 import { aktivtHuvudprogram, naringsmal, type Malintervall } from '../db/program'
 import type { Dagslogg, Dagstagg, FysisktTest, Kroppsmatt, Pass, Profil, Program, Programtyp } from '../db/typer'
-import { formateraDatum, laggTillDagar, type Datum } from '../lib/datum'
+import { dagarMellan, formateraDatum, laggTillDagar, type Datum } from '../lib/datum'
 import { formateraDecimal, formateraVikt } from '../lib/tal'
 import { trendserie, viktmatningar, type Trendpunkt, type Viktmatning } from '../lib/vikt'
 import type { Planlage } from '../plan/andringar'
@@ -213,7 +213,9 @@ export function beraknaInsikter(u: Insiktsunderlag, idag: Datum): Insikter {
     status,
     plata,
     prognos,
-    observationer: observationer({ dagdata, pass: u.pass, kroppsmatt: u.kroppsmatt, kcalMal: kcalMalVid }, idag),
+    // Båda perioderna måste ligga efter första registreringen (29 dagar), annars jämförs med tiden före start.
+    observationer:
+      forstaDag !== null && dagarMellan(forstaDag, idag) >= 28 ? observationer({ dagdata, pass: u.pass, kroppsmatt: u.kroppsmatt, kcalMal: kcalMalVid }, idag) : [],
     stabilisering,
     milstolpar: u.installningar.milstolpar
       ? milstolpar({ serie: serieAlla, malvikt, dagsloggar: u.dagsloggar, pass: u.pass, tester: u.tester }, idag)

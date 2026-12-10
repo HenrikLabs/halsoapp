@@ -41,10 +41,10 @@ export function narText(dagar: number | null): string | null {
 }
 
 /** Dagar tills `kvar` till händelser har hänt, med takten de senaste 14 dagarna. null utan händelser. */
-export function dagarTills(kvar: number, senaste14: number): number | null {
+export function dagarTills(kvar: number, antal: number, period = 14): number | null {
   if (kvar <= 0) return 0
-  if (senaste14 <= 0) return null
-  return kvar / (senaste14 / 14)
+  if (antal <= 0 || period <= 0) return null
+  return kvar / (antal / period)
 }
 
 export interface Insamlingsunderlag {
@@ -67,13 +67,16 @@ export interface Insamlingsunderlag {
 export function insamling(u: Insamlingsunderlag, idag: Datum): Insamlingsrad[] {
   const rader: Insamlingsrad[] = []
   const vagningar14 = u.serie.filter((p) => p.datum > laggTillDagar(idag, -14) && p.datum <= idag).length
+  const dagarSedanStart = u.forstaDag ? dagarMellan(u.forstaDag, idag) + 1 : 0
+  // Takten räknas på de senaste 14 dagarna, eller på dagarna sedan första registreringen om de är färre.
+  const period = Math.max(1, Math.min(14, dagarSedanStart))
   const ingenVikt = 'när vikt registreras'
 
   // Takt
   let taktDagar: number | null = 0
   if (!u.takt.ok) {
     const n = u.takt.vagningar
-    const forVagningar = dagarTills(TAKT_MIN_VAGNINGAR - n, vagningar14)
+    const forVagningar = dagarTills(TAKT_MIN_VAGNINGAR - n, vagningar14, period)
     const forSpann = u.takt.forsta ? Math.max(0, TAKT_MIN_SPANN_DAGAR - (dagarMellan(u.takt.forsta, idag) + 1)) : TAKT_MIN_SPANN_DAGAR - 1
     taktDagar = forVagningar === null ? null : Math.max(forVagningar, forSpann)
     rader.push({
@@ -93,7 +96,7 @@ export function insamling(u: Insamlingsunderlag, idag: Datum): Insamlingsrad[] {
   const fbKlar = u.forbranning !== null && u.forbranning.kalla !== 'start'
   if (!fbKlar) {
     const kompletta14 = dagarI(u.dagdata, laggTillDagar(idag, -13), idag).filter((d) => d.kcal !== null && !d.bortraknad).length
-    const forIntag = dagarTills(FORBRANNING_MIN_DAGAR - kompletta, kompletta14)
+    const forIntag = dagarTills(FORBRANNING_MIN_DAGAR - kompletta, kompletta14, period)
     const dagar = forIntag === null || taktDagar === null ? null : Math.max(forIntag, taktDagar)
     rader.push({
       id: 'forbranning',
@@ -114,7 +117,6 @@ export function insamling(u: Insamlingsunderlag, idag: Datum): Insamlingsrad[] {
     rader.push({ id: 'band', namn: 'Förväntat band', klar: false, framsteg: 'Visas när förbränningen finns', nar: null, tips: null })
   }
 
-  const dagarSedanStart = u.forstaDag ? dagarMellan(u.forstaDag, idag) + 1 : 0
 
   // Prognos och platå gäller viktnedgång.
   if (u.programtyp === 'viktnedgang') {
@@ -157,7 +159,7 @@ export function insamling(u: Insamlingsunderlag, idag: Datum): Insamlingsrad[] {
   // Nästa milstolpe för kontinuitet, så länge det är tidigt.
   const nasta = KONTINUITET_MILSTOLPAR.find((m) => m > u.vagningsdagar)
   if (nasta !== undefined && nasta === KONTINUITET_MILSTOLPAR[0]) {
-    const dagar = dagarTills(nasta - u.vagningsdagar, vagningar14)
+    const dagar = dagarTills(nasta - u.vagningsdagar, vagningar14, period)
     rader.push({
       id: 'milstolpe',
       namn: `${nasta} dagar med vikt`,
