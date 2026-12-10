@@ -126,6 +126,13 @@ export function formateraDatum(datum: Datum, stil: 'lang' | 'kort' | 'medAr' | '
   }
 }
 
+/** Månadens namn: ”mars”, eller med år: ”mars 2027”. */
+export function formateraManad(datum: Datum, medAr = false): string {
+  const { ar, manad } = kravDelar(datum)
+  const namn = MANADER[manad - 1] ?? ''
+  return medAr ? `${namn} ${ar}` : namn
+}
+
 /**
  * Tidpunkt i ISO 8601 med lokal tidszon, t.ex. `2027-01-11T07:12:00+01:00`.
  * Används för när något skapades eller ändrades – aldrig för att avgöra vilken dag något hör till.
