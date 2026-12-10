@@ -91,7 +91,12 @@ export function Naringstext({ summa, kort = false }: { summa: Naringssumma; kort
   if (atet.antal > 0) {
     delar.push(
       <span key="atet">
-        {kcalText(atet.kcal, atet.protein, summa.kant.proteinOkant + summa.uppskattat.proteinOkant)}
+        {kcalText(
+          atet.kcal,
+          // Protein räknas bara från måltider. Utan ätna måltider är det okänt, inte 0.
+          summa.kant.antal + summa.uppskattat.antal > summa.kant.proteinOkant + summa.uppskattat.proteinOkant ? atet.protein : null,
+          summa.kant.proteinOkant + summa.uppskattat.proteinOkant,
+        )}
         {!kort && summa.uppskattat.antal > 0 && (
           <span className="svag">
             {' '}
