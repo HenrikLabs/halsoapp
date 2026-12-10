@@ -54,6 +54,31 @@ export async function laggUtProgramPaNytt(db: StadigDatabas, program: Traningspr
   })
 }
 
+/**
+ * Sparar ett importerat program. Med `ersatt` behåller programmet det gamla id:t och de gamla
+ * mallarnas kommande planerade pass tas bort; genomförda pass ligger kvar. Passen läggs ut från i dag.
+ */
+export async function importeraTraningsprogram(
+  db: StadigDatabas,
+  program: Traningsprogram,
+  ersatt: Traningsprogram | null,
+  idag: Datum,
+  mandagar: Datum[],
+  nu: string = tidpunkt(),
+): Promise<void> {
+  const nytt = ersatt ? { ...program, id: ersatt.id, skapad: ersatt.skapad, andrad: nu } : program
+  await db.transaction('rw', [db.traningsprogram, db.pass, db.handelse, db.meta], async () => {
+    if (ersatt) {
+      const gamla = new Set(ersatt.pass.map((m) => m.id))
+      const kommande = await db.pass.where('datum').aboveOrEqual(idag).filter((p) => p.status === 'planerad' && p.passmallId !== null && gamla.has(p.passmallId)).primaryKeys()
+      await db.pass.bulkDelete(kommande)
+    }
+    await db.traningsprogram.put(nytt)
+    await laggUtProgramPaNytt(db, nytt, idag, mandagar, nu)
+    await db.handelse.add({ id: crypto.randomUUID(), tidpunkt: nu, datum: idag, typ: 'import', text: `${ersatt ? 'Ersatt' : 'Importerat'} träningsprogram: ${nytt.namn}` })
+  })
+}
+
 /* ---------- Pass ---------- */
 
 const passandring = (fore: Pass | undefined, efter: Pass | undefined): Andring => ({

@@ -7,6 +7,7 @@ import { oppnaDatabas, type StadigDatabas } from './databas'
 import {
   avslutaVana,
   godkannProgression,
+  importeraTraningsprogram,
   laggTillVana,
   markeraPass,
   registreraPass,
@@ -95,6 +96,28 @@ describe('pass i databasen', () => {
     const pass = await db.pass.orderBy('datum').toArray()
     expect(pass.map((p) => p.ovningar[0]?.reps)).toEqual([10, 11])
     expect((await db.handelse.toArray()).map((h) => h.text)).toEqual(['Progression godkänd: Testknäböj: 10 → 11 reps'])
+  })
+})
+
+describe('import av träningsprogram i databasen', () => {
+  it('ersätt byter kommande planerade pass men behåller genomförda och programmets id', async () => {
+    const db = await ny()
+    await db.traningsprogram.put(PROGRAM)
+    await sakerstallVeckansPass(db, MANDAG, MANDAG, NU)
+    const [mandag] = await db.pass.orderBy('datum').toArray()
+    await markeraPass(db, mandag?.id ?? '', 'genomford', NU)
+    const nytt: Traningsprogram = {
+      ...PROGRAM,
+      id: 'nytt-id',
+      pass: [{ id: 'mall-ny', namn: 'Testpromenad', typ: 'promenad', veckodagar: [3], varaktighetMin: 30, ovningar: [] }],
+    }
+    await importeraTraningsprogram(db, nytt, PROGRAM, '2027-01-12', [MANDAG], NU)
+    expect(await db.traningsprogram.toArray()).toMatchObject([{ id: 'tp', pass: [{ id: 'mall-ny' }] }])
+    const pass = await db.pass.orderBy('datum').toArray()
+    expect(pass.map((p) => [p.datum, p.status, p.passmallId])).toEqual([
+      ['2027-01-11', 'genomford', 'mall-k'],
+      ['2027-01-13', 'planerad', 'mall-ny'],
+    ])
   })
 })
 
