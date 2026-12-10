@@ -36,6 +36,8 @@ export class StadigDatabas extends Dexie {
   vana!: Table<T.Vana, string>
   vanregistrering!: Table<T.Vanregistrering, [string, string]>
   handelse!: Table<T.Handelse, string>
+  extra!: Table<T.Extra, string>
+  dagstagg!: Table<T.Dagstagg, string>
 
   readonly schemaversion: number
 

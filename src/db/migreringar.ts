@@ -76,8 +76,38 @@ export const MIGRERING_4_TILL_5: Migrering = {
   }),
 }
 
+/** En egen måltid i innehållet får naring: null (den egna måltidens värden gäller). Annat lämnas orört. */
+function standardMedNaring(innehall: unknown): unknown {
+  if (innehall && typeof innehall === 'object' && (innehall as { sort?: unknown }).sort === 'standard') {
+    return { naring: null, ...innehall }
+  }
+  return innehall
+}
+
+/**
+ * Version 5 → 6: tabellerna extra och dagstagg. Måltider får portionsstorlek 1 och egna måltider
+ * naring null, tillagningar betyg och betygAnteckning null och vanor koppling null.
+ * Befintliga värden skrivs aldrig över.
+ */
+export const MIGRERING_5_TILL_6: Migrering = {
+  fran: 5,
+  till: 6,
+  beskrivning: 'Lägger till extra, taggar, portionsstorlek, betyg på tillagningar och koppling på vanor',
+  migrera: (data) => ({
+    ...data,
+    extra: data.extra ?? [],
+    dagstagg: data.dagstagg ?? [],
+    maltid: (data.maltid ?? []).map((m) => {
+      const maltid = { portionsstorlek: 1, ...(m as object) } as { innehall?: unknown; planerat?: unknown }
+      return { ...maltid, innehall: standardMedNaring(maltid.innehall), planerat: standardMedNaring(maltid.planerat ?? null) }
+    }),
+    tillagning: (data.tillagning ?? []).map((t) => ({ betyg: null, betygAnteckning: null, ...(t as object) })),
+    vana: (data.vana ?? []).map((v) => ({ koppling: null, ...(v as object) })),
+  }),
+}
+
 /** Alla migreringar i ordning. */
-export const MIGRERINGAR: Migrering[] = [MIGRERING_1_TILL_2, MIGRERING_2_TILL_3, MIGRERING_3_TILL_4, MIGRERING_4_TILL_5]
+export const MIGRERINGAR: Migrering[] = [MIGRERING_1_TILL_2, MIGRERING_2_TILL_3, MIGRERING_3_TILL_4, MIGRERING_4_TILL_5, MIGRERING_5_TILL_6]
 
 /**
  * Migrerar data steg för steg från en schemaversion till en annan.

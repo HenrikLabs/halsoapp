@@ -84,7 +84,21 @@ export const SCHEMA_V5: Schemaversion = {
   },
 }
 
-export const SCHEMAVERSIONER: Schemaversion[] = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5]
+/**
+ * Version 6 (fas 7b): tabellerna extra (snacks, alkohol m.m.) och dagstagg (sjuk, resa …).
+ * Nya fält: maltid.portionsstorlek, naring på egna måltider i maltid.innehall, tillagning.betyg och
+ * betygAnteckning samt vana.koppling.
+ */
+export const SCHEMA_V6: Schemaversion = {
+  version: 6,
+  tabeller: {
+    ...SCHEMA_V5.tabeller,
+    extra: 'id, datum',
+    dagstagg: 'id, fran, till',
+  },
+}
+
+export const SCHEMAVERSIONER: Schemaversion[] = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6]
 
 export function senasteVersion(versioner: Schemaversion[] = SCHEMAVERSIONER): Schemaversion {
   const senaste = versioner.at(-1)
@@ -92,7 +106,7 @@ export function senasteVersion(versioner: Schemaversion[] = SCHEMAVERSIONER): Sc
   return senaste
 }
 
-/** Tabeller med ett datumfält – används för att visa datumintervall i förhandsgranskningar. */
+/** Tabeller med ett datumfält (eller fran/till) – används för att visa datumintervall i förhandsgranskningar. */
 export const TABELLER_MED_DATUM = [
   'dagslogg',
   'kroppsmatt',
@@ -102,4 +116,6 @@ export const TABELLER_MED_DATUM = [
   'fysisktTest',
   'vanregistrering',
   'handelse',
+  'extra',
+  'dagstagg',
 ]

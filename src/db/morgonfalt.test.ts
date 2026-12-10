@@ -4,17 +4,18 @@ import { oppnaDatabas, type StadigDatabas } from './databas'
 import { lasMorgonfalt, merText, sparaMorgonfalt, tolkaMorgonfalt } from './morgonfalt'
 
 describe('tolkaMorgonfalt', () => {
-  it('ger energi och hunger när inget är sparat', () => {
-    expect(tolkaMorgonfalt(undefined)).toEqual(['energi', 'hunger'])
-    expect(tolkaMorgonfalt(null)).toEqual(['energi', 'hunger'])
+  it('ger energi, hunger och markeringar när inget är sparat', () => {
+    expect(tolkaMorgonfalt(undefined)).toEqual(['energi', 'hunger', 'taggar'])
+    expect(tolkaMorgonfalt(null)).toEqual(['energi', 'hunger', 'taggar'])
   })
 
-  it('respekterar en tom lista (inga fält visas direkt)', () => {
-    expect(tolkaMorgonfalt([])).toEqual([])
+  it('visar markeringar i listor sparade före fas 7b, men respekterar att de döljs', () => {
+    expect(tolkaMorgonfalt([])).toEqual(['taggar'])
+    expect(tolkaMorgonfalt(['ej:taggar'])).toEqual([])
   })
 
   it('tar bort okända värden och följer fast ordning', () => {
-    expect(tolkaMorgonfalt(['kommentar', 'okant', 'sovn', 3])).toEqual(['sovn', 'kommentar'])
+    expect(tolkaMorgonfalt(['kommentar', 'okant', 'sovn', 3, 'ej:taggar'])).toEqual(['sovn', 'kommentar'])
   })
 })
 
@@ -36,8 +37,10 @@ describe('sparade morgonfält', () => {
   it('sparas och läses tillbaka', async () => {
     const db = await oppnaDatabas(uniktNamn())
     oppna.push(db)
-    expect(await lasMorgonfalt(db)).toEqual(['energi', 'hunger'])
+    expect(await lasMorgonfalt(db)).toEqual(['energi', 'hunger', 'taggar'])
     await sparaMorgonfalt(db, ['kommentar', 'sovn'])
     expect(await lasMorgonfalt(db)).toEqual(['sovn', 'kommentar'])
+    await sparaMorgonfalt(db, ['taggar'])
+    expect(await lasMorgonfalt(db)).toEqual(['taggar'])
   })
 })

@@ -11,6 +11,10 @@ import { ANSTRANGNING_TEXT, PASSTYPER, PASSTYP_TEXT, formateraDistans, passdetal
 import { TESTTYPER } from '../traning/statistik'
 import { vantext } from '../traning/vanor'
 import type { Pass } from '../db/typer'
+import { alkoholtext, extraNamn, extratext } from '../plan/extra'
+import { atetSumma, portionsstorlekText } from '../plan/naring'
+import { TAGG_NAMN, taggperiodtext } from '../plan/taggar'
+import type { Extra } from '../db/typer'
 import { kortDag, type Rapportdag, type Rapportmaltid, type Veckorapport } from './veckodata'
 
 const FOLJSAMHET: Record<NonNullable<Dagslogg['foljsamhet']>, string> = { ja: 'ja', delvis: 'delvis', nej: 'nej' }
@@ -69,8 +73,8 @@ function dagensNaring(dag: Rapportdag): string {
     const p = dag.protein !== null ? `, ${gram(dag.protein)} protein${lage(dag.proteinLage)}` : ', protein delvis okänt'
     return `${kcal(dag.kcal)}${lage(dag.kcalLage)}${p}`
   }
-  if (dag.maltider.length === 0) return SAKNAS
-  const atet = dag.naring.kant.kcal + dag.naring.uppskattat.kcal
+  if (dag.maltider.length === 0 && dag.extra.length === 0) return SAKNAS
+  const atet = atetSumma(dag.naring).kcal
   return `ofullständig${atet > 0 ? `: minst ${kcal(atet)}` : ''} (${orsak(dag)})`
 }
 
@@ -78,6 +82,7 @@ function dagensNaring(dag: Rapportdag): string {
 function orsak(dag: Rapportdag): string {
   if (dag.maltider.length === 0) return 'inga måltider registrerade'
   const delar: string[] = []
+  if (dag.saknade.length > 0) delar.push(`${dag.saknade.map((t) => TYPNAMN[t].toLowerCase()).join(' och ')} saknas`)
   if (dag.naring.saknas > 0) delar.push(`${dag.naring.saknas} ${dag.naring.saknas === 1 ? 'måltid' : 'måltider'} utan näring`)
   const obekraftade = dag.naring.planerat.antal + dag.naring.planerat.saknas
   if (obekraftade > 0) delar.push(`${obekraftade} ${obekraftade === 1 ? 'måltid' : 'måltider'} inte bekräftad${obekraftade === 1 ? '' : 'e'}`)
@@ -90,7 +95,12 @@ function maltidsrad(m: Rapportmaltid): string {
   const status =
     m.status === 'ej_aten' ? 'åts inte' : m.status === 'planerad' ? 'planerad, inte bekräftad' : GRUPP[m.grupp]
   const avsteg = m.planeratNamn ? ` (i stället för planerat: ${ren(m.planeratNamn)})` : ''
-  return `- ${TYPNAMN[m.typ]}: ${ren(m.namn)}${avsteg}${m.status === 'ej_aten' ? '' : varden} · ${status}`
+  const storlek = m.portionsstorlek !== 1 && m.status !== 'ej_aten' ? ` (${portionsstorlekText(m.portionsstorlek)} portion)` : ''
+  return `- ${TYPNAMN[m.typ]}: ${ren(m.namn)}${storlek}${avsteg}${m.status === 'ej_aten' ? '' : varden} · ${status}`
+}
+
+function extrarad(e: Extra): string {
+  return `- ${e.sort === 'alkohol' ? 'Alkohol' : 'Extra'}: ${ren(extraNamn(e))} – ≈ ${kcal(e.kcal)} · uppskattat`
 }
 
 function passstatus(p: Pass, idag: Datum): string {
@@ -164,7 +174,7 @@ export function veckorapportMarkdown(r: Veckorapport, reflektion: string, fragor
   rad('')
   const j = r.jamforelse
   if (j.kompletta === 0) {
-    rad('**Veckan mot målen:** ingen dag har komplett näring (alla måltider bekräftade och med värden), så snittet kan inte jämföras.')
+    rad('**Veckan mot målen:** ingen dag har komplett näring (frukost, lunch och middag registrerade och alla måltider bekräftade med värden), så snittet kan inte jämföras.')
   } else {
     const delar = [`snitt ${kcal(j.kcalSnitt ?? 0)}/dag${lageText(j.kcalLage)}`]
     if (j.proteinSnitt !== null) {
@@ -178,6 +188,11 @@ export function veckorapportMarkdown(r: Veckorapport, reflektion: string, fragor
   if (ofullstandiga.length > 0) {
     rad(`Jämförs inte: ${ofullstandiga.map((d) => `${kortDag(d.datum)} (${orsak(d)})`).join(', ')}.`)
   }
+  const bortraknade = r.dagar.filter((d) => d.komplett && d.status === 'bortraknad')
+  if (bortraknade.length > 0) {
+    rad(`Räknas bort ur snittet (markerade dagar): ${bortraknade.map((d) => `${kortDag(d.datum)} (${d.taggar.map((t) => TAGG_NAMN[t.typ].toLowerCase()).join(', ')})`).join(', ')}.`)
+  }
+  rad('Komplett näring: frukost, lunch och middag är registrerade och alla måltider bekräftade med värden. ”Åts inte” räknas som 0. Extra och alkohol ingår i energin, protein räknas bara från måltiderna.')
   rad('')
 
   // Vikt
@@ -214,6 +229,9 @@ export function veckorapportMarkdown(r: Veckorapport, reflektion: string, fragor
     rad(`**${formateraDatum(d.datum, 'lang')}**`)
     if (d.maltider.length === 0) rad('- Inga måltider registrerade')
     for (const m of d.maltider) rad(maltidsrad(m))
+    for (const e of d.extra) rad(extrarad(e))
+    if (d.naring.alkohol.antal > 0) rad(`- Alkohol totalt: ${alkoholtext(d.naring.alkohol)}`)
+    if (d.taggar.length > 0) rad(`- Markerad: ${d.taggar.map((t) => `${TAGG_NAMN[t.typ].toLowerCase()}${t.text ? ` – ${ren(t.text)}` : ''}`).join(', ')}`)
     rad('')
   }
 
@@ -225,6 +243,17 @@ export function veckorapportMarkdown(r: Veckorapport, reflektion: string, fragor
   rad(`- Uppskattat (matsal och äts ute): ${n.uppskattat.antal} måltider, ${kcal(n.uppskattat.kcal)}, ${gram(n.uppskattat.protein)} protein${n.uppskattat.proteinOkant > 0 ? ` (protein okänt för ${n.uppskattat.proteinOkant})` : ''}`)
   rad(`- Saknas: ${antal(n.saknas, 'äten måltid', 'ätna måltider')} utan näring`)
   if (n.planerat.antal + n.planerat.saknas > 0) rad(`- Planerat men inte bekräftat: ${n.planerat.antal + n.planerat.saknas} måltider (räknas inte som ätna)`)
+  if (n.ejAten > 0) rad(`- Åts inte: ${antal(n.ejAten, 'måltid', 'måltider')} (0 kcal)`)
+  rad(`- Extra (snacks, efterrätt, dryck m.m.): ${n.extra.antal > 0 ? `${extratext(n.extra)} · uppskattat` : 'inget registrerat'}`)
+  rad(`- Alkohol: ${n.alkohol.antal > 0 ? `${alkoholtext(n.alkohol)} · uppskattat` : 'inget registrerat'}`)
+  rad('')
+
+  // Markerade dagar
+  rad('## Markerade dagar', '')
+  if (r.markerade.length === 0) rad('- Inga')
+  for (const t of r.markerade) {
+    rad(`- ${ren(taggperiodtext(t))} · ${t.bortraknad ? 'räknas bort från analysen' : 'räknas med'}`)
+  }
   rad('')
 
   // Avvikelser
@@ -247,7 +276,10 @@ export function veckorapportMarkdown(r: Veckorapport, reflektion: string, fragor
   rad(`- Sömn ${k.sovn} av ${k.morgondagar} · energi ${k.energi} av ${k.kvallsdagar} · hunger ${k.hunger} av ${k.kvallsdagar} · mättnad ${k.mattnad} av ${k.kvallsdagar} · kostplan ${k.foljsamhet} av ${k.kvallsdagar}`)
   rad(`- Måltider: ${m.registrerade} registrerade – ${m.kanda} med känd näring, ${m.uppskattade} uppskattade, ${m.saknas} utan näring${m.ejAtna > 0 ? `, ${m.ejAtna} åts inte` : ''}`)
   if (m.obekraftade > 0) rad(`- ${antal(m.obekraftade, 'planerad måltid', 'planerade måltider')} från passerade dagar är inte bekräftad${m.obekraftade === 1 ? '' : 'e'}`)
-  rad(`- Dagar med komplett näring: ${r.jamforelse.kompletta} av 7`)
+  rad(`- Dagar med komplett näring: ${r.jamforelse.kompletta + r.jamforelse.bortraknade} av 7`)
+  rad(
+    `- Dagstatus: ${k.dagar.komplett} kompletta (vikt och komplett näring), ${k.dagar.delvis} delvis${k.dagar.bortraknad > 0 ? `, ${k.dagar.bortraknad} räknas bort` : ''}`,
+  )
   if (k.kvallsdagar < 7) {
     rad(`- ${k.kvallsdagar === 6 ? 'Söndagens' : 'De sista dagarnas'} steg, energi, hunger, mättnad och kostplan registreras morgonen efter och väntar.`)
   }

@@ -14,6 +14,7 @@ import { markeraLagad } from '../../plan/tillagning'
 import { useIdag } from '../../app/hooks'
 import type { Tillagning } from '../../db/typer'
 import { ingredienserISteg } from '../../recept/steg'
+import { BetygBlad } from './BetygBlad'
 
 export function Koklage({ db, id, portioner, tillagningId }: { db: StadigDatabas; id: string; portioner: number | null; tillagningId: string | null }) {
   const recept = useFraga(useCallback(() => db.recept.get(id).then((r) => r ?? null), [db, id]))
@@ -41,15 +42,17 @@ export function Koklage({ db, id, portioner, tillagningId }: { db: StadigDatabas
           await korPlanandring(db, tidpunkt(), (k) => markeraLagad(k, tillagning.id, idag, recept))
         }
       : null
-  return <Steg recept={recept} portioner={tillagning ? tillagning.portioner : giltiga} tillagning={tillagning} onLagad={lagad} />
+  return <Steg db={db} recept={recept} portioner={tillagning ? tillagning.portioner : giltiga} tillagning={tillagning} onLagad={lagad} />
 }
 
 function Steg({
+  db,
   recept: r,
   portioner,
   tillagning,
   onLagad,
 }: {
+  db: StadigDatabas
   recept: Recept
   portioner: number
   tillagning: Tillagning | null
@@ -57,6 +60,7 @@ function Steg({
 }) {
   // Steg 0 visar alla ingredienser, sedan ett steg per instruktion.
   const [steg, setSteg] = useState(0)
+  const [fragaBetyg, setFragaBetyg] = useState(false)
   const skarm = useHallSkarmenTand()
   const ingredienser = skalaIngredienser(r.ingredienser, r.portioner, portioner)
   const antal = r.instruktioner.length
@@ -74,7 +78,7 @@ function Steg({
 
   const nasta = () => {
     if (steg < antal) setSteg(steg + 1)
-    else if (onLagad) void onLagad().then(stang)
+    else if (onLagad) void onLagad().then(() => setFragaBetyg(true))
     else stang()
   }
   const forra = () => setSteg(Math.max(0, steg - 1))
@@ -122,6 +126,7 @@ function Steg({
           {steg === 0 ? 'Börja' : steg >= antal ? (onLagad ? 'Klar – lagad' : 'Klar') : 'Nästa'}
         </button>
       </div>
+      {fragaBetyg && tillagning && <BetygBlad db={db} tillagningId={tillagning.id} receptNamn={r.namn} onKlar={stang} />}
     </div>
   )
 }

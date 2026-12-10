@@ -11,7 +11,7 @@ import { dagarMellan, formateraDatum, isoVecka, laggTillDagar } from '../lib/dat
 import { formateraHeltal, formateraVikt } from '../lib/tal'
 import { forandringstext, trendforandring, trendserie, trendVid, viktmatningar } from '../lib/vikt'
 import { Registrering, type Registreringslage } from './Registrering'
-import { MatIdag, AttGora, Gardagen } from './IdagPlan'
+import { MatIdag, AttGora, Betygsrad, Gardagen } from './IdagPlan'
 import { useAngra } from './vecka/stod'
 import { useSenasteSakerhetskopia } from '../komponenter/SparaSakerhetskopia'
 import { sedanText } from '../lib/text'
@@ -57,6 +57,7 @@ export function Idag({ db }: { db: StadigDatabas }) {
       <Sondagskort db={db} datum={datum} />
       {loggar && <Morgon loggar={loggar} datum={datum} onOppna={() => setRegistrering({ sort: 'morgon', idag: datum })} />}
       <AttGora db={db} idag={datum} />
+      <Betygsrad db={db} idag={datum} />
       <MatIdag db={db} idag={datum} />
       <AktivitetIdag db={db} idag={datum} />
       {loggar && morgonvarden(loggar, datum).vikt === null && morgonvarden(loggar, datum).steg === null && (

@@ -46,7 +46,7 @@ const KATEGORIER: Kategori[] = ['Frukt och grönt', 'Kött och chark', 'Mejeri o
 }))
 
 function tillagning(id: string, receptId: string, receptNamn: string, datum: string, portioner: number, status: Tillagning['status'] = 'planerad'): Tillagning {
-  return { id, receptId, receptNamn, naringPerPortion: GRATANG.naringPerPortion, datum, portioner, status, lagadDatum: null, skapad: NU, andrad: NU }
+  return { id, receptId, receptNamn, naringPerPortion: GRATANG.naringPerPortion, datum, portioner, status, lagadDatum: null, betyg: null, betygAnteckning: null, skapad: NU, andrad: NU }
 }
 
 function indata(andra: Partial<Inkopsindata> = {}): Inkopsindata {

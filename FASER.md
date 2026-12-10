@@ -138,6 +138,48 @@ Resonemangsnivå: medium.
 
 ---
 
+## Fas 7b – Bättre intagsdata
+
+Resonemangsnivå: hög.
+
+Läs `docs/INSIKTER.md` (hela, särskilt avsnitt 2) och `docs/DESIGNPRINCIPER.md` innan du planerar.
+
+**Leverans:**
+
+- Portionsstorlek (¾, 1, 1¼, 1½) när en måltid bekräftas eller registreras. Appen minns valet per recept.
+- ”Åts inte” med ett tryck. En överhoppad måltid räknas som känd: 0 kcal.
+- Mina måltider: visas först och kan sparas från en registrerad måltid eller ett recept. Kcal och protein går snabbt att ändra (”Väg en gång, aldrig mer”).
+- ”+ Extra” (snacks och godis, efterrätt, dryck, annat i tre storlekar) och ”+ Alkohol” med snabbval. Båda redovisas separat.
+- Rester som lunch på dagar utan matsal enligt veckomallen.
+- Taggar på dagar och perioder (sjuk, resa, fest …), med en inställning för om dagen räknas bort från analysen.
+- Betyg efter matlagning, och en lugn påminnelse dagen efter.
+- ”Dela lista” i Handla.
+- Bättre receptvärden från AI-coachen (näring per ingrediens från en riktig näringsdatabas).
+- Datakvalitet per dag: komplett, delvis eller bortraknad.
+- Midjemått varannan vecka i söndagsgenomgången.
+
+**Klart när:** en extra registreras med högst tre tryck, och varje dag har en datakvalitet som algoritmerna i fas 7c kan använda – verifierat med test.
+
+---
+
+## Fas 7c – Insikter
+
+Resonemangsnivå: hög.
+
+Läs `docs/INSIKTER.md` (hela, särskilt avsnitt 3–7) och `docs/DESIGNPRINCIPER.md` innan du planerar.
+
+**Leverans:**
+
+- Algoritmer som rena funktioner med tester: takt, adaptiv förbränning, förväntat band, platå, prognos till nästa delmål, observationer, stabilisering och milstolpar. Formler och konstanter dokumenteras i `docs/INSIKTER-ALGORITMER.md`.
+- Förslag för att komma tillbaka på spåret, i fast ordning och med gränserna i avsnitt 5 (golv, maxtakt, proteinet sänks aldrig). Godkänn, Avböj eller Påminn nästa vecka. Godkända ändringar utvärderas efter 21 dagar.
+- Ny vy *Utveckling → Insikter*.
+- Insikterna i söndagsgenomgången och överst i veckorapporten.
+- Fullt stöd för programtypen stabilisering.
+
+**Klart när:** testscenarierna i `docs/INSIKTER.md`, avsnitt 7, är gröna, och inget förslag kan gå under golvet, öka takten över maxtakten eller sänka proteinet.
+
+---
+
 ## Fas 8 – Kvalitetssäkring och finputs
 
 Resonemangsnivå: hög.
@@ -156,3 +198,8 @@ Resonemangsnivå: hög.
 - Android-inpackning (t.ex. Capacitor) för automatisk stegsynk via Health Connect.
 - Förpackningsstorlekar och matsvinn i inköpslistan.
 - Egen livsmedelstabell för att räkna näring från ingredienser.
+- Genvägar på hemskärmen (manifest shortcuts).
+- Timer i kokläget.
+- Streckkodsläsning för förpackade livsmedel (kräver nätverk).
+- Påminnelser som notiser (kräver en riktig Android-app).
+- Framstegsbilder.

@@ -5,7 +5,7 @@ import { formateraDistans, laggUtPass, nyttPass, omarkeradePass, passdetaljer, s
 import { nastaSteg, progressionsforslag, tillampaProgression } from './progression'
 import { aktivitetsvecka, senasteVeckor, testgrupper } from './statistik'
 import { sattStegmal, stegforslag, stegmalVid } from './stegmal'
-import { aktivaVanor, kanLaggaTillVana, vantext, vanvecka } from './vanor'
+import { aktivaVanor, alkoholfriaAndringar, foreslaKoppling, harAlkohol, kanLaggaTillVana, vantext, vanvecka } from './vanor'
 
 const NU = '2027-01-10T19:30:00+01:00'
 const MANDAG = '2027-01-11'
@@ -191,7 +191,7 @@ describe('aktivitet per vecka', () => {
 
 describe('vanor', () => {
   const vana = (id: string, ordning: number, ext: Partial<Vana> = {}): Vana => ({
-    id, namn: `Testvana ${id}`, fraga: 'Testfråga?', aktivFran: '2027-01-01', aktivTill: null, ordning, arkiverad: false, skapad: NU, andrad: NU, ...ext,
+    id, namn: `Testvana ${id}`, fraga: 'Testfråga?', aktivFran: '2027-01-01', aktivTill: null, ordning, arkiverad: false, koppling: null, skapad: NU, andrad: NU, ...ext,
   })
   const reg = (datum: string, vanaId: string, uppfylld: boolean): Vanregistrering => ({ datum, vanaId, uppfylld, skapad: NU, andrad: NU })
 
@@ -216,5 +216,40 @@ describe('vanor', () => {
   it('en avslutad vana visar sin historik men inga dagar efter slutet', () => {
     const v = vana('a', 1, { aktivTill: '2027-01-12', arkiverad: true })
     expect(vanvecka(v, [reg('2027-01-11', 'a', true)], MANDAG, '2027-01-17').punkter).toEqual(['ja', 'okant', 'utanfor', 'utanfor', 'utanfor', 'utanfor', 'utanfor'])
+  })
+})
+
+describe('alkoholfri dag', () => {
+  const NU2 = '2027-01-12T08:00:00+01:00'
+  const vana = (id: string, koppling: Vana['koppling']): Vana => ({
+    id, namn: 'Testvana', fraga: 'Testfråga?', aktivFran: '2027-01-01', aktivTill: null, ordning: 0, arkiverad: false, koppling, skapad: NU2, andrad: NU2,
+  })
+  const ol = { datum: '2027-01-11', sort: 'alkohol' as const, antal: 1 }
+
+  it('föreslår kopplingen när namnet nämner alkohol', () => {
+    expect(foreslaKoppling('Alkoholfri dag')).toBe('alkoholfri')
+    expect(foreslaKoppling('Ingen ALKOHOL')).toBe('alkoholfri')
+    expect(foreslaKoppling('Promenad', 'Gick du?')).toBeNull()
+  })
+
+  it('registrerad alkohol ger Nej, bara för kopplade vanor', () => {
+    expect(harAlkohol([ol], '2027-01-11')).toBe(true)
+    expect(harAlkohol([{ ...ol, sort: 'snacks' }], '2027-01-11')).toBe(false)
+    const a = alkoholfriaAndringar([vana('v1', 'alkoholfri'), vana('v2', null)], [], [ol], '2027-01-11', NU2)
+    expect(a).toEqual([{ tabell: 'vanregistrering', nyckel: ['2027-01-11', 'v1'], fore: undefined, efter: expect.objectContaining({ uppfylld: false }) }])
+  })
+
+  it('ett Ja blir Nej, och ett Nej tas bort när all alkohol tas bort', () => {
+    const ja: Vanregistrering = { datum: '2027-01-11', vanaId: 'v1', uppfylld: true, skapad: NU2, andrad: NU2 }
+    expect(alkoholfriaAndringar([vana('v1', 'alkoholfri')], [ja], [ol], '2027-01-11', NU2)[0]?.efter).toMatchObject({ uppfylld: false })
+    const nej = { ...ja, uppfylld: false }
+    expect(alkoholfriaAndringar([vana('v1', 'alkoholfri')], [nej], [ol], '2027-01-11', NU2)).toEqual([])
+    // Ett eget Nej en dag utan alkohol rörs inte när något annat ändras.
+    expect(alkoholfriaAndringar([vana('v1', 'alkoholfri')], [nej], [], '2027-01-11', NU2)).toEqual([])
+    expect(alkoholfriaAndringar([vana('v1', 'alkoholfri')], [nej], [], '2027-01-11', NU2, true)).toEqual([
+      { tabell: 'vanregistrering', nyckel: ['2027-01-11', 'v1'], fore: nej, efter: undefined },
+    ])
+    // Utan alkohol frågas vanan som vanligt – ett Ja lämnas orört.
+    expect(alkoholfriaAndringar([vana('v1', 'alkoholfri')], [ja], [], '2027-01-11', NU2)).toEqual([])
   })
 })

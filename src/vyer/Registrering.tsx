@@ -16,9 +16,10 @@ import { bekraftaDag } from '../plan/maltider'
 import type { StadigDatabas } from '../db/databas'
 import { MORGONFALT, lasMorgonfalt, merText, type Morgonfalt } from '../db/morgonfalt'
 import { vanandringar } from '../db/traning'
-import type { Dagslogg, Pass, Vana } from '../db/typer'
+import type { Dagslogg, Dagstagg, Pass, Taggtyp, Vana } from '../db/typer'
 import { omarkeradePass } from '../traning/pass'
-import { aktivaVanor } from '../traning/vanor'
+import { aktivaVanor, harAlkohol } from '../traning/vanor'
+import { TAGGTYPER, TAGG_NAMN, sattTagg, taBortTaggPaDag, taggarPa } from '../plan/taggar'
 import { Blad } from '../komponenter/Blad'
 import { SKALA, Val } from '../komponenter/Val'
 import { formateraDatum, tidpunkt, type Datum } from '../lib/datum'
@@ -52,6 +53,9 @@ interface Laddat {
   vansvar: Record<string, boolean | null>
   /** Planerade pass den dagen som ännu inte är markerade. */
   pass: Pass[]
+  /** Alla markerade dagar och om alkohol registrerats dagen frågan gäller. */
+  taggar: Dagstagg[]
+  alkohol: boolean
 }
 
 const JANEJ = [
@@ -61,13 +65,22 @@ const JANEJ = [
 
 type Janej = (typeof JANEJ)[number]['varde']
 
-/** Vanor och gårdagens pass för en dag. */
-async function lasVanorOchPass(db: StadigDatabas, datum: Datum): Promise<Pick<Laddat, 'vanor' | 'vansvar' | 'pass'>> {
-  const [vanor, svar, pass] = await Promise.all([db.vana.toArray(), db.vanregistrering.where('datum').equals(datum).toArray(), db.pass.where('datum').equals(datum).toArray()])
+/** Vanor, gårdagens pass, markeringar och alkohol för en dag. */
+async function lasVanorOchPass(db: StadigDatabas, datum: Datum): Promise<Pick<Laddat, 'vanor' | 'vansvar' | 'pass' | 'taggar' | 'alkohol'>> {
+  const [vanor, svar, pass, taggar, extra] = await Promise.all([
+    db.vana.toArray(),
+    db.vanregistrering.where('datum').equals(datum).toArray(),
+    db.pass.where('datum').equals(datum).toArray(),
+    db.dagstagg.toArray(),
+    db.extra.where('datum').equals(datum).toArray(),
+  ])
   const aktiva = aktivaVanor(vanor, datum)
   const vansvar = Object.fromEntries(aktiva.map((v) => [v.id, svar.find((s) => s.vanaId === v.id)?.uppfylld ?? null]))
-  return { vanor: aktiva, vansvar, pass: omarkeradePass(pass, datum) }
+  return { vanor: aktiva, vansvar, pass: omarkeradePass(pass, datum), taggar, alkohol: harAlkohol(extra, datum) }
 }
+
+/** Markeringar som ändrats i formuläret: true = sätt, false = ta bort. ”Annat” har en text. */
+type Taggval = Partial<Record<Taggtyp, boolean>>
 
 export function Registrering({
   db,
@@ -121,6 +134,8 @@ function harVarde(f: Dagsformular, falt: Morgonfalt): boolean {
       return f.sovnTimmar !== '' || f.sovnKvalitet !== null
     case 'kommentar':
       return f.kommentar !== ''
+    case 'taggar':
+      return false
     default:
       return f[falt] !== null
   }
@@ -151,6 +166,8 @@ function Formular({
   const [sparar, setSparar] = useState(false)
   const [vansvar, setVansvar] = useState(laddat.vansvar)
   const [passvar, setPassvar] = useState<Record<string, Janej | null>>({})
+  const [taggval, setTaggval] = useState<Taggval>({})
+  const [annatText, setAnnatText] = useState('')
   const viktRef = useRef<HTMLInputElement>(null)
   const stegRef = useRef<HTMLInputElement>(null)
 
@@ -191,8 +208,23 @@ function Formular({
         if (!svar) return []
         return [{ tabell: 'pass', nyckel: p.id, fore: p, efter: { ...p, status: svar === 'ja' ? 'genomford' : 'ej_genomford', andrad: nu } }]
       })
-      await tillampa(db, [...vanor, ...pass])
-      onSparad([...tillAndringar(andringar), ...maltider, ...vanor, ...pass], { datum: foljsamhetsdag, varde })
+      // Markeringar (sjuk, resa …) gäller också samma dag.
+      let taggar = laddat.taggar
+      const taggandringar: Andring[] = []
+      for (const [typ, satt] of Object.entries(taggval) as [Taggtyp, boolean][]) {
+        const a = satt
+          ? sattTagg(taggar, typ, foljsamhetsdag, foljsamhetsdag, typ === 'annat' ? annatText : null, nu, () => crypto.randomUUID())
+          : taBortTaggPaDag(taggar, typ, foljsamhetsdag, nu, () => crypto.randomUUID())
+        taggandringar.push(...a)
+        const per = new Map(taggar.map((t) => [t.id, t]))
+        for (const x of a) {
+          if (x.efter === undefined) per.delete(x.nyckel as string)
+          else per.set(x.nyckel as string, x.efter as Dagstagg)
+        }
+        taggar = [...per.values()]
+      }
+      await tillampa(db, [...vanor, ...pass, ...taggandringar])
+      onSparad([...tillAndringar(andringar), ...maltider, ...vanor, ...pass, ...taggandringar], { datum: foljsamhetsdag, varde })
     } catch (err) {
       setSparfel(`Det gick inte att spara: ${(err as Error).message}`)
       setSparar(false)
@@ -261,6 +293,24 @@ function Formular({
       <Val etikett="Hur sov du?" beskrivning="1 = dåligt, 5 = bra" alternativ={SKALA} varde={f.sovnKvalitet} onAndra={(v) => satt('sovnKvalitet', v)} />
     </>
   )
+  const taggdag = morgon ? morgonDatum(lage.idag).igar : lage.datum
+  const befintliga = taggarPa(laddat.taggar, taggdag)
+  const harTagg = (t: Taggtyp) => taggval[t] ?? befintliga.some((x) => x.typ === t)
+  const taggfalt = (
+    <fieldset className="val">
+      <legend className="falt-etikett">{morgon ? 'Markera i går' : 'Markera dagen'}</legend>
+      <div className="val-knappar">
+        {TAGGTYPER.map((t) => (
+          <button key={t} type="button" className="val-knapp" aria-pressed={harTagg(t)} onClick={() => setTaggval((x) => ({ ...x, [t]: !harTagg(t) }))}>
+            {TAGG_NAMN[t]}
+          </button>
+        ))}
+      </div>
+      {taggval.annat === true && (
+        <input className="inmatning" style={{ marginTop: 8 }} value={annatText} placeholder="Vad? (valfritt)" aria-label="Vad annat?" onChange={(e) => setAnnatText(e.target.value)} />
+      )}
+    </fieldset>
+  )
   const igarFrivilligt = (
     <>
       {visas('foljsamhet') && (
@@ -284,6 +334,7 @@ function Formular({
             alternativ={JANEJ}
             varde={svar === null ? null : svar ? 'ja' : 'nej'}
             onAndra={(nytt) => setVansvar((x) => ({ ...x, [v.id]: nytt === null ? null : nytt === 'ja' }))}
+            beskrivning={v.koppling === 'alkoholfri' && laddat.alkohol ? `Alkohol är registrerad ${morgon ? 'i går' : 'den dagen'}.` : undefined}
           />
         )
       })}
@@ -302,6 +353,7 @@ function Formular({
           <textarea className="inmatning" rows={2} value={f.kommentar} onChange={(e) => satt('kommentar', e.target.value)} />
         </label>
       )}
+      {visas('taggar') && taggfalt}
     </>
   )
 

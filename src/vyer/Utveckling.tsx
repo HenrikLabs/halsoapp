@@ -23,6 +23,7 @@ import { ersattMed, undervagFranHash, useHash } from '../app/navigering'
 import { Aktivitetsflik } from './traning/Aktivitetsflik'
 import { Vanflik } from './traning/Vanflik'
 import { Registrering, type Registreringslage } from './Registrering'
+import { useTaggar } from './Taggblad'
 
 type Flik = 'vikt' | 'aktivitet' | 'vanor' | 'matt'
 const FLIKAR: readonly (readonly [Flik, string])[] = [
@@ -68,6 +69,7 @@ function Viktflik({ db }: { db: StadigDatabas }) {
   const datum = useIdag()
   const loggar = useFraga(useCallback(() => db.dagslogg.toArray(), [db]))
   const program = useFraga(useCallback(() => db.program.toArray(), [db]))
+  const taggar = useTaggar(db)
   const [period, setPeriod] = useState<Period>('4v')
   const [redigera, setRedigera] = useState<Registreringslage | null>(null)
   const [oppenVecka, setOppenVecka] = useState<Datum | null>(null)
@@ -106,10 +108,15 @@ function Viktflik({ db }: { db: StadigDatabas }) {
       {matningar.length === 0 ? (
         <p className="brodtext">Inga vägningar än. Registrera vikten på Idag-sidan, eller importera en dagslogg i inställningarna.</p>
       ) : (
-        <Viktgraf matningar={matningar} serie={serie} fran={fran} till={datum} />
+        <Viktgraf matningar={matningar} serie={serie} fran={fran} till={datum} markeringar={taggar ?? []} />
       )}
       <p className="graf-fot">
         <span className="teckenforklaring-punkt" /> vägning <span className="teckenforklaring-linje" /> trend
+        {taggar?.some((t) => t.till >= fran && t.fran <= datum) && (
+          <>
+            <span className="teckenforklaring-markering" /> markerad dag
+          </>
+        )}
       </p>
 
       <section className="sektion">

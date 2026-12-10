@@ -5,14 +5,15 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { useFraga, useIdag } from '../../app/hooks'
 import type { StadigDatabas } from '../../db/databas'
+import { uppdateraAlkoholfriaVanor } from '../../db/intag'
 import { andraVana, avslutaVana, laggTillVana } from '../../db/traning'
 import type { Vana } from '../../db/typer'
 import { Blad } from '../../komponenter/Blad'
 import { IkonPil, IkonPlus } from '../../komponenter/Ikoner'
 import { Tomt } from '../../komponenter/Tomt'
-import { formateraDatum, isoVecka, laggTillDagar, type Datum } from '../../lib/datum'
+import { formateraDatum, isoVecka, laggTillDagar, tidpunkt, type Datum } from '../../lib/datum'
 import { senasteVeckor } from '../../traning/statistik'
-import { aktivaVanor, kanLaggaTillVana, MAX_AKTIVA_VANOR, vantext, vanvecka, type Vanpunkt } from '../../traning/vanor'
+import { aktivaVanor, foreslaKoppling, kanLaggaTillVana, MAX_AKTIVA_VANOR, vantext, vanvecka, type Vanpunkt } from '../../traning/vanor'
 
 const ANTAL_VECKOR = 6
 const DAGNAMN = ['måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag', 'lördag', 'söndag']
@@ -146,16 +147,26 @@ function Vanblad({
   const [fraga, setFraga] = useState(vana?.fraga ?? '')
   const [fel, setFel] = useState<string | null>(null)
   const [avsluta, setAvsluta] = useState(false)
+  // null = följ förslaget utifrån namnet (”alkohol” i namnet ger på).
+  const [koppla, setKoppla] = useState<boolean | null>(vana ? vana.koppling === 'alkoholfri' : null)
+  const foreslagen = foreslaKoppling(namn, fraga) === 'alkoholfri'
+  const kopplad = koppla ?? foreslagen
+  const visaKoppling = kopplad || foreslagen || vana?.koppling === 'alkoholfri'
 
   async function spara(e: FormEvent) {
     e.preventDefault()
     if (!namn.trim()) return setFel('Skriv vanans namn.')
     const text = fraga.trim() || `${namn.trim()}?`
     if (vana) {
-      await andraVana(db, vana.id, namn.trim(), text)
+      await andraVana(db, vana.id, namn.trim(), text, tidpunkt(), kopplad ? 'alkoholfri' : null)
+      if (kopplad && vana.koppling !== 'alkoholfri') {
+        // Dagar som redan har alkohol registrerad får Nej direkt.
+        const dagar = (await db.extra.toArray()).filter((x) => x.sort === 'alkohol').map((x) => x.datum)
+        await uppdateraAlkoholfriaVanor(db, dagar)
+      }
       return onStang()
     }
-    const resultat = await laggTillVana(db, namn.trim(), text, idag)
+    const resultat = await laggTillVana(db, namn.trim(), text, idag, tidpunkt(), kopplad ? 'alkoholfri' : null)
     if (resultat) return setFel(resultat)
     onStang()
   }
@@ -171,6 +182,17 @@ function Vanblad({
           <span className="falt-etikett">Frågan i morgonregistreringen (om i går)</span>
           <input className="inmatning" value={fraga} placeholder={namn.trim() ? `${namn.trim()}?` : 'T.ex. Alkoholfri dag?'} onChange={(e) => setFraga(e.target.value)} />
         </label>
+        {visaKoppling && (
+          <label className="kryss">
+            <input type="checkbox" checked={kopplad} onChange={(e) => setKoppla(e.target.checked)} />
+            <span>
+              Räkna från alkoholregistreringen
+              <small className="falt-hjalp" style={{ display: 'block' }}>
+                Dagar med registrerad alkohol får Nej automatiskt. Andra dagar frågar appen som vanligt.
+              </small>
+            </span>
+          </label>
+        )}
         {!vana && <p className="falt-hjalp">Första frågan kommer i morgon och gäller i dag. Ett saknat svar räknas aldrig som nej.</p>}
         {fel && (
           <p className="felmeddelande" role="alert">

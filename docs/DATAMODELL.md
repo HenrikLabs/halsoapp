@@ -141,6 +141,8 @@ Ett tillfälle då ett recept lagas. Ingredienserna räknas här – en gång.
 | `portioner` | number | |
 | `status` | `'planerad' \| 'lagad' \| 'struken'` | |
 | `lagadDatum` | datum \| null | |
+| `betyg` | 1–5 \| null | ”Hur blev den?” efter lagning. Receptets betyg blir det senaste. (Schemaversion 6.) |
+| `betygAnteckning` | string \| null | Valfri anteckning. Läggs också till med datum i receptets anteckningar. (Schemaversion 6.) |
 
 ### Portion
 
@@ -167,18 +169,46 @@ En portion är kopplad till högst en måltid som är planerad eller genomförd 
 | `innehall` | se nedan | |
 | `status` | `'planerad' \| 'genomford' \| 'ej_aten'` | *ej_aten* bara om användaren säger det |
 | `planerat` | innehåll \| null | Det som var planerat när användaren valde *Åt något annat*. `null` = inget avsteg. (Schemaversion 3.) |
+| `portionsstorlek` | number | 0,75 / 1 / 1,25 / 1,5. Näringen för portioner och egna måltider räknas × storleken. Ingredienserna påverkas inte. (Schemaversion 6.) |
 
 **Innehåll** – ett av:
 
 - `{ sort: 'portion', portionId }`
-- `{ sort: 'standard', standardmaltidId }`
+- `{ sort: 'standard', standardmaltidId, naring: Naring | null }` – `naring` är låsta värden för just den måltiden, satta när en egen måltid fick nya värden *från i dag*. `null` = den egna måltidens värden gäller. (Schemaversion 6.)
 - `{ sort: 'matsal', storlek: 'latt' | 'normal' | 'stor', beskrivning: string | null, kcal: number | null, protein: number | null }` – kcal och protein kopieras från inställningarna när måltiden skapas och låses när den är genomförd. Beskrivningen följer med i veckorapporten.
 - `{ sort: 'ute', beskrivning: string | null, kcal: number | null }`
 - `{ sort: 'okant' }`
 
 ### Standardmåltid
 
-`{ id, namn, typ (måltidstyp), beskrivning, naring: Naring, arkiverad }` – t.ex. en återkommande frukost.
+`{ id, namn, typ (måltidstyp), beskrivning, naring: Naring, arkiverad }` – t.ex. en återkommande frukost. Heter *Mina måltider* i gränssnittet.
+
+### Extra och alkohol (schemaversion 6)
+
+`extra`: `{ id, datum, sort, storlek, dryck, antal, kcal, standardglas, text }`
+
+| Fält | Kommentar |
+|---|---|
+| `sort` | `'snacks' \| 'efterratt' \| 'dryck' \| 'annat' \| 'alkohol'` |
+| `storlek` | `'liten' \| 'mellan' \| 'stor'`, `null` för alkohol |
+| `dryck` | `'ol33' \| 'ol50' \| 'vin' \| 'drink' \| 'sprit'`, `null` för annat än alkohol |
+| `antal` | Antal drycker. Samma dryck samma dag ökar antalet. 1 för annat. |
+| `kcal`, `standardglas` | **Totalt för posten**, sparat när den registreras. Ändrade inställningar skriver aldrig om historiken. Alltid uppskattat. Ett standardglas = 12 g alkohol. |
+| `text` | Valfri, t.ex. ”chips”. |
+
+Extra och alkohol ingår i energin men aldrig i proteinet.
+
+### Markerade dagar (schemaversion 6)
+
+`dagstagg`: `{ id, typ, fran, till, text }` – `typ` är `'sjuk' | 'resa' | 'fest' | 'hard_traning' | 'dalig_somn' | 'salt_mat' | 'annat'`. En period från–till. Markeringar av samma typ som ligger intill eller överlappar slås ihop (”annat” bara med samma text). Om en markering räknas bort från analysen står i meta `taggregler`.
+
+### Datakvalitet per dag (beräknas, sparas inte)
+
+- **Komplett:** vikt finns och intaget är komplett.
+- **Intaget komplett:** frukost, lunch och middag finns, och alla dagens måltider (även mellanmål) är bekräftade med näring eller *åts inte* (räknas som känt: 0 kcal). Extra och alkohol är frivilliga.
+- **Delvis:** något saknas.
+- **Bortraknad:** dagen har en markering som räknas bort.
+- Framtida dagar har ingen status.
 
 ### Inköp
 
@@ -217,7 +247,7 @@ Progressionsförslag och stegförslag räknas fram och sparas först när använ
 
 | Tabell | Innehåll |
 |---|---|
-| `vana` | `{ id, namn, fraga, aktivFran, aktivTill, ordning, arkiverad }` – högst 5 aktiva samtidigt |
+| `vana` | `{ id, namn, fraga, aktivFran, aktivTill, ordning, arkiverad, koppling }` – högst 5 aktiva samtidigt. `koppling: 'alkoholfri' \| null` (schemaversion 6): dagar med registrerad alkohol får Nej automatiskt, och Nej tas bort om all alkohol tas bort. Ett eget Nej rörs aldrig annars. |
 | `vanregistrering` | Nyckel `[datum, vanaId]`, `uppfylld: boolean`. Ingen rad = okänt. |
 
 ### Händelse
@@ -226,7 +256,7 @@ Progressionsförslag och stegförslag räknas fram och sparas först när använ
 
 ### Meta (nyckel–värde)
 
-`schemaversion`, `senasteSakerhetskopia`, `senasteOgonblicksbild`, `exempeldataBorttagen`, `exempelreceptSkapade` (exempelrecepten har lagts in en gång), `morgonfalt` (vilka frivilliga fält som visas direkt i morgonregistreringen, standard `["energi", "hunger"]`), `receptsortering` (senast vald sortering i receptlistan), `sondagsflode` (`{ vecka, steg, startad, klar }` – söndagsgenomgångens läge), `rapporttext:<måndag>` (`{ reflektion, fragor }` för veckans rapport), `veckomall` (`{ frukostId, matsalDagar, matsalStorlek }` – standardfrukost och matsalsluncher för *Fyll i standardmåltider*), `inkopsstartdataSkapad` (butikens kategorier och basvaror har lagts in en gång), `bassangM` (senast använda bassänglängd i meter), `stegforslagAvbojt` (dagen då ett stegförslag senast fick *Inte nu*), `progression:<passmallId>` (dagen då ett progressionsförslag för passmallen senast godkändes eller avböjdes – bara pass efter den dagen räknas för nästa förslag), `passUtlagda:<måndag>` (id för de träningsprogram vars pass redan lagts ut den veckan).
+`schemaversion`, `senasteSakerhetskopia`, `senasteOgonblicksbild`, `exempeldataBorttagen`, `exempelreceptSkapade` (exempelrecepten har lagts in en gång), `morgonfalt` (vilka frivilliga fält som visas direkt i morgonregistreringen, standard `["energi", "hunger", "taggar"]`. Listor sparade före fas 7b visar `taggar` tills fältet döljs; då sparas markören `ej:taggar`), `receptsortering` (senast vald sortering i receptlistan), `sondagsflode` (`{ vecka, steg, startad, klar }` – söndagsgenomgångens läge), `rapporttext:<måndag>` (`{ reflektion, fragor }` för veckans rapport), `veckomall` (`{ frukostId, matsalDagar, matsalStorlek, resterDagar }` – standardfrukost och matsalsluncher för *Fyll i standardmåltider*; `resterDagar` är veckodagar 1–7 då rester hemifrån föreslås till lunch, aldrig samma dag som matsal), `inkopsstartdataSkapad` (butikens kategorier och basvaror har lagts in en gång), `bassangM` (senast använda bassänglängd i meter), `stegforslagAvbojt` (dagen då ett stegförslag senast fick *Inte nu*), `progression:<passmallId>` (dagen då ett progressionsförslag för passmallen senast godkändes eller avböjdes – bara pass efter den dagen räknas för nästa förslag), `passUtlagda:<måndag>` (id för de träningsprogram vars pass redan lagts ut den veckan), `portionsminne` (senaste portionsstorlek per `recept:<id>` och `egen:<id>`), `extravarden` (`{ storlek: { liten, mellan, stor }, alkohol: { ol33, ol50, vin, drink, sprit } }` i kcal), `taggregler` (per markering: räknas bort från analysen, förvalt sjuk och resa), `midjaHoppad` (dagen då midjemåttet senast hoppades över i söndagsgenomgången), `betygStangda` (tillagningar vars rad ”Hur smakade … i går?” stängts, de senaste 20).
 
 ## 4. Relationer
 
@@ -272,7 +302,7 @@ Alla är rena funktioner med tester.
 
 ## 7. Versioner och migreringar
 
-- Databasen har ett versionsnummer (Dexie `db.version(n)`). Version 1 skapas i fas 2. Version 2 (fas 4) lägger till `receptbild` och `receptminiatyr`; migreringen rör inga befintliga poster. Version 3 (fas 5) lägger till `Portion.tinadDatum`, `Maltid.planerat` och index på `maltid.innehall.portionId`; migreringen sätter de nya fälten till `null`. Version 4 (fas 6) lägger till `min`, `max` och `fran` på programmens mål; migreringen sätter dem till `null` och rör inga tabeller. Version 5 (fas 7) lägger till `Pass.simning`, `Pass.kalla` och `FysisktTest.typ` samt index på `pass.typ`, `pass.passmallId` och `fysisktTest.typ`; migreringen sätter `simning: null`, `kalla` till `'program'` om passet har en passmall och annars `'eget'`, och `typ: 'annat'` på tester. Befintliga värden skrivs inte över.
+- Databasen har ett versionsnummer (Dexie `db.version(n)`). Version 1 skapas i fas 2. Version 2 (fas 4) lägger till `receptbild` och `receptminiatyr`; migreringen rör inga befintliga poster. Version 3 (fas 5) lägger till `Portion.tinadDatum`, `Maltid.planerat` och index på `maltid.innehall.portionId`; migreringen sätter de nya fälten till `null`. Version 4 (fas 6) lägger till `min`, `max` och `fran` på programmens mål; migreringen sätter dem till `null` och rör inga tabeller. Version 5 (fas 7) lägger till `Pass.simning`, `Pass.kalla` och `FysisktTest.typ` samt index på `pass.typ`, `pass.passmallId` och `fysisktTest.typ`; migreringen sätter `simning: null`, `kalla` till `'program'` om passet har en passmall och annars `'eget'`, och `typ: 'annat'` på tester. Befintliga värden skrivs inte över. Version 6 (fas 7b) lägger till tabellerna `extra` (`'id, datum'`) och `dagstagg` (`'id, fran, till'`), `Maltid.portionsstorlek`, låsta värden `naring` på egna måltider (även i `planerat`), `Tillagning.betyg` och `betygAnteckning` samt `Vana.koppling`; migreringen sätter `portionsstorlek: 1` och övriga nya fält till `null`.
 - **Varje schemaändring:** ny version + migrering + test som migrerar data från föregående version.
 - **Migreringar är rena funktioner** på vanliga objekt (`migrera1till2(data) → data`). Samma funktioner används när databasen uppgraderas och när en äldre säkerhetskopia återställs.
 - **Ögonblicksbild före migrering:** hela databasen sparas som JSON i en separat databas (`halsoapp-ogonblicksbilder`) innan uppgraderingen. De tre senaste sparas. Misslyckas migreringen kan den återställas.

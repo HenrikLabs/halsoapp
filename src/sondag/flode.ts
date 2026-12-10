@@ -101,3 +101,17 @@ export function tolkaRapporttext(v: unknown): Rapporttext {
   const r = (v ?? {}) as Partial<Rapporttext>
   return { reflektion: typeof r.reflektion === 'string' ? r.reflektion : '', fragor: typeof r.fragor === 'string' ? r.fragor : '' }
 }
+
+/* ---------- Midjemått varannan vecka ---------- */
+
+/** Föreslå mätning när senaste midjemåttet eller ”Hoppa över” är så här många dagar gammalt eller mer. */
+export const MIDJA_INTERVALL_DAGAR = 13
+
+/**
+ * Ska söndagsgenomgången föreslå att midjan mäts? Ja när det senaste midjemåttet och senaste
+ * ”Hoppa över” båda är minst 13 dagar gamla (eller saknas) – alltså ungefär varannan vecka.
+ */
+export function foreslaMidja(midjemattDatum: readonly Datum[], hoppadDatum: Datum | null, idag: Datum): boolean {
+  const senaste = [...midjemattDatum, ...(hoppadDatum ? [hoppadDatum] : [])].filter((d) => d <= idag).sort().at(-1)
+  return senaste === undefined || dagarMellan(senaste, idag) >= MIDJA_INTERVALL_DAGAR
+}

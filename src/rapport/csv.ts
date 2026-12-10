@@ -4,11 +4,13 @@
  * Saknat värde = tom cell, aldrig 0. Rena funktioner.
  */
 import { mattnamn } from '../db/kroppsmatt'
-import type { Dagslogg, Kroppsmatt, Pass } from '../db/typer'
+import type { Dagslogg, Dagstagg, Kroppsmatt, Pass } from '../db/typer'
 import { isoVecka, laggTillDagar, type Datum } from '../lib/datum'
 import { trendserie, trendVid, viktmatningar } from '../lib/vikt'
 import type { Planlage } from '../plan/andringar'
+import { dagkvalitet } from '../plan/datakvalitet'
 import { dagsnaring } from '../plan/naring'
+import { STANDARD_TAGGREGLER, taggarPa, taggtext, type Taggregler } from '../plan/taggar'
 import { sorteraPass } from '../traning/pass'
 
 const BOM = '\uFEFF'
@@ -53,17 +55,31 @@ export const DAGKOLUMNER = [
   'protein_uppskattat_g',
   'maltider_utan_naring',
   'maltider_ej_bekraftade',
+  'extra_kcal',
+  'alkohol_drycker',
+  'alkohol_standardglas',
+  'alkohol_kcal',
+  'taggar',
+  'datakvalitet',
   'kommentar',
 ] as const
 
 /**
- * En rad per dag från första till sista dagen med registrering (dagslogg eller ätna måltider),
+ * En rad per dag från första till sista dagen med registrering (dagslogg, ätna måltider eller extra),
  * dock längst till och med i dag. Dagar utan något blir rader med tomma celler – luckan syns.
+ * Extra och alkohol är tomma när inget registrerats. Datakvalitet: komplett, delvis eller bortraknad.
  */
-export function historikCsv(dagsloggar: readonly Dagslogg[], lage: Planlage, idag: Datum): string {
+export function historikCsv(
+  dagsloggar: readonly Dagslogg[],
+  lage: Planlage,
+  idag: Datum,
+  taggar: readonly Dagstagg[] = [],
+  regler: Taggregler = STANDARD_TAGGREGLER,
+): string {
   const registrerade = [
     ...dagsloggar.map((l) => l.datum),
     ...lage.maltider.filter((m) => m.status !== 'planerad').map((m) => m.datum),
+    ...lage.extra.map((e) => e.datum),
   ].filter((d) => d <= idag)
   if (registrerade.length === 0) return csvText(DAGKOLUMNER, [])
   registrerade.sort()
@@ -99,6 +115,12 @@ export function historikCsv(dagsloggar: readonly Dagslogg[], lage: Planlage, ida
       n.uppskattat.antal > n.uppskattat.proteinOkant ? Math.round(n.uppskattat.protein) : null,
       harMaltider ? n.saknas : null,
       harMaltider ? n.planerat.antal + n.planerat.saknas : null,
+      n.extra.antal > 0 ? Math.round(n.extra.kcal) : null,
+      n.alkohol.antal > 0 ? n.alkohol.antal : null,
+      n.alkohol.antal > 0 ? tal(n.alkohol.standardglas, 1) : null,
+      n.alkohol.antal > 0 ? Math.round(n.alkohol.kcal) : null,
+      taggarPa(taggar, dag).map(taggtext).join(', ') || null,
+      dagkvalitet({ lage, dagsloggar, taggar, regler }, dag, idag).status,
       l?.kommentar ?? null,
     ])
   }

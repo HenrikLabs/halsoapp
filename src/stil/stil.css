@@ -495,7 +495,8 @@ a {
   transform: scale(0.98);
 }
 
-.knapp:disabled {
+.knapp:disabled,
+.val-knapp:disabled {
   opacity: 0.45;
   cursor: default;
 }
@@ -1072,7 +1073,23 @@ select.inmatning {
   height: 20px;
 }
 
-.trendkort .viktgraf {
+.trendkort .graf-markering {
+  stroke: var(--text-svag);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.teckenforklaring-markering {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  margin: 0 4px 2px 8px;
+  border-radius: 2px;
+  background: var(--text-svag);
+  vertical-align: middle;
+}
+
+.viktgraf {
   margin-top: var(--s-3);
 }
 
@@ -2020,6 +2037,100 @@ select.inmatning {
 .dagrubrik-rad .knapp-liten {
   color: var(--text-svag);
   font-weight: var(--v-medel);
+}
+
+/* Datakvalitet: formen bär betydelsen (fylld, halv, överstruken), inte färgen. */
+.kvalitetspunkt {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--text-svag);
+}
+
+.kvalitetspunkt svg {
+  width: 16px;
+  height: 16px;
+}
+
+.kvalitet-komplett {
+  color: var(--text);
+}
+
+.dagtaggar {
+  margin: 0 0 var(--s-2);
+  color: var(--text-svag);
+  font-size: var(--t-etikett);
+}
+
+.taggtext {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+}
+
+.dagtillagg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1);
+  margin: var(--s-1) 0 0 calc(-1 * var(--s-3));
+}
+
+.dagtillagg .knapp-liten {
+  min-height: var(--tryckyta);
+  color: var(--text-svag);
+  font-weight: var(--v-medel);
+}
+
+.rad-med-knapp {
+  display: flex;
+  align-items: center;
+}
+
+.rad-med-knapp > .planrad {
+  flex: 1;
+  min-width: 0;
+}
+
+.rad-med-knapp > .knapp {
+  flex: none;
+  min-height: var(--tryckyta);
+  margin-right: var(--s-2);
+}
+
+.storleksval {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s-2);
+}
+
+.storleksval .knapp {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 64px;
+}
+
+.storleksval small {
+  color: var(--text-svag);
+  font-size: var(--t-etikett);
+  font-weight: var(--v-normal);
+}
+
+.stjarnor {
+  display: flex;
+  margin-left: calc(-1 * var(--s-3));
+}
+
+.betygsrad-huvud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.betygsrad-huvud p {
+  margin: 0;
 }
 
 .planrad {

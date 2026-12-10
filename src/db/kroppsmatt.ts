@@ -1,5 +1,13 @@
 /** Kroppsmått: sammanställning per typ. Rena funktioner. */
+import { tolkaDecimal } from '../lib/tal'
 import type { Kroppsmatt } from './typer'
+
+/** Tolkar ett mått i cm (5–300, en decimal). Ger talet eller ett felmeddelande. */
+export function tolkaCm(text: string): { ok: true; cm: number } | { ok: false; fel: string } {
+  const t = tolkaDecimal(text)
+  if (!t.ok || t.varde === null || t.varde < 5 || t.varde > 300) return { ok: false, fel: 'Skriv måttet i centimeter, t.ex. 92,5.' }
+  return { ok: true, cm: Math.round(t.varde * 10) / 10 }
+}
 
 export type Matttyp = Kroppsmatt['typ']
 

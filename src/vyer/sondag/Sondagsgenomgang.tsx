@@ -2,18 +2,32 @@
  * Söndagsgenomgången (#/sondag): veckan som gått → rapport till coachen → planera nästa vecka →
  * inköpslista → säkerhetskopia. Varje steg sparas, så att den kan pausas och återupptas från Idag.
  */
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { useFraga, useIdag } from '../../app/hooks'
 import { gaTill } from '../../app/navigering'
 import type { StadigDatabas } from '../../db/databas'
 import { lasInkopsindata, sattPeriod } from '../../db/inkop'
+import { hoppaOverMidja, lasMidjaHoppad, sparaMidja } from '../../db/intag'
+import { tolkaCm } from '../../db/kroppsmatt'
 import { IkonTillbaka } from '../../komponenter/Ikoner'
 import { SparaSakerhetskopia, useSenasteSakerhetskopia } from '../../komponenter/SparaSakerhetskopia'
 import { formateraDatum, laggTillDagar, type Datum } from '../../lib/datum'
+import { formateraDecimal } from '../../lib/tal'
 import { byggInkopslista } from '../../plan/inkopslista'
 import { kopieraVecka } from '../../plan/maltider'
 import { veckonaring } from '../../plan/naring'
-import { ANTAL_STEG, STEG, arAktuellt, avsluta, behoverSakerhetskopia, gaTillSteg, planeringsvecka, startaFlode, type Sondagsflode } from '../../sondag/flode'
+import {
+  ANTAL_STEG,
+  STEG,
+  arAktuellt,
+  avsluta,
+  behoverSakerhetskopia,
+  foreslaMidja,
+  gaTillSteg,
+  planeringsvecka,
+  startaFlode,
+  type Sondagsflode,
+} from '../../sondag/flode'
 import { RapportPanel, useVeckorapport } from '../rapport/stod'
 import { visaVecka } from '../vecka/Veckoplan'
 import { Naringstext, nyttId, useAngra, usePlanlage, useProfil } from '../vecka/stod'
@@ -103,7 +117,55 @@ function StegVeckan({ db, flode }: { db: StadigDatabas; flode: Sondagsflode }) {
         Vecka {rapport.vecka.vecka} · {formateraDatum(rapport.mandag, 'kort')} – {formateraDatum(rapport.sondag, 'kort')}
       </p>
       <Veckosammanfattning rapport={rapport} />
+      <Midjerad db={db} />
     </>
+  )
+}
+
+/** Varannan vecka: ”Midja (cm)” med Spara och Hoppa över. */
+function Midjerad({ db }: { db: StadigDatabas }) {
+  const idag = useIdag()
+  const datum = useFraga(useCallback(() => db.kroppsmatt.filter((m) => m.typ === 'midja').toArray(), [db]))
+  const hoppad = useFraga(useCallback(() => lasMidjaHoppad(db), [db]))
+  const { visa, kvitto } = useAngra(db)
+  const [text, setText] = useState('')
+  const [fel, setFel] = useState<string | null>(null)
+  if (datum === undefined || hoppad === undefined) return null
+  if (!foreslaMidja(datum.map((m) => m.datum), hoppad, idag)) return kvitto
+  return (
+    <section className="sektion" aria-labelledby="rubrik-midja">
+      <h2 id="rubrik-midja" className="sektionsrubrik">
+        Midjemått
+      </h2>
+      <p className="falt-hjalp">Varannan vecka. Mät på morgonen, i höjd med naveln.</p>
+      <label className="falt">
+        <span className="falt-etikett">Midja (cm)</span>
+        <input className="inmatning siffror" inputMode="decimal" autoComplete="off" value={text} aria-invalid={fel ? true : undefined} onChange={(e) => setText(e.target.value)} />
+      </label>
+      {fel && (
+        <p className="felmeddelande" role="alert">
+          {fel}
+        </p>
+      )}
+      <div className="knapprad">
+        <button
+          type="button"
+          className="knapp knapp-tonal"
+          onClick={async () => {
+            const t = tolkaCm(text)
+            if (!t.ok) return setFel(t.fel)
+            setFel(null)
+            visa(`Midja ${formateraDecimal(t.cm, 1)} cm sparad`, await sparaMidja(db, idag, t.cm))
+            setText('')
+          }}
+        >
+          Spara
+        </button>
+        <button type="button" className="knapp knapp-text" onClick={() => void hoppaOverMidja(db, idag)}>
+          Hoppa över
+        </button>
+      </div>
+    </section>
   )
 }
 

@@ -2,9 +2,9 @@ import { Dexie } from 'dexie'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FIKTIVT_RECEPT, fiktivDagslogg, uniktNamn } from '../test/fiktivdata'
 import { lasAllaTabeller, oppnaDatabas, type StadigDatabas } from './databas'
-import { MIGRERINGAR, MIGRERING_1_TILL_2, MIGRERING_2_TILL_3, MIGRERING_3_TILL_4, MIGRERING_4_TILL_5, type Migrering } from './migreringar'
+import { MIGRERINGAR, MIGRERING_1_TILL_2, MIGRERING_2_TILL_3, MIGRERING_3_TILL_4, MIGRERING_4_TILL_5, MIGRERING_5_TILL_6, type Migrering } from './migreringar'
 import { BEHALL_ANTAL, listaOgonblicksbilder, sparaOgonblicksbild } from './ogonblicksbild'
-import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMAVERSIONER, type Schemaversion } from './schema'
+import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMAVERSIONER, type Schemaversion } from './schema'
 
 /** Låtsad version 2 som bara finns i testerna: ny tabell och nytt fält i dagsloggen. */
 const TEST_V2: Schemaversion = {
@@ -125,7 +125,7 @@ describe('databasen', () => {
     await v2.dagslogg.put(fiktivDagslogg('2027-01-11', 80, 6500))
     await v2.tillagning.put({
       id: 't1', receptId: FIKTIVT_RECEPT.id, receptNamn: FIKTIVT_RECEPT.namn, naringPerPortion: FIKTIVT_RECEPT.naringPerPortion,
-      datum: '2027-01-10', portioner: 2, status: 'lagad', lagadDatum: '2027-01-10', skapad: nu, andrad: nu,
+      datum: '2027-01-10', portioner: 2, status: 'lagad', lagadDatum: '2027-01-10', betyg: null, betygAnteckning: null, skapad: nu, andrad: nu,
     })
     const gammalPortion = { id: 'p1', tillagningId: 't1', plats: 'frys', status: 'tillganglig', frystDatum: '2027-01-10', skapad: nu, andrad: nu }
     const gammalMaltid = { id: 'm1', datum: '2027-01-11', typ: 'middag', innehall: { sort: 'portion', portionId: 'p1' }, status: 'planerad', skapad: nu, andrad: nu }
@@ -223,7 +223,7 @@ describe('databasen', () => {
     const fore = await lasAllaTabeller(v4)
     v4.close()
 
-    const v5 = await oppnaDatabas(namn, SCHEMAVERSIONER, MIGRERINGAR)
+    const v5 = await oppnaDatabas(namn, SCHEMAVERSIONER.slice(0, 5), MIGRERINGAR.slice(0, 4))
     oppna.push(v5)
     expect(v5.verno).toBe(5)
     const efter = await lasAllaTabeller(v5)
@@ -254,6 +254,70 @@ describe('databasen', () => {
       fysisktTest: [{ id: 't', typ: 'planka' }],
     })
     expect(MIGRERING_4_TILL_5.migrera({})).toEqual({ pass: [], fysisktTest: [] })
+  })
+
+  it('riktiga version 6: migrerar måltider, tillagningar och vanor från version 5 utan att något försvinner', async () => {
+    const namn = uniktNamn()
+    const v5 = await oppnaDatabas(namn, SCHEMAVERSIONER.slice(0, 5), MIGRERINGAR.slice(0, 4))
+    const nu = '2027-01-10T18:00:00+01:00'
+    const tillagning = {
+      id: 't1', receptId: FIKTIVT_RECEPT.id, receptNamn: FIKTIVT_RECEPT.namn, naringPerPortion: FIKTIVT_RECEPT.naringPerPortion,
+      datum: '2027-01-10', portioner: 2, status: 'lagad', lagadDatum: '2027-01-10', skapad: nu, andrad: nu,
+    }
+    const egen = { id: 'm1', datum: '2027-01-11', typ: 'frukost', innehall: { sort: 'standard', standardmaltidId: 's1' }, status: 'genomford', planerat: null, skapad: nu, andrad: nu }
+    const avsteg = {
+      id: 'm2', datum: '2027-01-11', typ: 'lunch', innehall: { sort: 'okant' }, status: 'genomford',
+      planerat: { sort: 'standard', standardmaltidId: 's1' }, skapad: nu, andrad: nu,
+    }
+    const vana = { id: 'v1', namn: 'Testvana', fraga: 'Testfråga?', aktivFran: '2027-01-01', aktivTill: null, ordning: 0, arkiverad: false, skapad: nu, andrad: nu }
+    await v5.tillagning.put(tillagning as never)
+    await v5.maltid.bulkPut([egen, avsteg] as never)
+    await v5.vana.put(vana as never)
+    await v5.dagslogg.put(fiktivDagslogg('2027-01-11', 80, 6500))
+    const fore = await lasAllaTabeller(v5)
+    v5.close()
+
+    const v6 = await oppnaDatabas(namn, SCHEMAVERSIONER, MIGRERINGAR)
+    oppna.push(v6)
+    expect(v6.verno).toBe(6)
+    const efter = await lasAllaTabeller(v6)
+    for (const tabell of Object.keys(SCHEMA_V5.tabeller).filter((t) => !['maltid', 'tillagning', 'vana'].includes(t))) {
+      expect(efter[tabell], tabell).toEqual(fore[tabell])
+    }
+    expect(await v6.tillagning.get('t1')).toEqual({ ...tillagning, betyg: null, betygAnteckning: null })
+    expect(await v6.maltid.get('m1')).toEqual({ ...egen, portionsstorlek: 1, innehall: { sort: 'standard', standardmaltidId: 's1', naring: null } })
+    expect(await v6.maltid.get('m2')).toEqual({ ...avsteg, portionsstorlek: 1, planerat: { sort: 'standard', standardmaltidId: 's1', naring: null } })
+    expect(await v6.vana.get('v1')).toEqual({ ...vana, koppling: null })
+    expect(efter.extra).toEqual([])
+    expect(efter.dagstagg).toEqual([])
+    expect(Object.keys(efter).sort()).toEqual(Object.keys(SCHEMA_V6.tabeller).sort())
+
+    const bilder = await listaOgonblicksbilder(namn)
+    expect(bilder[0]?.schemaversion).toBe(5)
+  })
+
+  it('migreringen 5 → 6 är en ren funktion som inte skriver över befintliga värden', () => {
+    const lasta = { kcal: 300, protein: 20, kolhydrater: null, fett: null, fiber: null }
+    const data = {
+      maltid: [
+        { id: 'a', portionsstorlek: 1.25, innehall: { sort: 'standard', standardmaltidId: 's', naring: lasta }, planerat: null },
+        { id: 'b', innehall: { sort: 'portion', portionId: 'p' }, planerat: null },
+      ],
+      tillagning: [{ id: 't', betyg: 4, betygAnteckning: 'Testanteckning' }],
+      vana: [{ id: 'v', koppling: 'alkoholfri' }],
+      extra: [{ id: 'e' }],
+    }
+    expect(MIGRERING_5_TILL_6.migrera(data)).toEqual({
+      maltid: [
+        { id: 'a', portionsstorlek: 1.25, innehall: { sort: 'standard', standardmaltidId: 's', naring: lasta }, planerat: null },
+        { id: 'b', portionsstorlek: 1, innehall: { sort: 'portion', portionId: 'p' }, planerat: null },
+      ],
+      tillagning: [{ id: 't', betyg: 4, betygAnteckning: 'Testanteckning' }],
+      vana: [{ id: 'v', koppling: 'alkoholfri' }],
+      extra: [{ id: 'e' }],
+      dagstagg: [],
+    })
+    expect(MIGRERING_5_TILL_6.migrera({})).toEqual({ extra: [], dagstagg: [], maltid: [], tillagning: [], vana: [] })
   })
 
   it('en ny databas finns inte förrän den öppnats', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mattserier } from './kroppsmatt'
+import { mattserier, tolkaCm } from './kroppsmatt'
 import type { Kroppsmatt } from './typer'
 
 const NU = '2027-01-10T19:30:00+01:00'
@@ -32,5 +32,14 @@ describe('mattserier', () => {
   it('”annat” grupperas per namn', () => {
     const s = mattserier([matt('1', '2027-01-01', 'annat', 40, 'Vad'), matt('2', '2027-01-01', 'annat', 30, 'Hals')])
     expect(s.map((x) => x.namn)).toEqual(['Hals', 'Vad'])
+  })
+})
+
+describe('tolkaCm', () => {
+  it('tar komma och punkt, avrundar till en decimal och avvisar orimliga värden', () => {
+    expect(tolkaCm('92,46')).toEqual({ ok: true, cm: 92.5 })
+    expect(tolkaCm('88.0')).toEqual({ ok: true, cm: 88 })
+    expect(tolkaCm('3').ok).toBe(false)
+    expect(tolkaCm('').ok).toBe(false)
   })
 })

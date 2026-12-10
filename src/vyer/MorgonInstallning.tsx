@@ -10,6 +10,7 @@ const BESKRIVNING: Record<Morgonfalt, string> = {
   hunger: 'skala 1–5',
   mattnad: 'skala 1–5',
   kommentar: 'fritext',
+  taggar: 'sjuk, resa, fest m.m. i går',
 }
 
 export function MorgonInstallning({ db }: { db: StadigDatabas }) {

@@ -1,35 +1,47 @@
 /**
- * Blad för en måltidsplats: välja innehåll, byta, flytta, ta bort, bekräfta och ”Åt något annat”.
+ * Blad för en måltidsplats: välja innehåll, byta, flytta, ta bort, bekräfta, ”Åts inte”,
+ * ”Åt något annat”, portionsstorlek och ”Spara som min måltid”.
  * Används i Vecka, Idag och efter morgonregistreringen.
  */
 import { useState } from 'react'
 import { gaTill } from '../../app/navigering'
+import type { StadigDatabas } from '../../db/databas'
+import { minnsPortionsstorlek } from '../../db/intag'
 import type { Maltidsinnehall, Maltidstyp, Profil } from '../../db/typer'
 import { Blad } from '../../komponenter/Blad'
+import { Val } from '../../komponenter/Val'
 import { formateraDatum, laggTillDagar, veckansMandag, type Datum } from '../../lib/datum'
-import { tolkaDecimal } from '../../lib/tal'
-import { saknarNaring } from '../../plan/naring'
+import { formateraKcal, tolkaDecimal } from '../../lib/tal'
+import { PORTIONSSTORLEKAR, harPortionsstorlek, portionsstorlekText, saknarNaring } from '../../plan/naring'
 import type { Arbetskopia, Planlage } from '../../plan/andringar'
 import {
   MALTIDSNAMN,
   MALTIDSTYPER,
   atNagotAnnat,
+  atsInte,
   bekraftaMaltid,
   flyttaMaltid,
   ledigaPortioner,
   maltidPa,
   matsalsinnehall,
+  namnForEgenMaltid,
+  naringForEgenMaltid,
+  portionsminnesnyckel,
   sattInnehall,
+  sattPortionsstorlek,
+  sparaSomMinMaltid,
   taBortMaltid,
   type Avsteg,
   type Plats,
 } from '../../plan/maltider'
-import { maltidsnamn, nyttId } from './stod'
+import { EgenMaltidFormular } from './EgenMaltidFormular'
+import { maltidsnamn, nyttId, usePortionsminne } from './stod'
 import { IkonPil, IkonVanster } from '../../komponenter/Ikoner'
 
 type Kor = (text: string, andring: (kopia: Arbetskopia) => string | null | void) => Promise<string | null>
 
 export function Maltidsblad({
+  db,
   lage,
   profil,
   idag,
@@ -39,6 +51,7 @@ export function Maltidsblad({
   onStang,
   onNyTillagning,
 }: {
+  db: StadigDatabas
   lage: Planlage
   profil: Profil | null | undefined
   idag: Datum
@@ -50,7 +63,8 @@ export function Maltidsblad({
   onNyTillagning?: (plats: Plats) => void
 }) {
   const maltid = maltidPa(lage, plats)
-  const [vy, setVy] = useState<'meny' | 'val' | 'avsteg' | 'flytta'>(avsteg ? 'avsteg' : maltid ? 'meny' : 'val')
+  const minne = usePortionsminne(db)
+  const [vy, setVy] = useState<'meny' | 'val' | 'avsteg' | 'flytta' | 'egen'>(avsteg ? 'avsteg' : maltid ? 'meny' : 'val')
   const rubrik = `${MALTIDSNAMN[plats.typ]} · ${formateraDatum(plats.datum, 'kort')}`
 
   async function gor(text: string, andring: (k: Arbetskopia) => string | null | void) {
@@ -59,11 +73,34 @@ export function Maltidsblad({
   }
 
   const valt = (innehall: Maltidsinnehall | 'ej_aten') => {
-    if (vy === 'avsteg') {
+    if (innehall === 'ej_aten') {
+      void gor('Åts inte', (k) => void atsInte(k, plats, nyttId))
+    } else if (vy === 'avsteg') {
       void gor('Ändrat', (k) => void atNagotAnnat(k, plats, innehall as Avsteg, nyttId))
-    } else if (innehall !== 'ej_aten') {
-      void gor(maltid ? 'Bytt' : 'Planerat', (k) => void sattInnehall(k, plats, innehall, nyttId))
+    } else {
+      void gor(maltid ? 'Bytt' : 'Planerat', (k) => void sattInnehall(k, plats, innehall, nyttId, minne))
     }
+  }
+
+  /** Portionsstorleken sparas direkt (med Ångra) och minns för receptet eller den egna måltiden. Bladet är kvar. */
+  async function valjStorlek(storlek: number) {
+    if (!maltid) return
+    const fel = await kor(`${portionsstorlekText(storlek)} portion`, (k) => void sattPortionsstorlek(k, maltid.id, storlek))
+    const nyckel = portionsminnesnyckel(maltid.innehall, lage)
+    if (!fel && nyckel) await minnsPortionsstorlek(db, nyckel, storlek)
+  }
+
+  if (vy === 'egen' && maltid) {
+    return (
+      <Blad rubrik="Spara som min måltid" onStang={onStang}>
+        <EgenMaltidFormular
+          namn={namnForEgenMaltid(maltid, lage)}
+          typ={plats.typ}
+          naring={naringForEgenMaltid(maltid, lage)}
+          onSpara={(falt) => void gor(`Sparad: ${falt.namn}`, (k) => (sparaSomMinMaltid(k, falt, nyttId) ? null : 'Skriv ett namn.'))}
+        />
+      </Blad>
+    )
   }
 
   if (vy === 'meny' && maltid) {
@@ -79,6 +116,15 @@ export function Maltidsblad({
             {maltid.planerat && ` · planerat: ${maltidsnamn({ innehall: maltid.planerat }, lage)}`}
           </span>
         </p>
+        {harPortionsstorlek(maltid.innehall) && maltid.status !== 'ej_aten' && (
+          <Val
+            etikett="Portion"
+            alternativ={PORTIONSSTORLEKAR.map((s) => ({ varde: s, text: portionsstorlekText(s) }))}
+            varde={maltid.portionsstorlek}
+            onAndra={(v) => v !== null && void valjStorlek(v)}
+            beskrivning="Näringen räknas om. Portionerna i kylen påverkas inte."
+          />
+        )}
         <ul className="meny-lista">
           {tillagning && (
             <li>
@@ -90,7 +136,22 @@ export function Maltidsblad({
           {maltid.status === 'planerad' && plats.datum <= idag && (
             <li>
               <button type="button" onClick={() => void gor('Markerad som äten', (k) => bekraftaMaltid(k, maltid.id, idag))}>
-                <span>Åt som planerat</span>
+                <span>
+                  Åt som planerat
+                  {harPortionsstorlek(maltid.innehall) && maltid.portionsstorlek !== 1 && (
+                    <small className="siffror">{portionsstorlekText(maltid.portionsstorlek)} portion</small>
+                  )}
+                </span>
+              </button>
+            </li>
+          )}
+          {maltid.status !== 'ej_aten' && plats.datum <= idag && (
+            <li>
+              <button type="button" onClick={() => void gor('Åts inte', (k) => void atsInte(k, plats, nyttId))}>
+                <span>
+                  Åts inte
+                  <small>Räknas som känt: 0 kcal</small>
+                </span>
               </button>
             </li>
           )}
@@ -99,7 +160,17 @@ export function Maltidsblad({
               <button type="button" onClick={() => setVy('avsteg')}>
                 <span>
                   Åt något annat
-                  <small>Matsal, ute, standardmåltid, okänt eller åts inte</small>
+                  <small>Mina måltider, matsal, ute eller okänt</small>
+                </span>
+              </button>
+            </li>
+          )}
+          {maltid.status !== 'ej_aten' && maltid.innehall.sort !== 'okant' && maltid.innehall.sort !== 'standard' && (
+            <li>
+              <button type="button" onClick={() => setVy('egen')}>
+                <span>
+                  Spara som min måltid
+                  <small>Visas först nästa gång du väljer</small>
                 </span>
               </button>
             </li>
@@ -148,7 +219,7 @@ export function Maltidsblad({
         lage={lage}
         profil={profil}
         typ={plats.typ}
-        avsteg={vy === 'avsteg'}
+        visaAtsInte={plats.datum <= idag && maltid?.status !== 'ej_aten'}
         onValj={valt}
         onNyTillagning={vy !== 'avsteg' && onNyTillagning ? () => onNyTillagning(plats) : undefined}
       />
@@ -201,19 +272,20 @@ function Flyttval({ lage, fran, onValj }: { lage: Planlage; fran: Plats; onValj:
   )
 }
 
-/** Valen för en måltid: portion, standardmåltid, matsal, ute, okänt (och ”åts inte” vid avsteg). */
+/** Valen för en måltid: mina måltider först, sedan portion, matsal, ute, okänt och ”åts inte”. */
 export function Innehallsval({
   lage,
   profil,
   typ,
-  avsteg,
+  visaAtsInte,
   onValj,
   onNyTillagning,
 }: {
   lage: Planlage
   profil: Profil | null | undefined
   typ: Maltidstyp
-  avsteg: boolean
+  /** Visa ”Åts inte” (bara för i dag och tidigare). */
+  visaAtsInte: boolean
   onValj: (innehall: Maltidsinnehall | 'ej_aten') => void
   onNyTillagning?: () => void
 }) {
@@ -240,9 +312,29 @@ export function Innehallsval({
 
   return (
     <>
-      {grupper.size > 0 && (
+      {standard.length > 0 && (
         <>
           <h3 className="falt-etikett" style={{ marginTop: 12 }}>
+            Mina måltider
+          </h3>
+          <div className="val-knappar">
+            {standard.map((s) => (
+              <button key={s.id} type="button" className="val-knapp" onClick={() => onValj({ sort: 'standard', standardmaltidId: s.id, naring: null })}>
+                {s.namn}
+                {saknarNaring(s.naring) ? (
+                  <span className="varningstext"> · näring saknas</span>
+                ) : (
+                  <span className="svag siffror"> · ≈ {formateraKcal(s.naring.kcal)}</span>
+                )}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {grupper.size > 0 && (
+        <>
+          <h3 className="falt-etikett" style={{ marginTop: 16 }}>
             Portion
           </h3>
           <ul className="meny-lista">
@@ -275,22 +367,6 @@ export function Innehallsval({
         </ul>
       )}
 
-      {standard.length > 0 && (
-        <>
-          <h3 className="falt-etikett" style={{ marginTop: 16 }}>
-            Standardmåltid
-          </h3>
-          <div className="val-knappar">
-            {standard.map((s) => (
-              <button key={s.id} type="button" className="val-knapp" onClick={() => onValj({ sort: 'standard', standardmaltidId: s.id })}>
-                {s.namn}
-                {saknarNaring(s.naring) && <span className="varningstext"> · näring saknas</span>}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-
       <h3 className="falt-etikett" style={{ marginTop: 16 }}>
         Matsal
       </h3>
@@ -313,7 +389,7 @@ export function Innehallsval({
         <button type="button" className="val-knapp" onClick={() => onValj({ sort: 'okant' })}>
           Okänt
         </button>
-        {avsteg && (
+        {visaAtsInte && (
           <button type="button" className="val-knapp" onClick={() => onValj('ej_aten')}>
             Åts inte
           </button>
@@ -337,7 +413,7 @@ export function Innehallsval({
         </div>
       )}
       <p className="falt-hjalp" style={{ marginTop: 16 }}>
-        Matsal och ute räknas som grova uppskattningar. Okänt räknas som saknad näring, aldrig som noll.
+        Matsal och ute räknas som grova uppskattningar. Okänt räknas som saknad näring, aldrig som noll. Åts inte räknas som känt: 0 kcal.
       </p>
     </>
   )
