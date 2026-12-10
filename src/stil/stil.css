@@ -2325,6 +2325,14 @@ select.inmatning {
   color: var(--text-svag);
 }
 
+.lista > li.veckorad {
+  padding: var(--s-3) var(--s-4);
+}
+
+.veckorad strong {
+  font-weight: var(--v-halvfet);
+}
+
 .stegmalsrad {
   justify-content: flex-start;
   cursor: default;
@@ -2419,6 +2427,10 @@ select.inmatning {
 }
 
 /* Staplar för steg per vecka: neutral datafärg, inga värderande färger */
+.stapelfigur {
+  margin: 0 0 var(--s-4);
+}
+
 .stapelgraf {
   display: block;
   width: 100%;
@@ -2478,8 +2490,46 @@ select.inmatning {
   font-size: var(--t-etikett);
 }
 
-.vanfraga {
-  margin-bottom: var(--s-3);
+.vanrad.listrad {
+  padding: var(--s-2) 0;
+}
+
+.vanhistorik + .vanhistorik {
+  margin-top: var(--s-4);
+}
+
+.vanhistorik .brodtext {
+  margin: 0 0 var(--s-2);
+}
+
+.forslagslista {
+  margin: var(--s-2) 0 0;
+  padding-left: var(--s-5);
+}
+
+.testrad {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: var(--tryckyta);
+}
+
+.testrad > span:first-child {
+  flex: 1;
+}
+
+.testval {
+  margin-bottom: var(--s-4);
+}
+
+.testval button[aria-pressed='true'] {
+  background: var(--accent-yta);
+  color: var(--pa-accent-yta);
+}
+
+.testval button[aria-pressed='true'] small {
+  color: var(--pa-accent-yta);
 }
 
 /* ---------- Rörelse ---------- */

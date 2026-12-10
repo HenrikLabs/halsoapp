@@ -86,7 +86,7 @@ export function AktivitetIdag({ db, idag }: { db: StadigDatabas; idag: Datum }) 
 }
 
 /** Förslaget visas bara när villkoren är uppfyllda. Höj sparar målet från i dag; Inte nu pausar i 14 dagar. */
-function Stegforslag({ db, idag, programId }: { db: StadigDatabas; idag: Datum; programId: string | null }) {
+export function Stegforslag({ db, idag, programId }: { db: StadigDatabas; idag: Datum; programId: string | null }) {
   const data = useFraga(
     useCallback(async () => {
       const [program, loggar, avbojt] = await Promise.all([
