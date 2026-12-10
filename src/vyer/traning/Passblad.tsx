@@ -130,7 +130,13 @@ function Passformular({
           ))}
         </div>
       )}
-      {pass && <p className="datumrubrik">{formateraDatum(pass.datum, 'lang')}</p>}
+      {pass && pass.status !== 'planerad' && <p className="datumrubrik">{formateraDatum(pass.datum, 'lang')}</p>}
+      {pass && pass.status === 'planerad' && (
+        <label className="falt">
+          <span className="falt-etikett">Dag – ändra för att flytta passet</span>
+          <input className="inmatning" type="date" value={datum} onChange={(e) => e.target.value && setDatum(e.target.value)} />
+        </label>
+      )}
       {pass && pass.ovningar.length > 0 && (
         <ul className="lista ovningar">
           {pass.ovningar.map((o, i) => (
@@ -170,6 +176,15 @@ function Passformular({
       />
       {pass && (
         <div className="knapprad">
+          {pass.status === 'planerad' && datum !== pass.datum && (
+            <button
+              type="button"
+              className="knapp knapp-tonal"
+              onClick={() => void sparaPass(db, { ...pass, datum, andrad: tidpunkt() }).then((a) => onSparad(`Flyttat till ${formateraDatum(datum, 'kort')}`, a))}
+            >
+              Flytta till {formateraDatum(datum, 'kort')}
+            </button>
+          )}
           {pass.status === 'planerad' && (
             <button type="button" className="knapp knapp-tonal" onClick={() => void markera('ej_genomford')}>
               Blev inte av
