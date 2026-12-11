@@ -2066,11 +2066,6 @@ select.inmatning {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 
-.dagrubrik-rad .knapp-liten {
-  color: var(--text-svag);
-  font-weight: var(--v-medel);
-}
-
 /* Datakvalitet: formen bär betydelsen (fylld, halv, överstruken), inte färgen. */
 .kvalitetspunkt {
   display: inline-grid;
@@ -3686,4 +3681,230 @@ li:has(> .radlank:active),
 
 .radlista-kort {
   padding: 0 var(--s-4);
+}
+
+/* ---------- Vecka (designrunda 2) ---------- */
+
+.remsakort {
+  padding: var(--s-3) var(--s-2) var(--s-4);
+}
+
+.veckoremsa {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.remsdag {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: var(--s-2) 0;
+  border: 2px solid transparent;
+  border-radius: var(--r-falt);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.remsdag:active {
+  background: var(--tryck);
+}
+
+.remsdag-idag {
+  border-color: var(--accent);
+}
+
+.remsdag-namn {
+  color: var(--text-svag);
+  font-size: var(--t-liten);
+}
+
+.remsdag-idag .remsdag-namn,
+.remsdag-idag .remsdag-datum {
+  color: var(--accent);
+  font-weight: var(--v-halvfet);
+}
+
+.remsdag-datum {
+  font-size: var(--t-brod);
+  font-weight: var(--v-halvfet);
+  line-height: 1.1;
+}
+
+.remsdag-markorer {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 2px 0;
+}
+
+.remsdag-markorer .markor {
+  width: 13px;
+  height: 13px;
+}
+
+.remsdag-markorer-rad {
+  flex-direction: row;
+  gap: 5px;
+}
+
+.remsdag-kcal {
+  min-height: 1.3em;
+  font-size: var(--t-liten);
+  font-weight: var(--v-halvfet);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.remsdag-kcal.svag {
+  font-weight: var(--v-normal);
+}
+
+.remsforklaring {
+  margin: var(--s-2) var(--s-2) 0;
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--avdelare);
+}
+
+.remsforklaring .markor {
+  width: 12px;
+  height: 12px;
+}
+
+.remsakort .statusrad {
+  margin: var(--s-3) var(--s-2) 0;
+}
+
+.nyckeltal-i-kort {
+  margin-top: var(--s-2);
+  background: transparent;
+}
+
+.nyckeltal-i-kort > div + div {
+  box-shadow: none;
+}
+
+.tomvecka {
+  margin-top: var(--s-3);
+}
+
+.tomvecka .knapprad {
+  margin-top: var(--s-3);
+}
+
+/* Har varit: ihopfällda dagar */
+.varitlista > li {
+  padding: 0;
+}
+
+.varitlista > li + li {
+  border-top: 1px solid var(--avdelare);
+}
+
+.varitrad {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--s-2) var(--s-4);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.varitrad:active {
+  background: var(--tryck);
+}
+
+.varitrad-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.varitrad-text b {
+  font-weight: var(--v-halvfet);
+}
+
+.varitrad-text small {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--text-svag);
+  font-size: var(--t-etikett);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.varitrad-kcal {
+  min-width: 4em;
+  font-size: var(--t-etikett);
+  text-align: right;
+}
+
+.varitrad > .ikon {
+  width: 20px;
+  height: 20px;
+  color: var(--text-svag);
+}
+
+.dag-inbaddad {
+  padding-bottom: var(--s-2);
+  border-top: 1px solid var(--avdelare);
+}
+
+.dag-inbaddad-lagg {
+  margin-left: var(--s-2);
+}
+
+/* Dagrubrik: namn, I dag, kcal och en diskret (+) med 48 px träffyta */
+.dagrubrik-kcal {
+  margin-left: auto;
+  font-size: var(--t-etikett);
+}
+
+.dag-plus {
+  color: var(--text-svag);
+}
+
+.laga-rad {
+  padding: 0 var(--s-4);
+}
+
+.laga-rad .radlank-text b {
+  font-weight: var(--v-halvfet);
+}
+
+.dag {
+  scroll-margin-top: 72px;
+}
+
+.dag-blink .grupp {
+  animation: dagblink 900ms var(--easing);
+}
+
+@keyframes dagblink {
+  0%,
+  60% {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  100% {
+    box-shadow: inset 0 0 0 0 var(--accent);
+  }
+}
+
+.dag-idag.dag-blink .grupp {
+  animation: none;
+}
+
+.planrad > .ikon:last-child {
+  color: var(--text-svag);
 }
