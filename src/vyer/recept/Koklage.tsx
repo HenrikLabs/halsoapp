@@ -1,11 +1,12 @@
-/** Kokläget: stor text, ett steg i taget, stegets ingredienser ovanför och skärmen tänd. */
+/** Kokläget: stor text, ett steg i taget med stegets ingredienser under, och skärmen tänd. Byggstenar från designrunda 2. */
 import { useCallback, useEffect, useState } from 'react'
 import { useFraga } from '../../app/hooks'
 import { gaTill, tillbaka } from '../../app/navigering'
 import { useHallSkarmenTand } from '../../app/skarmlas'
 import type { StadigDatabas } from '../../db/databas'
 import type { Recept } from '../../db/typer'
-import { IkonStang } from '../../komponenter/Ikoner'
+import { Ikon, IkonStang } from '../../komponenter/Ikoner'
+import { Status } from '../../komponenter/Byggstenar'
 import { formateraDecimal } from '../../lib/tal'
 import { formateraMangd, skalaIngredienser } from '../../recept/skalning'
 import { tidpunkt } from '../../lib/datum'
@@ -87,12 +88,13 @@ function Steg({
   return (
     <div className="koklage" role="dialog" aria-modal="true" aria-label={`Kokläge: ${r.namn}`}>
       <div className="koklage-huvud">
-        <span className="sektionsrubrik" style={{ margin: 0 }}>
-          {steg === 0 ? 'Ingredienser' : `Steg ${steg} av ${antal}`} · {formateraDecimal(portioner, portioner % 1 === 0 ? 0 : 1)} port.
-        </span>
         <button type="button" className="ikonknapp" onClick={stang}>
           <IkonStang etikett="Stäng kokläget" />
         </button>
+        <span className="koklage-lage">{steg === 0 ? 'Ingredienser' : `Steg ${steg} av ${antal}`}</span>
+        <Status ikon="mat" ton="svag">
+          {formateraDecimal(portioner, portioner % 1 === 0 ? 0 : 1)} port.
+        </Status>
       </div>
       <div className="koklage-forlopp" aria-hidden="true">
         {Array.from({ length: antal + 1 }, (_, i) => (
@@ -101,29 +103,42 @@ function Steg({
       </div>
 
       <div className="koklage-innehall" onClick={(e) => (e.clientX > window.innerWidth / 2 ? steg < antal && nasta() : forra())}>
-        {steg === 0 && <p className="koklage-steg" style={{ marginBottom: 16 }}>{r.namn}</p>}
-        {visade.length > 0 && (
-          <ul className="koklage-ingredienser">
-            {visade.map((i, index) => (
-              <li key={index}>
-                <strong>{formateraMangd(i.mangd, i.enhet)}</strong> {i.namn}
-                {steg === 0 && i.anteckning ? `, ${i.anteckning}` : ''}
-              </li>
-            ))}
-          </ul>
-        )}
+        {steg === 0 && <h1 className="koklage-namn">{r.namn}</h1>}
         {steg > 0 && <p className="koklage-steg">{r.instruktioner[steg - 1]}</p>}
+        {visade.length > 0 && (
+          <>
+            <h2 className="sektionsrubrik">
+              {steg === 0 ? 'Ingredienser' : 'I det här steget'}
+              <span className="antal">{visade.length}</span>
+            </h2>
+            <ul className="ingredienslista koklage-ingredienser">
+              {visade.map((i, index) => (
+                <li key={index}>
+                  <span className="mangd">{formateraMangd(i.mangd, i.enhet)}</span>
+                  <span>
+                    {i.namn}
+                    {steg === 0 && i.anteckning ? <span className="svag">, {i.anteckning}</span> : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
 
-      <p className="koklage-skarm">
-        {skarm === 'tand' ? 'Skärmen hålls tänd.' : 'Skärmen kan släckas – telefonen tillåter inte att den hålls tänd.'} Tryck till höger för nästa steg.
-      </p>
+      <div className="koklage-skarm">
+        <Status ikon={skarm === 'tand' ? 'klar' : 'info'} ton="svag">
+          {skarm === 'tand' ? 'Skärmen hålls tänd' : 'Skärmen kan släckas'} · tryck till höger för nästa steg
+        </Status>
+      </div>
       <div className="koklage-fot">
-        <button type="button" className="knapp" disabled={steg === 0} onClick={forra}>
-          Föregående
+        <button type="button" className="knapp knapp-tonal" disabled={steg === 0} onClick={forra}>
+          <Ikon namn="vanster" /> Föregående
         </button>
         <button type="button" className="knapp knapp-primar" onClick={nasta}>
           {steg === 0 ? 'Börja' : steg >= antal ? (onLagad ? 'Klar – lagad' : 'Klar') : 'Nästa'}
+          {steg < antal && <Ikon namn="pil" />}
+          {steg >= antal && <Ikon namn="bock" />}
         </button>
       </div>
       {fragaBetyg && tillagning && <BetygBlad db={db} tillagningId={tillagning.id} receptNamn={r.namn} onKlar={stang} />}

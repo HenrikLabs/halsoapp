@@ -1525,11 +1525,11 @@ select.inmatning {
 
 .receptrad {
   display: grid;
-  grid-template-columns: 56px 1fr auto;
+  grid-template-columns: 40px 1fr auto;
   align-items: center;
   gap: var(--s-4);
   width: 100%;
-  min-height: 80px;
+  min-height: 64px;
   padding: var(--s-3) 0;
   color: inherit;
   text-decoration: none;
@@ -1570,8 +1570,8 @@ select.inmatning {
 
 .miniatyr,
 .symbolruta {
-  width: 56px;
-  height: 56px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--r-falt);
 }
 
@@ -1590,8 +1590,8 @@ select.inmatning {
 }
 
 .symbolruta .ikon {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
 }
 
 .markering {
@@ -1894,19 +1894,19 @@ select.inmatning {
 .koklage-huvud {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
+  gap: var(--s-2);
   min-height: var(--tryckyta);
 }
 
-.koklage-huvud .sektionsrubrik {
+.koklage-huvud .ikonknapp {
+  margin-left: calc(-1 * var(--s-3));
   color: var(--text);
-  font-size: var(--t-brod);
 }
 
-.koklage-huvud .ikonknapp {
-  margin: 0 calc(-1 * var(--s-3)) 0 0;
-  color: var(--text);
+.koklage-lage {
+  flex: 1;
+  font-weight: var(--v-halvfet);
+  font-variant-numeric: tabular-nums;
 }
 
 .koklage-forlopp {
@@ -1932,24 +1932,24 @@ select.inmatning {
   overflow-y: auto;
 }
 
+.koklage-namn {
+  margin-bottom: var(--s-2);
+  font-size: 1.5rem;
+  font-weight: var(--v-halvfet);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.koklage-innehall .sektionsrubrik {
+  margin: var(--s-5) var(--s-1) var(--s-2);
+}
+
 .koklage-ingredienser {
-  margin: 0 0 var(--s-5);
-  padding: var(--s-2) var(--s-4);
-  list-style: none;
-  border-radius: var(--r-grupp);
-  background: var(--yta);
-  color: var(--text-svag);
   font-size: 1.125rem;
 }
 
 .koklage-ingredienser li {
-  padding: var(--s-1) 0;
-}
-
-.koklage-ingredienser strong {
-  color: var(--text);
-  font-weight: var(--v-halvfet);
-  font-variant-numeric: tabular-nums;
+  grid-template-columns: 6.5rem 1fr;
 }
 
 .koklage-steg {
@@ -1959,21 +1959,20 @@ select.inmatning {
   letter-spacing: -0.015em;
 }
 
+.koklage-skarm {
+  margin-top: var(--s-3);
+}
+
 .koklage-fot {
   display: grid;
   grid-template-columns: 1fr 1.6fr;
   gap: var(--s-3);
-  margin-top: var(--s-4);
+  margin-top: var(--s-3);
 }
 
 .koklage-fot .knapp {
   min-height: 64px;
   font-size: 1.125rem;
-}
-
-.koklage-skarm {
-  color: var(--text-svag);
-  font-size: var(--t-liten);
 }
 
 /* ---------- Bilder ---------- */
@@ -3929,4 +3928,116 @@ li:has(> .radlank:active),
 
 .meny-lista .ikonruta .ikon {
   color: inherit;
+}
+
+/* ---------- Recept (designrunda 2, 3.6) ---------- */
+.recepttopp {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  margin-bottom: var(--s-2);
+}
+
+.recepttopp .tillbaka {
+  margin-bottom: 0;
+  margin-right: auto;
+}
+
+.receptsida .recepthuvud .symbolruta {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-falt);
+}
+
+.receptsida .recepthuvud .symbolruta .ikon {
+  width: 24px;
+  height: 24px;
+}
+
+.receptsida .statusrad + .statusrad {
+  margin-top: var(--s-2);
+}
+
+.status-knapp {
+  min-height: var(--tryckyta);
+  margin: calc(-1 * var(--s-3)) 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.status-knapp .ikon {
+  color: var(--text-svag);
+}
+
+.receptnyckeltal {
+  margin-top: var(--s-5);
+}
+
+/* Rubriken stannar under det lilla toppfältet när det syns */
+.receptsida .klisterrubrik {
+  top: calc(64px + env(safe-area-inset-top));
+}
+
+.klisterrubrik .stegare .knapp {
+  min-height: var(--tryckyta);
+}
+
+.fotnot-over {
+  margin: 0 var(--s-1) var(--s-2);
+}
+
+.bra-att-veta {
+  margin-top: var(--s-6);
+  padding: 0;
+}
+
+.bra-att-veta summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 64px;
+  padding: var(--s-2) var(--s-4);
+  list-style: none;
+  cursor: pointer;
+}
+
+.bra-att-veta summary::-webkit-details-marker {
+  display: none;
+}
+
+.bra-att-veta summary > .ikon {
+  color: var(--text-svag);
+  transition: transform var(--rorelse-kort) var(--easing);
+}
+
+.bra-att-veta[open] summary > .ikon {
+  transform: rotate(180deg);
+}
+
+.bra-att-veta summary .radlank-text {
+  flex: 1;
+}
+
+.bra-att-veta-innehall {
+  padding: 0 var(--s-4) var(--s-4);
+}
+
+.bra-att-veta-innehall .grupp {
+  margin-bottom: var(--s-3);
+  padding: 0;
+  background: transparent;
+}
+
+.fast-fot-tva {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s-2);
+}
+
+.receptsida .steglista {
+  padding: var(--s-2) var(--s-4) var(--s-1);
+  border-radius: var(--r-grupp);
+  background: var(--yta);
 }

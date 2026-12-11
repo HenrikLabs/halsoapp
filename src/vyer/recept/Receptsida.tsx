@@ -1,4 +1,8 @@
-/** Ett recept: bild, näring, portionsskalning, ingredienser, steg och handlingar. */
+/**
+ * Ett recept (designrunda 2 avsnitt 3.6): symbol bredvid namnet, status och nyckeltal, ingredienser och steg
+ * under varandra med rubriker som stannar kvar, Bra att veta hopfällt, Planera och Börja laga längst ner.
+ * Övriga handlingar ligger i menyn ⋮.
+ */
 import { useCallback, useRef, useState } from 'react'
 import { useFraga, useIdag } from '../../app/hooks'
 import { gaTill, hashForVy, tillbaka } from '../../app/navigering'
@@ -13,7 +17,11 @@ import {
 } from '../../db/recept'
 import type { Recept, Receptbild, Receptminiatyr, Skala } from '../../db/typer'
 import { Blad } from '../../komponenter/Blad'
-import { IkonHjarta, IkonMinus, IkonPlus, IkonReceptsymbol, IkonStjarna, IkonTillbaka } from '../../komponenter/Ikoner'
+import { Ikon, IkonHjarta, IkonMinus, IkonPlus, IkonReceptsymbol, IkonTillbaka } from '../../komponenter/Ikoner'
+import { Ikonruta, Nyckeltal, Radlank, Status, Statusrad } from '../../komponenter/Byggstenar'
+import type { Ikonnamn } from '../../komponenter/ikondata'
+import { Litentopp } from '../../komponenter/Litentopp'
+import { Stjarnor } from '../../komponenter/Stjarnor'
 import { Kvitto } from '../../komponenter/Kvitto'
 import { formateraBytes, formateraKcal, formateraProtein, formateraDecimal, SAKNAS } from '../../lib/tal'
 import { komprimeraBild } from '../../recept/bildkomprimering'
@@ -57,6 +65,9 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
   const stangKvitto = useCallback(() => setKvitto(null), [])
   const [planera, setPlanera] = useState(false)
   const [somEgen, setSomEgen] = useState(false)
+  const [menyOppen, setMenyOppen] = useState(false)
+  const [betyg, setBetyg] = useState(false)
+  const huvud = useRef<HTMLElement>(null)
   const idag = useIdag()
   const lage = usePlanlage(db)
   const profil = useProfil(db)
@@ -122,117 +133,117 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
     ] as const
   ).filter(([, t]) => t)
 
+  const ingredienser = skalade.length
+  type Menyval = 'betyg' | 'redigera' | 'bild' | 'taBortBild' | 'duplicera' | 'somEgen' | 'arkivera'
+  const meny: { val: Menyval; ikon: Ikonnamn; titel: string }[] = [
+    { val: 'betyg', ikon: 'stjarna', titel: r.betyg ? `Betyg ${r.betyg} av 5` : 'Sätt betyg' },
+    { val: 'redigera', ikon: 'redigera', titel: 'Redigera' },
+    { val: 'bild', ikon: 'bild', titel: bild ? 'Byt bild' : 'Lägg till bild' },
+    ...(bild ? [{ val: 'taBortBild' as const, ikon: 'stang' as const, titel: 'Ta bort bilden' }] : []),
+    { val: 'duplicera', ikon: 'duplicera', titel: 'Duplicera' },
+    { val: 'somEgen', ikon: 'hjarta', titel: 'Spara som min måltid' },
+    { val: 'arkivera', ikon: 'arkiv', titel: r.arkiverad ? 'Ta tillbaka från arkivet' : 'Arkivera' },
+  ]
+
+  function valj(val: Menyval) {
+    setMenyOppen(false)
+    if (val === 'betyg') setBetyg(true)
+    else if (val === 'redigera') gaTill('recept', r.id, 'redigera')
+    else if (val === 'bild') filval.current?.click()
+    else if (val === 'taBortBild') void taBortBild()
+    else if (val === 'duplicera') void duplicera()
+    else if (val === 'somEgen') setSomEgen(true)
+    else void arkivera(!r.arkiverad)
+  }
+
   return (
-    <main className="sida">
-      <button type="button" className="tillbaka" onClick={() => tillbaka('recept')}>
-        <IkonTillbaka /> Recept
-      </button>
-
-      {bild && <img className="receptbild" src={bild.bild} alt="" />}
-
-      <header className="recepthuvud">
-        {!bild && (
-          <div className="symbolruta" role="img" aria-label={SYMBOLNAMN[symbol]}>
-            <IkonReceptsymbol symbol={symbol} />
-          </div>
-        )}
-        <div>
-          <h1>
-            {r.namn}
-            <Exempelmarkering recept={r} />
-            {r.arkiverad && <span className="markering">Arkiverat</span>}
-          </h1>
-          {r.taggar.length > 0 && <p className="underrubrik">{r.taggar.join(' · ')}</p>}
-        </div>
-      </header>
-
-      <div className="handlingsrad">
+    <main className="sida receptsida">
+      <div className="recepttopp">
+        <button type="button" className="tillbaka" onClick={() => tillbaka('recept')}>
+          <IkonTillbaka /> Recept
+        </button>
         <button
           type="button"
-          className="favoritknapp"
+          className="ikonknapp favoritknapp"
           aria-pressed={r.favorit}
           aria-label={r.favorit ? 'Ta bort från favoriter' : 'Lägg till i favoriter'}
           onClick={() => void uppdateraRecept(db, r.id, { favorit: !r.favorit })}
         >
           <IkonHjarta fylld={r.favorit} />
         </button>
-        <span className="avdelare" />
-        {([1, 2, 3, 4, 5] as const).map((b) => (
-          <button
-            key={b}
-            type="button"
-            className="betygknapp"
-            aria-pressed={r.betyg !== null && b <= r.betyg}
-            aria-label={`Betyg ${b} av 5`}
-            onClick={() => void sattBetyg(b)}
-          >
-            <IkonStjarna fylld={r.betyg !== null && b <= r.betyg} />
-          </button>
-        ))}
+        <button type="button" className="ikonknapp" aria-label="Fler val" onClick={() => setMenyOppen(true)}>
+          <Ikon namn="mer" />
+        </button>
       </div>
+      <Litentopp mal={huvud} titel={r.namn} />
 
-      <div className="fakta">
-        {tid && <span>{tid} totalt</span>}
-        {aktiv && <span>{aktiv} aktiv tid</span>}
-        {r.tillagningssatt && <span>{r.tillagningssatt}</span>}
-      </div>
+      {bild && <img className="receptbild" src={bild.bild} alt="" />}
+
+      <header className="recepthuvud" ref={huvud}>
+        {!bild && (
+          <div className="symbolruta" role="img" aria-label={SYMBOLNAMN[symbol]}>
+            <IkonReceptsymbol symbol={symbol} />
+          </div>
+        )}
+        <h1>
+          {r.namn}
+          <Exempelmarkering recept={r} />
+          {r.arkiverad && <span className="markering">Arkiverat</span>}
+        </h1>
+      </header>
+
+      <Statusrad>
+        <button type="button" className="status status-knapp" onClick={() => setBetyg(true)} aria-label={r.betyg ? `Betyg ${r.betyg} av 5. Ändra.` : 'Sätt betyg'}>
+          <Ikon namn="stjarna" />
+          {r.betyg ? `${r.betyg} av 5` : 'Inget betyg'}
+        </button>
+        {r.taggar.includes('frysvänligt') && <Status ikon="frys">Frysvänlig</Status>}
+        {tid && <Status ikon="tid">{tid}</Status>}
+      </Statusrad>
+      {r.taggar.length > 0 && (
+        <Statusrad>
+          <Status ikon="tagg" ton="svag">
+            {r.taggar.join(', ')}
+          </Status>
+        </Statusrad>
+      )}
       {r.beskrivning && <p className="brodtext receptbeskrivning">{r.beskrivning}</p>}
 
-      <section className="sektion" aria-labelledby="rubrik-naring">
-        <h2 id="rubrik-naring" className="sektionsrubrik">
-          Näring per portion · uppskattad
-        </h2>
-        <div className="naringstal">
-          {(
-            [
-              ['kcal', n.kcal === null ? null : formateraKcal(n.kcal), ''],
-              ['protein', n.protein === null ? null : formateraProtein(n.protein), ' g'],
-              ['kolhydrater', n.kolhydrater === null ? null : formateraDecimal(n.kolhydrater, 0), ' g'],
-              ['fett', n.fett === null ? null : formateraDecimal(n.fett, 0), ' g'],
-            ] as const
-          ).map(([etikett, varde, enhet]) => (
-            <div key={etikett}>
-              <strong>
-                {varde === null ? (
-                  SAKNAS
-                ) : (
-                  <>
-                    <small>≈ </small>
-                    {varde}
-                    {enhet && <small>{enhet}</small>}
-                  </>
-                )}
-              </strong>
-              <span>{etikett}</span>
-            </div>
-          ))}
-        </div>
-        <p className="naringsrad">Fiber {n.fiber === null ? SAKNAS : `≈ ${formateraDecimal(n.fiber, 0)} g`}</p>
-        {rimlighet.status === 'avviker' && (
-          <p className="ruta" style={{ marginTop: 12 }}>
-            Näringen ser inte ut att gå ihop. {rimlighetstext(rimlighet)} Kontrollera gärna med din AI-coach.
-          </p>
-        )}
-      </section>
+      <Nyckeltal
+        centrerad
+        className="receptnyckeltal"
+        celler={[
+          { varde: n.kcal === null ? null : `≈ ${formateraKcal(n.kcal)}`, etikett: 'kcal' },
+          { varde: n.protein === null ? null : `≈ ${formateraProtein(n.protein)} g`, etikett: 'protein' },
+          { varde: tid ?? null, etikett: aktiv ? `${aktiv} aktiv` : 'tid' },
+          { varde: formateraDecimal(r.portioner, r.portioner % 1 === 0 ? 0 : 1), etikett: 'portioner' },
+        ]}
+      />
+      <p className="fotnot">Per portion · uppskattat</p>
+      {rimlighet.status === 'avviker' && (
+        <p className="ruta" style={{ marginTop: 12 }}>
+          Näringen ser inte ut att gå ihop. {rimlighetstext(rimlighet)} Kontrollera gärna med din AI-coach.
+        </p>
+      )}
 
-      <section className="sektion" aria-labelledby="rubrik-ingredienser">
-        <div className="portionsvaljare">
-          <h2 id="rubrik-ingredienser" className="sektionsrubrik" style={{ margin: 0 }}>
-            Ingredienser
+      <section aria-labelledby="rubrik-ingredienser">
+        <div className="klisterrubrik">
+          <h2 id="rubrik-ingredienser" className="sektionsrubrik">
+            Ingredienser<span className="antal">{ingredienser}</span>
           </h2>
           <div className="stegare">
             <button type="button" className="knapp knapp-text" aria-label="Färre portioner" disabled={portioner <= 1} onClick={() => setPortioner((p) => Math.max(1, p - 1))}>
               <IkonMinus />
             </button>
-            <output aria-live="polite">{formateraDecimal(portioner, portioner % 1 === 0 ? 0 : 1)}</output>
+            <output aria-live="polite" className="siffror">
+              {formateraDecimal(portioner, portioner % 1 === 0 ? 0 : 1)} port.
+            </output>
             <button type="button" className="knapp knapp-text" aria-label="Fler portioner" disabled={portioner >= 50} onClick={() => setPortioner((p) => Math.min(50, p + 1))}>
               <IkonPlus />
             </button>
           </div>
         </div>
-        <p className="falt-hjalp" style={{ marginTop: -4, marginBottom: 8, textAlign: 'right' }}>
-          {portioner === r.portioner ? 'portioner' : `portioner, omräknat från ${formateraDecimal(r.portioner, r.portioner % 1 === 0 ? 0 : 1)}`}
-        </p>
+        {portioner !== r.portioner && <p className="fotnot fotnot-over">Omräknat från {formateraDecimal(r.portioner, r.portioner % 1 === 0 ? 0 : 1)} portioner</p>}
         <ul className="ingredienslista">
           {skalade.map((i, index) => (
             <li key={index}>
@@ -247,72 +258,94 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
       </section>
 
       {r.instruktioner.length > 0 && (
-        <section className="sektion" aria-labelledby="rubrik-steg">
-          <h2 id="rubrik-steg" className="sektionsrubrik">
-            Gör så här
-          </h2>
+        <section aria-labelledby="rubrik-steg">
+          <div className="klisterrubrik">
+            <h2 id="rubrik-steg" className="sektionsrubrik">
+              Gör så här<span className="antal">{r.instruktioner.length} steg</span>
+            </h2>
+          </div>
           <ol className="steglista">
-            {r.instruktioner.map((s, i) => (
-              <li key={i}>{s}</li>
+            {r.instruktioner.map((st, i) => (
+              <li key={i}>{st}</li>
             ))}
           </ol>
         </section>
       )}
 
-      {(bra.length > 0 || r.kalla) && (
-        <section className="sektion" aria-labelledby="rubrik-bra">
-          <h2 id="rubrik-bra" className="sektionsrubrik">
+      <details className="kort bra-att-veta">
+        <summary>
+          <Ikonruta namn="info" />
+          <span className="radlank-text">
             Bra att veta
-          </h2>
+            <small>Näring{bra.length > 0 ? ', förvaring och anteckningar' : ''}</small>
+          </span>
+          <Ikon namn="nerat" />
+        </summary>
+        <div className="bra-att-veta-innehall">
+          <div className="grupp">
+            {(
+              [
+                ['Kolhydrater', n.kolhydrater],
+                ['Fett', n.fett],
+                ['Fiber', n.fiber],
+              ] as const
+            ).map(([etikett, v]) => (
+              <div key={etikett} className="rad siffror">
+                <span className="etikett">{etikett} per portion</span>
+                <span>{v === null ? SAKNAS : `≈ ${formateraDecimal(v, 0)} g`}</span>
+              </div>
+            ))}
+          </div>
           {bra.map(([etikett, text]) => (
             <div key={etikett} className="textblock">
               <span className="falt-etikett">{etikett}</span>
               <p>{text}</p>
             </div>
           ))}
-          {r.kalla && <p className="falt-hjalp">Källa: {r.kalla}</p>}
-        </section>
-      )}
+          {r.kalla && <p className="fotnot">Källa: {r.kalla}</p>}
+        </div>
+      </details>
 
-      <section className="sektion" aria-label="Ändra receptet">
-        <div className="knapprad" style={{ marginTop: 0 }}>
+      <input ref={filval} className="dold" type="file" accept="image/*" onChange={(e) => void bildVald(e.target.files?.[0])} />
+
+      {(!r.arkiverad || r.instruktioner.length > 0) && (
+        <div className="fast-fot fast-fot-tva">
           {!r.arkiverad && (
-            <button type="button" className="knapp knapp-tonal" onClick={() => setPlanera(true)} disabled={!lage}>
+            <button type="button" className="knapp knapp-tonal knapp-stor" onClick={() => setPlanera(true)} disabled={!lage}>
               <IkonPlus /> Planera
             </button>
           )}
-          <a className="knapp" href={hashForVy('recept', r.id, 'redigera')}>
-            Redigera
-          </a>
-          <button type="button" className="knapp" onClick={() => filval.current?.click()}>
-            {bild ? 'Byt bild' : 'Lägg till bild'}
-          </button>
-          <input ref={filval} className="dold" type="file" accept="image/*" onChange={(e) => void bildVald(e.target.files?.[0])} />
-          {bild && (
-            <button type="button" className="knapp knapp-text" onClick={() => void taBortBild()}>
-              Ta bort bilden
-            </button>
+          {r.instruktioner.length > 0 && (
+            <a className="knapp knapp-primar knapp-stor" href={hashForVy('recept', r.id, 'laga', String(portioner))}>
+              <Ikon namn="laga" /> Börja laga
+            </a>
           )}
-          <button type="button" className="knapp knapp-text" onClick={() => void duplicera()}>
-            Duplicera
-          </button>
-          <button type="button" className="knapp knapp-text" onClick={() => setSomEgen(true)}>
-            Spara som min måltid
-          </button>
-          <button type="button" className="knapp knapp-text" onClick={() => void arkivera(!r.arkiverad)}>
-            {r.arkiverad ? 'Ta tillbaka från arkivet' : 'Arkivera'}
-          </button>
-        </div>
-      </section>
-
-      {r.instruktioner.length > 0 && (
-        <div className="fast-fot">
-          <a className="knapp knapp-primar knapp-bred knapp-stor" href={hashForVy('recept', r.id, 'laga', String(portioner))}>
-            Börja laga
-          </a>
         </div>
       )}
 
+      {menyOppen && (
+        <Blad rubrik={r.namn} onStang={() => setMenyOppen(false)}>
+          <ul className="lista radlista blad-val">
+            {meny.map((m) => (
+              <li key={m.val}>
+                <Radlank ikon={m.ikon} titel={m.titel} pil="ingen" onClick={() => valj(m.val)} />
+              </li>
+            ))}
+          </ul>
+        </Blad>
+      )}
+      {betyg && (
+        <Blad rubrik="Betyg" onStang={() => setBetyg(false)}>
+          <p className="blad-text svag">Tryck på samma stjärna igen för att ta bort betyget.</p>
+          <Stjarnor
+            varde={r.betyg}
+            onValj={(b) => {
+              void sattBetyg(b)
+              setBetyg(false)
+            }}
+          />
+        </Blad>
+      )}
       {planera && lage && (
         <Tillagningsblad
           db={db}
