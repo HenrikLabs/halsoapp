@@ -8,7 +8,7 @@ import type { StadigDatabas } from '../../db/databas'
 import { aktivtHuvudprogram } from '../../db/program'
 import { avbojStegforslag, lasStegforslagAvbojt, markeraPass, sparaStegmal } from '../../db/traning'
 import type { Pass } from '../../db/typer'
-import { IkonBock } from '../../komponenter/Ikoner'
+import { Ikon, IkonBock } from '../../komponenter/Ikoner'
 import { Avsnitt, Ikonruta, Lank, Matarblock } from '../../komponenter/Byggstenar'
 import { laggTillDagar, type Datum } from '../../lib/datum'
 import { formateraHeltal } from '../../lib/tal'
@@ -115,9 +115,13 @@ export function Stegforslag({ db, idag, programId }: { db: StadigDatabas; idag: 
   if (!data || !programId) return null
   return (
     <div className="forslag" role="group" aria-label="Förslag på stegmål">
-      <p>
-        Du har nått stegmålet <span className="siffror">{data.nadda} av 14</span> dagar. Höja målet till{' '}
-        <strong className="siffror">{formateraHeltal(data.nytt)}</strong> steg per dag?
+      <div className="forslag-huvud">
+        <Ikon namn="forslag" />
+        <p className="forslag-rubrik">Höj stegmålet?</p>
+      </div>
+      <p className="forslag-text">
+        Du har nått stegmålet <span className="siffror">{data.nadda} av 14</span> dagar. Förslag:{' '}
+        <strong className="siffror">{formateraHeltal(data.nytt)}</strong> steg per dag.
       </p>
       <div className="knapprad">
         <button type="button" className="knapp knapp-primar knapp-liten" onClick={() => void sparaStegmal(db, programId, data.nytt, idag, 'förslag godkänt')}>

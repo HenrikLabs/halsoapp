@@ -4160,3 +4160,316 @@ li:has(> .radlank:active),
 .sida:has(> .banner) .flytknapp {
   transform: translateY(-64px);
 }
+
+.fk-markering {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--text-svag);
+}
+
+/* ---------- Vikt: Vecka för vecka som tabell (designrunda 2, 9.9) ---------- */
+.veckotabell {
+  padding: var(--s-1) 0;
+}
+
+.veckotabell-rad {
+  display: grid;
+  grid-template-columns: 1fr 5.5rem 4rem 3.75rem 24px;
+  align-items: center;
+  gap: var(--s-2);
+  width: 100%;
+  min-height: var(--tryckyta);
+  padding: var(--s-1) var(--s-3) var(--s-1) var(--s-4);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.veckotabell-rad > span:nth-child(n + 2) {
+  text-align: right;
+}
+
+button.veckotabell-rad:active {
+  background: var(--tryck);
+}
+
+.veckotabell [role='rowgroup'] + [role='rowgroup'] {
+  border-top: 1px solid var(--linje);
+}
+
+.veckotabell-rad .ikon {
+  width: 20px;
+  height: 20px;
+  color: var(--text-svag);
+}
+
+.veckotabell-huvud {
+  min-height: 36px;
+  color: var(--text-svag);
+  font-size: var(--t-liten);
+  cursor: default;
+}
+
+.dagar-i-tabell.lista.dagar {
+  margin: 0 var(--s-4) var(--s-2);
+}
+
+/* ---------- Aktivitet (designrunda 2, 9.10) ---------- */
+.stapelgraf-markerad .stapel {
+  fill: var(--data-svag);
+}
+
+.stapelgraf-markerad .stapel-ofullstandig {
+  opacity: 0.5;
+}
+
+.stapelgraf-markerad .stapel-aktuell {
+  fill: var(--data);
+}
+
+.stapelgraf-markerad .malband {
+  stroke: var(--text-svag);
+  stroke-width: 1.5;
+}
+
+.huvudbudskap .stapelfigur {
+  margin: var(--s-4) 0 0;
+}
+
+.fk-streck {
+  display: inline-block;
+  width: 16px;
+  border-top: 2px dashed var(--text-svag);
+}
+
+.fk-dampad {
+  background: var(--data-svag);
+  opacity: 0.5;
+}
+
+.testlista > li {
+  padding: 0;
+}
+
+.testrad-knapp {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--s-2) var(--s-4);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.testrad-knapp:active {
+  background: var(--tryck);
+}
+
+.testvarde {
+  min-width: 4.5rem;
+  font-size: var(--t-underrubrik);
+  font-weight: var(--v-halvfet);
+  text-align: right;
+}
+
+.testvarde small {
+  color: var(--text-svag);
+  font-size: var(--t-etikett);
+  font-weight: var(--v-normal);
+}
+
+.minikurva {
+  flex: none;
+  overflow: visible;
+}
+
+.minikurva polyline {
+  fill: none;
+  stroke: var(--data);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.minikurva circle {
+  fill: var(--data);
+}
+
+.testhistorik.lista.dagar {
+  margin: 0 var(--s-4) var(--s-2);
+}
+
+.aktivitetsveckor > li {
+  padding: var(--s-3) var(--s-4);
+}
+
+.aktivitetsvecka-rad {
+  display: grid;
+  grid-template-columns: 3rem 1fr 4rem 4.5rem;
+  align-items: baseline;
+  gap: var(--s-2);
+}
+
+.aktivitetsvecka-rad > span {
+  text-align: right;
+}
+
+.aktivitetsvecka-rad small {
+  color: var(--text-svag);
+  font-size: var(--t-liten);
+}
+
+.aktivitetsvecka-sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-svag);
+  font-size: var(--t-liten);
+}
+
+/* ---------- Vanor (designrunda 2, avsnitt 6) ---------- */
+.vanlista > li {
+  padding: 0;
+}
+
+.vanrad-knapp {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.vanrad-knapp:active {
+  background: var(--tryck);
+}
+
+.vanrad-knapp > .ikon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--text-svag);
+}
+
+.vanrad-knapp .vanrad-antal {
+  min-width: 3.25rem;
+  text-align: right;
+  font-weight: var(--v-medel);
+}
+
+.vanrutnat {
+  margin-top: var(--s-4);
+  padding: var(--s-2) var(--s-4);
+  border-radius: var(--r-grupp);
+  background: var(--yta);
+}
+
+.vanrutnat-rad {
+  display: grid;
+  grid-template-columns: 3rem 1fr 3.5rem;
+  align-items: center;
+  min-height: 44px;
+}
+
+.vanrutnat-huvud {
+  display: grid;
+  grid-template-columns: 3rem repeat(7, 1fr) 3.5rem;
+  min-height: 28px;
+  color: var(--text-svag);
+  font-size: var(--t-liten);
+  text-align: center;
+}
+
+.vanrutnat-punkter .vanpunkter {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  justify-items: center;
+  width: 100%;
+}
+
+.vanrutnat-punkter .vanpunkt {
+  width: 20px;
+  height: 20px;
+}
+
+.vanrutnat-antal {
+  text-align: right;
+  font-weight: var(--v-medel);
+}
+
+.forklaring .vanpunkter {
+  display: inline-flex;
+}
+
+/* ---------- Mått (designrunda 2, 9.12) ---------- */
+.mattkurva {
+  margin: var(--s-4) 0 0;
+}
+
+.mattkurva svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.mattkurva polyline {
+  fill: none;
+  stroke: var(--data);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mattkurva circle {
+  fill: var(--data);
+}
+
+.mattkurva .mattkurva-punkt {
+  fill: var(--data-svag);
+}
+
+.mattkurva figcaption {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--s-1);
+  color: var(--text-svag);
+  font-size: var(--t-liten);
+}
+
+.mattvarde {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.3;
+}
+
+.mattvarde b {
+  color: var(--text);
+  font-weight: var(--v-halvfet);
+}
+
+.mattvarde small {
+  font-size: var(--t-liten);
+}
+
+.mattlista {
+  margin-top: var(--s-4);
+}

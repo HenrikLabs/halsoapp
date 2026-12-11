@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { laggTillDagar } from './datum'
-import { forandringstext, medelvikt, stegmedel, sjudagarsmedel, trendforandring, trendserie, trendVid, veckomedel, viktmatningar } from './vikt'
+import { forandringstext, medelvikt, stegmedel, sjudagarsmedel, trendforandring, trendserie, trendVid, veckomedel, veckotabell, viktmatningar } from './vikt'
 
 // Påhittade vikter.
 const m = (datum: string, vikt: number) => ({ datum, vikt })
@@ -124,5 +124,21 @@ describe('stegmedel', () => {
     ]
     expect(stegmedel(dagar, '2027-01-04', '2027-01-10')).toEqual({ medel: 7000, antal: 2 })
     expect(stegmedel(dagar, '2027-01-11', '2027-01-17')).toEqual({ medel: null, antal: 0 })
+  })
+})
+
+describe('veckotabell', () => {
+  // Måndagar 2027-01-04 och 2027-01-11. Påhittade vikter.
+  const matningar = [m('2027-01-04', 80), m('2027-01-06', 82), m('2027-01-11', 80), m('2027-01-12', 80)]
+
+  it('ger medel, ändring mot veckan före och vägningar av dagar som varit', () => {
+    const [nu, fore] = veckotabell(matningar, ['2027-01-11', '2027-01-04'], '2027-01-13')
+    expect(nu).toEqual({ mandag: '2027-01-11', medel: 80, andring: -1, antal: 2, av: 3 })
+    expect(fore).toEqual({ mandag: '2027-01-04', medel: 81, andring: null, antal: 2, av: 7 })
+  })
+
+  it('vecka utan vägning har okänt medel och okänd ändring, inte noll', () => {
+    const [rad] = veckotabell(matningar, ['2027-01-18'], '2027-01-20')
+    expect(rad).toEqual({ mandag: '2027-01-18', medel: null, andring: null, antal: 0, av: 3 })
   })
 })

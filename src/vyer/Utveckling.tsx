@@ -8,16 +8,10 @@ import { Kvitto } from '../komponenter/Kvitto'
 import { Viktgraf } from '../komponenter/Viktgraf'
 import { formateraDatum, isoVecka, laggTillDagar, veckansMandag, type Datum } from '../lib/datum'
 import { formateraHeltal, formateraVikt } from '../lib/tal'
-import {
-  forandringstext,
-  sjudagarsmedel,
-  stegmedel,
-  trendforandring,
-  trendserie,
-  trendVid,
-  veckomedel,
-  viktmatningar,
-} from '../lib/vikt'
+import { forandringstext, sjudagarsmedel, trendforandring, trendserie, trendVid, veckotabell, viktmatningar } from '../lib/vikt'
+import { malviktVid } from '../insikter/band'
+import { Avsnitt, Huvudbudskap, Nyckeltal, Status, Statusrad } from '../komponenter/Byggstenar'
+import { Ikon } from '../komponenter/Ikoner'
 import { Matt } from './Matt'
 import { ersattMed, undervagFranHash, useHash } from '../app/navigering'
 import { Aktivitetsflik } from './traning/Aktivitetsflik'
@@ -92,94 +86,125 @@ function Viktflik({ db }: { db: StadigDatabas }) {
   const sju = sjudagarsmedel(matningar, datum)
   const veckoforandring = trendforandring(serie, laggTillDagar(datum, -7), datum)
   const aktivt = program ? aktivtHuvudprogram(program, datum) : null
-  const programforandring = aktivt?.startdatum ? trendforandring(serie, aktivt.startdatum, datum) : null
+  const start = aktivt?.startdatum ?? matningar[0]?.datum ?? null
+  const startforandring = start ? trendforandring(serie, start, datum) : null
+  const malvikt = malviktVid(aktivt, datum)
+  const imorse = loggar.find((l) => l.datum === datum)?.vikt ?? null
 
   const loggPerDatum = new Map(loggar.map((l) => [l.datum, l]))
-  const veckor: Datum[] = []
-  for (let m = veckansMandag(datum); m >= veckansMandag(fran); m = laggTillDagar(m, -7)) veckor.push(m)
+  const mandagar: Datum[] = []
+  // Veckor före första vägningen visas inte: de har inget att säga.
+  const tidigast = [veckansMandag(fran), matningar[0] ? veckansMandag(matningar[0].datum) : veckansMandag(datum)].sort().at(-1)!
+  for (let m = veckansMandag(datum); m >= tidigast; m = laggTillDagar(m, -7)) mandagar.push(m)
+  const tabell = veckotabell(matningar, mandagar, datum)
 
   return (
     <>
-      <div className="segment segment-litet" role="group" aria-label="Period">
-        {PERIODER.map((p) => (
-          <button key={p.varde} type="button" aria-pressed={period === p.varde} className="segment-knapp" onClick={() => setPeriod(p.varde)}>
-            {p.text}
-          </button>
-        ))}
-      </div>
-
       {matningar.length === 0 ? (
-        <p className="brodtext">Inga vägningar än. Registrera vikten på Idag-sidan, eller importera en dagslogg i inställningarna.</p>
+        <Huvudbudskap etikett="Trendvikt" rubrik="Inga vägningar än">
+          <p className="kort-text">Registrera vikten på Idag, eller importera en dagslogg i inställningarna. Trenden visas från första vägningen.</p>
+        </Huvudbudskap>
       ) : (
-        <Viktgraf matningar={matningar} serie={serie} fran={fran} till={datum} markeringar={taggar ?? []} />
+        <Huvudbudskap etikett="Trendvikt" tal={trend === null ? '–' : formateraVikt(trend)} enhet="kg">
+          <Statusrad lodrat>
+            {veckoforandring !== null && (
+              <Status ikon={veckoforandring < 0 ? 'nedat' : 'uppat'} ton="data">
+                {forandringstext(veckoforandring)} senaste veckan
+              </Status>
+            )}
+            {startforandring !== null && (
+              <Status ton="svag">
+                {forandringstext(startforandring)} sedan {aktivt?.startdatum ? `${aktivt.namn} startade` : 'första vägningen'}
+              </Status>
+            )}
+          </Statusrad>
+          <div className="segment hb-segment" role="group" aria-label="Period">
+            {PERIODER.map((p) => (
+              <button key={p.varde} type="button" aria-pressed={period === p.varde} className="segment-knapp" onClick={() => setPeriod(p.varde)}>
+                {p.text}
+              </button>
+            ))}
+          </div>
+          <Viktgraf
+            matningar={matningar}
+            serie={serie}
+            fran={fran}
+            till={datum}
+            markeringar={taggar ?? []}
+            malband={malvikt !== null && serie.some((p) => p.datum >= fran && p.trend - 2 <= malvikt) ? { lag: malvikt, hog: malvikt } : null}
+          />
+          <div className="forklaring" aria-hidden="true">
+            <span>
+              <i className="fk-linje" />
+              trend
+            </span>
+            <span>
+              <i className="fk-punkt" />
+              vägning
+            </span>
+            {taggar?.some((t) => t.till >= fran && t.fran <= datum) && (
+              <span>
+                <i className="fk-markering" />
+                markerad dag
+              </span>
+            )}
+          </div>
+        </Huvudbudskap>
       )}
-      <p className="graf-fot">
-        <span className="teckenforklaring-punkt" /> vägning <span className="teckenforklaring-linje" /> trend
-        {taggar?.some((t) => t.till >= fran && t.fran <= datum) && (
-          <>
-            <span className="teckenforklaring-markering" /> markerad dag
-          </>
-        )}
-      </p>
 
-      <section className="sektion">
-        <div className="grupp">
-          <div className="rad siffror">
-            <span className="etikett">Trend</span>
-            <span>{trend === null ? '–' : `${formateraVikt(trend)} kg`}</span>
-          </div>
-          <div className="rad siffror">
-            <span className="etikett">7-dagarsmedel</span>
-            <span>{sju.medel === null ? 'saknas' : `${formateraVikt(sju.medel)} kg, ${matningstext(sju.antal)}`}</span>
-          </div>
-          <div className="rad siffror">
-            <span className="etikett">Senaste veckan</span>
-            <span>{veckoforandring === null ? '–' : forandringstext(veckoforandring)}</span>
-          </div>
-          {aktivt?.startdatum && (
-            <div className="rad siffror">
-              <span className="etikett">Sedan {aktivt.namn} startade</span>
-              <span>{programforandring === null ? '–' : forandringstext(programforandring)}</span>
+      <Nyckeltal
+        className="sektion-nara"
+        celler={[
+          { varde: sju.medel === null ? null : formateraVikt(sju.medel), enhet: 'kg', etikett: `7-dagarsmedel · ${sju.antal} vägn.` },
+          { varde: imorse === null ? null : formateraVikt(imorse), enhet: 'kg', etikett: 'i morse' },
+          { varde: malvikt === null ? null : formateraVikt(malvikt), enhet: 'kg', etikett: 'målvikt' },
+        ]}
+      />
+
+      {matningar.length > 0 && (
+        <Avsnitt id="veckor" titel="Vecka för vecka">
+          <div className="kort veckotabell" role="table" aria-label="Vecka för vecka">
+            <div className="veckotabell-rad veckotabell-huvud" role="row">
+              <span role="columnheader">Vecka</span>
+              <span role="columnheader">Medel</span>
+              <span role="columnheader">Ändring</span>
+              <span role="columnheader">Vägn.</span>
+              <span aria-hidden="true" />
             </div>
-          )}
-        </div>
-      </section>
-
-      <section className="sektion" aria-labelledby="rubrik-veckor">
-        <h2 id="rubrik-veckor" className="sektionsrubrik">
-          Vecka för vecka
-        </h2>
-        <p className="brodtext">Tryck på en vecka för att se och ändra dagarna.</p>
-        <ul className="lista">
-          {veckor.map((mandag) => {
-            const v = veckomedel(matningar, mandag)
-            const s = stegmedel(loggar, mandag, laggTillDagar(mandag, 6))
-            const oppen = oppenVecka === mandag
-            return (
-              <li key={mandag}>
-                <button type="button" className="listrad" aria-expanded={oppen} onClick={() => setOppenVecka(oppen ? null : mandag)}>
-                  <span>Vecka {isoVecka(mandag).vecka}</span>
-                  <span className="siffror listrad-varden">
-                    <span>{v.medel === null ? 'vikt saknas' : `${formateraVikt(v.medel)} kg (${v.antal})`}</span>
-                    <span className="svag">{s.medel === null ? 'steg saknas' : `${formateraHeltal(Math.round(s.medel / 10) * 10)} steg/dag (${s.antal})`}</span>
-                  </span>
-                </button>
-                {oppen && (
-                  <ul className="lista dagar">
-                    {Array.from({ length: 7 }, (_, i) => laggTillDagar(mandag, i))
-                      .filter((d) => d <= datum)
-                      .reverse()
-                      .map((d) => (
-                        <Dagrad key={d} datum={d} logg={loggPerDatum.get(d)} onTryck={() => setRedigera({ sort: 'dag', datum: d })} />
-                      ))}
-                  </ul>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-        <p className="brodtext">Inom parentes: antal dagar med värde.</p>
-      </section>
+            {tabell.map((v) => {
+              const oppen = oppenVecka === v.mandag
+              return (
+                <div key={v.mandag} role="rowgroup">
+                  <button type="button" role="row" className="veckotabell-rad" aria-expanded={oppen} onClick={() => setOppenVecka(oppen ? null : v.mandag)}>
+                    <span role="cell">v {isoVecka(v.mandag).vecka}</span>
+                    <span role="cell" className="siffror">
+                      {v.medel === null ? '–' : `${formateraVikt(v.medel)} kg`}
+                    </span>
+                    <span role="cell" className="siffror svag">
+                      {v.andring === null ? '–' : forandringstext(v.andring).replace(' kg', '')}
+                    </span>
+                    <span role="cell" className="siffror svag">
+                      {v.antal} av {v.av}
+                    </span>
+                    <Ikon namn={oppen ? 'uppat_pil' : 'nerat'} />
+                  </button>
+                  {oppen && (
+                    <ul className="lista dagar dagar-i-tabell">
+                      {Array.from({ length: 7 }, (_, i) => laggTillDagar(v.mandag, i))
+                        .filter((d) => d <= datum)
+                        .reverse()
+                        .map((d) => (
+                          <Dagrad key={d} datum={d} logg={loggPerDatum.get(d)} onTryck={() => setRedigera({ sort: 'dag', datum: d })} />
+                        ))}
+                    </ul>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+          <p className="fotnot">Tryck på en vecka för att se och ändra dagarna. Steg finns under Aktivitet.</p>
+        </Avsnitt>
+      )}
 
       {redigera && (
         <Registrering
@@ -205,10 +230,6 @@ function Viktflik({ db }: { db: StadigDatabas }) {
       )}
     </>
   )
-}
-
-function matningstext(antal: number): string {
-  return antal === 1 ? '1 mätning' : `${antal} mätningar`
 }
 
 function Dagrad({ datum, logg, onTryck }: { datum: Datum; logg: Dagslogg | undefined; onTryck: () => void }) {

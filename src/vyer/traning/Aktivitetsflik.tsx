@@ -1,6 +1,7 @@
 /**
- * Utveckling → Aktivitet: stegmål och steg per vecka, progressionsförslag att godkänna,
- * pass vecka för vecka, träningsprogrammet och fysiska tester.
+ * Utveckling → Aktivitet (designrunda 2, 9.10): veckans stegsnitt som huvudbudskap med staplar,
+ * nyckeltal för pass, förslag, fysiska tester och rader med pil till vecka för vecka,
+ * träningsprogrammet och stegmålet.
  */
 import { useCallback, useState, type FormEvent } from 'react'
 import { useFraga, useIdag } from '../../app/hooks'
@@ -10,7 +11,8 @@ import { aktivtHuvudprogram } from '../../db/program'
 import { avbojProgression, godkannProgression, lasProgressionsbeslut, laggUtProgramPaNytt, sparaTest, taBortTest } from '../../db/traning'
 import type { Passmall, Testtyp, Traningsprogram } from '../../db/typer'
 import { Blad } from '../../komponenter/Blad'
-import { IkonPasstyp, IkonPil, IkonPlus } from '../../komponenter/Ikoner'
+import { Ikon, IkonPasstyp, IkonPil } from '../../komponenter/Ikoner'
+import { Avsnitt, Huvudbudskap, Lank, Nyckeltal, Radlank, Status, Statusrad } from '../../komponenter/Byggstenar'
 import { Stapelgraf } from '../../komponenter/Stapelgraf'
 import { Tomt } from '../../komponenter/Tomt'
 import { formateraDatum, isoVecka, laggTillDagar, tidpunkt, type Datum } from '../../lib/datum'
@@ -47,6 +49,7 @@ export function Aktivitetsflik({ db }: { db: StadigDatabas }) {
   const { visa, kvitto } = useAngra(db)
   const [mall, setMall] = useState<{ program: Traningsprogram; mall: Passmall } | null>(null)
   const [nyttTest, setNyttTest] = useState(false)
+  const [blad, setBlad] = useState<'veckor' | 'program' | null>(null)
   if (!data) return null
 
   const huvud = aktivtHuvudprogram(data.program, idag)
@@ -59,90 +62,163 @@ export function Aktivitetsflik({ db }: { db: StadigDatabas }) {
     return f ? [{ program: p, forslag: f }] : []
   }))
 
+  // Veckan som visas stort: den här veckan, eller förra veckan på måndagen innan någon dag har räknats.
+  const visad = veckor[0] && veckor[0].steg.dagar > 0 ? veckor[0] : (veckor[1] ?? veckor[0])
+  const nu = veckor[0]
+  const visadMedel = visad?.steg.medel ?? null
+  const senasteSim = data.allaPass
+    .filter((p) => p.typ === 'simning' && p.distansKm !== null)
+    .sort((a, b) => (a.datum < b.datum ? -1 : 1))
+    .at(-1)
+  const passAv = nu ? nu.genomforda + nu.planerade : 0
+  const antalProgrampass = data.aktiva.reduce((n, p) => n + p.pass.length, 0)
+
   return (
     <>
-      <section className="sektion" aria-labelledby="rubrik-steg">
-        <h2 id="rubrik-steg" className="sektionsrubrik">
-          Steg per dag, snitt per vecka
-        </h2>
-        <Stegforslag db={db} idag={idag} programId={huvud?.id ?? null} />
-        {veckor.every((v) => v.steg.antal === 0) ? (
-          <p className="brodtext svag">Inga steg registrerade de senaste {ANTAL_VECKOR} veckorna. Stegen skrivs in i morgonregistreringen.</p>
+      <Huvudbudskap
+        etikett={`Steg per dag, ${visad === nu ? 'den här veckan' : 'förra veckan'}`}
+        tal={visadMedel === null ? '–' : formateraHeltal(Math.round(visadMedel / 10) * 10)}
+        enhet="steg"
+      >
+        <Statusrad>
+          {stegmal !== null && <Status ikon="mal">mål {formateraHeltal(stegmal)}</Status>}
+          {visad?.stegmal && (
+            <Status ikon={visad.stegmal.nadda > 0 ? 'klar' : 'info'} ton="data">
+              nått {visad.stegmal.nadda} av {visad.stegmal.kanda} dagar
+            </Status>
+          )}
+          {visad && visadMedel === null && <Status ton="svag">Inga steg registrerade</Status>}
+        </Statusrad>
+        {veckor.some((v) => v.steg.antal > 0) ? (
+          <Stapelgraf
+            rubrik="Steg per dag, snitt per vecka"
+            mal={stegmal}
+            staplar={[...veckor].reverse().map((v) => ({
+              etikett: `v${isoVecka(v.mandag).vecka}`,
+              varde: v.steg.medel,
+              ofullstandig: v.steg.antal < Math.min(4, v.steg.dagar),
+              aktuell: v.mandag === visad?.mandag,
+              beskrivning: `Vecka ${isoVecka(v.mandag).vecka}: ${v.steg.medel === null ? 'saknas' : `${formateraHeltal(Math.round(v.steg.medel / 10) * 10)} steg per dag`}, ${v.steg.antal} av ${v.steg.dagar} dagar`,
+            }))}
+          />
         ) : (
-        <Stapelgraf
-          rubrik="Steg per dag, snitt per vecka"
-          mal={stegmal}
-          malText={stegmal !== null ? `Streckad linje: stegmålet ${formateraHeltal(stegmal)} per dag` : undefined}
-          staplar={[...veckor].reverse().map((v) => ({
-            etikett: `v ${isoVecka(v.mandag).vecka}`,
-            varde: v.steg.medel,
-            ofullstandig: v.steg.antal < Math.min(4, v.steg.dagar),
-            beskrivning: `Vecka ${isoVecka(v.mandag).vecka}: ${v.steg.medel === null ? 'saknas' : `${formateraHeltal(Math.round(v.steg.medel / 10) * 10)} steg per dag`}, ${v.steg.antal} av ${v.steg.dagar} dagar`,
-          }))}
-        />
+          <p className="kort-text">Stegen skrivs in i morgonregistreringen. Staplarna visar snittet per vecka de senaste {ANTAL_VECKOR} veckorna.</p>
         )}
-        <a className="sektionslank" href={hashForVy('installningar', 'mal')}>
-          <span>
-            Stegmål: {stegmal === null ? 'inget angivet' : `minst ${formateraHeltal(stegmal)} per dag`}
-          </span>
-          <IkonPil />
-        </a>
-      </section>
+        {stegmal !== null && veckor.some((v) => v.steg.antal > 0) && (
+          <div className="forklaring" aria-hidden="true">
+            <span>
+              <i className="fk-streck" />
+              stegmål
+            </span>
+            <span>
+              <i className="fk-fyll fk-dampad" />
+              få dagar med steg
+            </span>
+          </div>
+        )}
+      </Huvudbudskap>
+
+      <Nyckeltal
+        className="sektion-nara"
+        celler={[
+          { varde: nu ? (passAv > 0 ? `${nu.genomforda} av ${passAv}` : String(nu.genomforda)) : null, etikett: 'pass den här veckan' },
+          { varde: nu && nu.genomforda > 0 ? formateraHeltal(nu.minuter) : nu ? '0' : null, etikett: 'minuter' },
+          senasteSim
+            ? { varde: formateraDistans(senasteSim.distansKm!, true), etikett: `simning, ${formateraDatum(senasteSim.datum, 'kort')}` }
+            : { varde: null, etikett: 'simning, senast' },
+        ]}
+      />
+
+      <div className="sektion">
+        <Stegforslag db={db} idag={idag} programId={huvud?.id ?? null} />
+      </div>
 
       {forslag.length > 0 && (
-        <section className="sektion" aria-labelledby="rubrik-progression">
-          <h2 id="rubrik-progression" className="sektionsrubrik">
-            Förslag på progression
-          </h2>
+        <Avsnitt id="progression" titel="Förslag" antal={forslag.length}>
           {forslag.map(({ program, forslag: f }) => (
             <Progressionsrad key={f.mallId} db={db} program={program} forslag={f} idag={idag} />
           ))}
-        </section>
+        </Avsnitt>
       )}
 
-      <section className="sektion" aria-labelledby="rubrik-veckor">
-        <h2 id="rubrik-veckor" className="sektionsrubrik">
-          Vecka för vecka
-        </h2>
-        <ul className="lista">
-          {veckor
-            .filter((v, i) => i === 0 || v.steg.antal > 0 || v.genomforda + v.planerade > 0)
-            .map((v) => (
-              <Veckorad key={v.mandag} v={v} />
-            ))}
-        </ul>
-      </section>
-
-      <section className="sektion" aria-labelledby="rubrik-program">
-        <h2 id="rubrik-program" className="sektionsrubrik">
-          Träningsprogram
-        </h2>
-        {data.aktiva.length === 0 ? (
-          <Tomt
-            rubrik="Inget träningsprogram"
-            ikon="promenad"
-            handling={
-              <a className="knapp knapp-tonal" href={hashForVy('importera')}>
-                Importera från coachen
-              </a>
-            }
-          >
-            Ett program lägger ut passen i veckan automatiskt. Pass utan program registreras med + Aktivitet på Idag.
-          </Tomt>
-        ) : (
-          data.aktiva.map((p) => <Programgrupp key={p.id} program={p} onMall={(m) => setMall({ program: p, mall: m })} />)
-        )}
-      </section>
-
-      <section className="sektion" aria-labelledby="rubrik-tester">
-        <h2 id="rubrik-tester" className="sektionsrubrik">
-          Fysiska tester
-        </h2>
+      <Avsnitt
+        id="tester"
+        titel="Fysiska tester"
+        hoger={
+          <Lank onClick={() => setNyttTest(true)} ikon="plus" ikonForst>
+            Test
+          </Lank>
+        }
+      >
         <Tester tester={data.tester} onTaBort={(id) => void taBortTest(db, id).then((a) => visa('Borttaget', a))} />
-        <button type="button" className="knapp knapp-tonal aktivitetsknapp" onClick={() => setNyttTest(true)}>
-          <IkonPlus /> Test
-        </button>
-      </section>
+      </Avsnitt>
+
+      <Avsnitt id="mer" titel="Mer">
+        <ul className="lista radlista radlista-kort">
+          <li>
+            <Radlank ikon="kalender" titel="Vecka för vecka" sub="Steg, pass och minuter" pil="hogre" onClick={() => setBlad('veckor')} />
+          </li>
+          <li>
+            <Radlank
+              ikon="program"
+              titel="Träningsprogram"
+              sub={data.aktiva.length === 0 ? 'Inget program' : `${data.aktiva.map((p) => p.namn).join(', ')} · ${antalProgrampass} pass`}
+              pil="hogre"
+              onClick={() => setBlad('program')}
+            />
+          </li>
+          <li>
+            <Radlank
+              ikon="steg"
+              titel="Stegmål"
+              sub={stegmal === null ? 'Inget angivet' : `Minst ${formateraHeltal(stegmal)} per dag`}
+              pil="hogre"
+              href={hashForVy('installningar', 'mal')}
+            />
+          </li>
+        </ul>
+      </Avsnitt>
+
+      {blad === 'veckor' && (
+        <Blad rubrik="Vecka för vecka" onStang={() => setBlad(null)}>
+          <ul className="lista aktivitetsveckor">
+            {veckor
+              .filter((v, i) => i === 0 || v.steg.antal > 0 || v.genomforda + v.planerade > 0)
+              .map((v) => (
+                <Veckorad key={v.mandag} v={v} />
+              ))}
+          </ul>
+          <p className="fotnot">Steg: snitt per dag och antal dagar med steg. Ofullständiga veckor räknas på de dagar som finns.</p>
+        </Blad>
+      )}
+      {blad === 'program' && (
+        <Blad rubrik="Träningsprogram" onStang={() => setBlad(null)}>
+          {data.aktiva.length === 0 ? (
+            <Tomt
+              rubrik="Inget träningsprogram"
+              ikon="promenad"
+              handling={
+                <a className="knapp knapp-tonal" href={hashForVy('importera')}>
+                  Importera från coachen
+                </a>
+              }
+            >
+              Ett program lägger ut passen i veckan automatiskt. Pass utan program registreras med + Lägg till → Aktivitet.
+            </Tomt>
+          ) : (
+            data.aktiva.map((p) => (
+              <Programgrupp
+                key={p.id}
+                program={p}
+                onMall={(m) => {
+                  setBlad(null)
+                  setMall({ program: p, mall: m })
+                }}
+              />
+            ))
+          )}
+        </Blad>
+      )}
 
       {mall && <Passmallblad db={db} program={mall.program} mall={mall.mall} idag={idag} onStang={() => setMall(null)} />}
       {nyttTest && (
@@ -164,28 +240,34 @@ export function Aktivitetsflik({ db }: { db: StadigDatabas }) {
 function Veckorad({ v }: { v: Aktivitetsvecka }) {
   const typer = PASSTYPER.filter((t) => v.perTyp[t])
   return (
-    <li className="veckorad">
-      <div className="radtext siffror">
-        <strong>Vecka {isoVecka(v.mandag).vecka}</strong>
-        <small>
-          Steg: {v.steg.medel === null ? `saknas (0 av ${v.steg.dagar} dagar)` : `${formateraHeltal(Math.round(v.steg.medel / 10) * 10)} per dag, ${v.steg.antal} av ${v.steg.dagar} dagar`}
-          {v.stegmal && ` · målet nått ${v.stegmal.nadda} av ${v.stegmal.kanda}`}
-        </small>
-        <small>
-          {v.genomforda === 0 ? 'Inga genomförda pass' : `${v.genomforda} pass · ${v.minuter} min`}
-          {v.planerade > 0 && ` · ${v.planerade} planerade`}
-        </small>
-        {typer.length > 0 && (
-          <small>
-            {typer
-              .map((t) => {
-                const s = v.perTyp[t]!
-                return `${PASSTYP_TEXT[t]} ${s.antal}${s.km > 0 ? ` (${formateraDistans(s.km, t === 'simning')})` : ''}`
-              })
-              .join(' · ')}
-          </small>
-        )}
+    <li className="aktivitetsvecka">
+      <div className="aktivitetsvecka-rad siffror">
+        <strong>v {isoVecka(v.mandag).vecka}</strong>
+        <span>
+          {v.steg.medel === null ? '–' : formateraHeltal(Math.round(v.steg.medel / 10) * 10)}
+          <small> steg/dag</small>
+        </span>
+        <span>
+          {v.genomforda}
+          <small> pass</small>
+        </span>
+        <span>
+          {v.minuter}
+          <small> min</small>
+        </span>
       </div>
+      <small className="aktivitetsvecka-sub siffror">
+        {`steg ${v.steg.antal} av ${v.steg.dagar} dagar`}
+        {v.stegmal && ` · målet nått ${v.stegmal.nadda} av ${v.stegmal.kanda}`}
+        {v.planerade > 0 && ` · ${v.planerade} planerade`}
+        {typer.length > 0 &&
+          ` · ${typer
+            .map((t) => {
+              const s = v.perTyp[t]!
+              return `${PASSTYP_TEXT[t]} ${s.antal}${s.km > 0 ? ` (${formateraDistans(s.km, t === 'simning')})` : ''}`
+            })
+            .join(' · ')}`}
+      </small>
     </li>
   )
 }
@@ -193,9 +275,11 @@ function Veckorad({ v }: { v: Aktivitetsvecka }) {
 function Progressionsrad({ db, program, forslag, idag }: { db: StadigDatabas; program: Traningsprogram; forslag: Progressionsforslag; idag: Datum }) {
   return (
     <div className="forslag" role="group" aria-label={`Förslag för ${forslag.fore.namn}`}>
-      <p>
-        <strong>{forslag.fore.namn}</strong> har känts lätt eller måttligt de tre senaste gångerna. Förslag:
-      </p>
+      <div className="forslag-huvud">
+        <Ikon namn="forslag" />
+        <p className="forslag-rubrik">{forslag.fore.namn}</p>
+      </div>
+      <p className="forslag-text">Har känts lätt eller måttligt de tre senaste gångerna. Förslag:</p>
       <ul className="forslagslista">
         {forslag.andringar.map((a) => (
           <li key={a} className="siffror">
@@ -351,27 +435,30 @@ function Passmallblad({ db, program, mall, idag, onStang }: { db: StadigDatabas;
 function Tester({ tester, onTaBort }: { tester: Parameters<typeof testgrupper>[0]; onTaBort: (id: string) => void }) {
   const [oppen, setOppen] = useState<string | null>(null)
   const grupper = testgrupper(tester)
-  if (grupper.length === 0) return <p className="brodtext svag">Inga tester än. Ett enkelt test med 4–8 veckors mellanrum visar hur kapaciteten utvecklas.</p>
+  if (grupper.length === 0) return <p className="kort kort-text svag">Inga tester än. Ett enkelt test med 4–8 veckors mellanrum visar hur kapaciteten utvecklas.</p>
   return (
-    <ul className="lista">
+    <ul className="lista radlista-kort testlista">
       {grupper.map((g) => {
         const senaste = g.serie.at(-1)!
-        const forra = g.serie.at(-2)
         const nyckel = `${g.typ}:${g.namn}`
+        const tal = (v: number) => formateraDecimal(v, Number.isInteger(v) ? 0 : 1)
         return (
           <li key={nyckel}>
-            <button type="button" className="listrad" aria-expanded={oppen === nyckel} onClick={() => setOppen(oppen === nyckel ? null : nyckel)}>
-              <span className="radtext siffror">
+            <button type="button" className="testrad-knapp" aria-expanded={oppen === nyckel} onClick={() => setOppen(oppen === nyckel ? null : nyckel)}>
+              <span className="radlank-text siffror">
                 {g.namn}
                 <small>
-                  {formateraDatum(senaste.datum, 'kort')}
-                  {forra && ` · förra ${testvarde(forra.varde, g.enhet)} (${formateraDatum(forra.datum, 'kort')})`}
+                  {g.serie.length > 1 ? g.serie.slice(-3).map((t) => tal(t.varde)).join(' → ') : formateraDatum(senaste.datum, 'kort')}
                 </small>
               </span>
-              <strong className="siffror">{testvarde(senaste.varde, g.enhet)}</strong>
+              {g.serie.length > 1 && <Minikurva varden={g.serie.slice(-6).map((t) => t.varde)} />}
+              <span className="testvarde siffror">
+                {tal(senaste.varde)}
+                {g.enhet && <small> {g.enhet}</small>}
+              </span>
             </button>
             {oppen === nyckel && (
-              <ul className="lista dagar">
+              <ul className="lista dagar testhistorik">
                 {[...g.serie].reverse().map((t) => (
                   <li key={t.id} className="testrad siffror">
                     <span>{formateraDatum(t.datum, 'kortMedAr')}</span>
@@ -387,6 +474,23 @@ function Tester({ tester, onTaBort }: { tester: Parameters<typeof testgrupper>[0
         )
       })}
     </ul>
+  )
+}
+
+/** Liten kurva över de senaste testresultaten. Bara form, inga axlar: talen står bredvid. */
+function Minikurva({ varden }: { varden: readonly number[] }) {
+  const B = 56
+  const H = 24
+  const min = Math.min(...varden)
+  const max = Math.max(...varden)
+  const spann = max - min || 1
+  const punkter = varden.map((v, i) => [(i / Math.max(1, varden.length - 1)) * (B - 4) + 2, H - 3 - ((v - min) / spann) * (H - 6)] as const)
+  const sista = punkter.at(-1)!
+  return (
+    <svg className="minikurva" viewBox={`0 0 ${B} ${H}`} width={B} height={H} aria-hidden="true">
+      <polyline points={punkter.map(([x, y]) => `${x},${y}`).join(' ')} />
+      <circle cx={sista[0]} cy={sista[1]} r={3} />
+    </svg>
   )
 }
 

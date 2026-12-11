@@ -7,6 +7,8 @@ export interface Stapel {
   etikett: string
   varde: number | null
   ofullstandig?: boolean
+  /** Den aktuella veckan: ritas mörkare än de andra. */
+  aktuell?: boolean
   /** Text för skärmläsare, t.ex. ”vecka 2: 7 500 steg per dag, 5 av 7 dagar”. */
   beskrivning: string
 }
@@ -34,14 +36,14 @@ export function Stapelgraf({ staplar, mal, malText, rubrik }: { staplar: readonl
   const bredd = Math.min(28, plats * 0.6)
   return (
     <figure className="stapelfigur">
-      <svg className="stapelgraf" viewBox={`0 0 ${BREDD} ${HOJD}`} role="img" aria-label={rubrik}>
+      <svg className={`stapelgraf${staplar.some((s) => s.aktuell) ? ' stapelgraf-markerad' : ''}`} viewBox={`0 0 ${BREDD} ${HOJD}`} role="img" aria-label={rubrik}>
         {staplar.map((s, i) => {
           const x = i * plats + (plats - bredd) / 2
           return (
             <g key={i}>
               <title>{s.beskrivning}</title>
               {s.varde !== null ? (
-                <rect className={s.ofullstandig ? 'stapel stapel-ofullstandig' : 'stapel'} x={x} y={y(s.varde)} width={bredd} height={ytaHojd - y(s.varde)} rx={4} />
+                <rect className={`stapel${s.ofullstandig ? ' stapel-ofullstandig' : ''}${s.aktuell ? ' stapel-aktuell' : ''}`} x={x} y={y(s.varde)} width={bredd} height={ytaHojd - y(s.varde)} rx={4} />
               ) : (
                 <text x={x + bredd / 2} y={ytaHojd - 4} textAnchor="middle">
                   –

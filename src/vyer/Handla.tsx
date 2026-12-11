@@ -32,6 +32,7 @@ export function Handla({ db }: { db: StadigDatabas }) {
   const [visaKorg, setVisaKorg] = useState(false)
   const [visaHemma, setVisaHemma] = useState(false)
   const [delning, setDelning] = useState<string | null>(null)
+  const [visaRatter, setVisaRatter] = useState(false)
   const [glider, setGlider] = useState<ReadonlySet<string>>(new Set())
 
   useEffect(() => {
@@ -87,9 +88,7 @@ export function Handla({ db }: { db: StadigDatabas }) {
           <span className={`cirkel${bockad ? ' cirkel-fylld' : ''}`} aria-hidden="true" />
           <span className="varurad-namn">
             {r.namn}
-            {(r.recept.length > 0 || r.aterkommande) && (
-              <small>{[r.aterkommande ? 'varje vecka' : null, ...r.recept].filter(Boolean).join(' · ')}</small>
-            )}
+            {varutext(r, visaRatter) && <small>{varutext(r, visaRatter)}</small>}
           </span>
           <span className="varurad-mangd siffror">{r.mangdtext}</span>
         </button>
@@ -206,6 +205,15 @@ export function Handla({ db }: { db: StadigDatabas }) {
               </li>
             )}
             <li>
+              <Radlank
+                ikon="recept"
+                titel={visaRatter ? 'Dölj rätterna under varorna' : 'Visa rätterna under varorna'}
+                sub="Vilka rätter varje vara behövs till"
+                pil="ingen"
+                onClick={() => menyval(() => setVisaRatter(!visaRatter))}
+              />
+            </li>
+            <li>
               <Radlank ikon="kalender" titel="Ändra period" pil="ingen" onClick={() => menyval(() => setPeriod(true))} />
             </li>
             <li>
@@ -262,6 +270,15 @@ export function Handla({ db }: { db: StadigDatabas }) {
       {kvitto}
     </main>
   )
+}
+
+/** Raden under en vara: ”2 rätter” när varan behövs till flera, eller rätternas namn när de visas. */
+function varutext(r: Varurad, visaRatter: boolean): string | null {
+  const delar = [r.aterkommande ? 'varje vecka' : null]
+  if (visaRatter) delar.push(...r.recept)
+  else if (r.recept.length > 1) delar.push(`${r.recept.length} rätter`)
+  const text = delar.filter(Boolean).join(' · ')
+  return text === '' ? null : text
 }
 
 function Periodblad({
