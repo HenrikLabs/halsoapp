@@ -21,6 +21,7 @@ Vald riktning: **A – Nordiskt lugn med Inter** (se `docs/design/README.md` och
 - **Ljust och mörkt läge** följer telefonen. Varm off-white respektive nästan svart bakgrund. Inget eget temaval.
 - **Tumvänligt.** Primära knappar längst ner, träffytor minst 48 × 48 px, inga viktiga knappar i övre hörnen (utom inställningar).
 - **Tonläge:** kort och sakligt. ”5 av 7 dagar”, inte ”Grymt jobbat! 🔥”. Inga utropstecken, inga streaks, inga skuldkänslor.
+- **Samma byggstenar överallt** (designrunda 2): huvudbudskap med ett stort tal där det finns ett verkligt nyckeltal, nyckeltalsrad, mätare, avsnitt, rader med pil och bottenark. Status är text med ikon, pillerform bara för det som går att trycka på, högst en fylld knapp per vy. Reglerna står i `docs/DESIGNPRINCIPER.md`, avsnitt 11.
 
 **Värdestatus syns alltid**
 
@@ -51,9 +52,17 @@ Bottenmeny med fem flikar. Inställningar via kugghjulet uppe till höger på Id
 | **Vecka** | Hur ser veckan ut? | Måndag–söndag med måltider och pass per dag. Kyl och frys. Planera, kopiera vecka, importera veckomeny. Näring per dag och vecka. |
 | **Handla** | Vad behöver jag köpa? | Inköpslistan, sorterad i butikens ordning. Fungerar offline. |
 | **Recept** | Vad kan jag laga? | Sök, filter, favoriter. Detaljvy, portionsskalning, kokläge. Nytt recept och import. |
-| **Utveckling** | Hur går det? | Flikar högst upp: *Vikt · Aktivitet · Vanor · Mått · Program*. |
+| **Utveckling** | Hur går det? | Flikar högst upp: *Insikter · Vikt · Aktivitet · Vanor · Mått*. |
 
-**Inställningar (kugghjulet):** profil, standardmåltider, matsalsvärden (kcal och protein för lätt / normal / stor), återkommande varor, basvaror, butikens kategoriordning, säkerhetskopia och återställning, lagringsstatus, import, AI-instruktion, exempeldata, version.
+**Inställningar (kugghjulet):** grupperade rader med ikon, aktuellt värde och pil.
+
+| Grupp | Rader (undersida eller bottenark) |
+|---|---|
+| Plan och mål | Mål (varje mål en rad med eget bottenark), Mat, Inköp |
+| Registrering och data | Morgonregistrering, Import och export (import, AI-instruktion, export av recept och historik) |
+| Telefonen och appen | Säkerhetskopia (spara och återställ), Lagring, Om appen (version, uppdatering, Vad är nytt) |
+
+Efter 7 dagar utan säkerhetskopia flyttar raden upp överst i varningsfärg med knappen **Spara nu**.
 
 ### Var träning och vanor hamnar
 
@@ -63,10 +72,10 @@ Träning och vanor har ingen egen flik. De finns där de behövs i vardagen, och
 
 | Var | Vad |
 |---|---|
-| Idag | Dagens planerade pass med knappen **Klar** (ett tryck). **+ Aktivitet** för ett oplanerat pass. Stegmålet. |
+| Idag | Dagens planerade pass med knappen **Klar** (ett tryck). **+ Pass** i rubriken och **+ Lägg till → Aktivitet** för ett oplanerat pass. Gårdagens steg med mätare mot stegmålet. |
 | Registreringen | ”Blev passet av i går?” om gårdagens pass inte redan är markerat. Gårdagens steg. |
 | Vecka | Planerade pass ligger på sina dagar. Träningsprogrammet lägger ut dem automatiskt. Flytta eller ta bort. |
-| Utveckling → Aktivitet | Steg per vecka, pass per vecka, progression, fysiska tester. Här redigeras träningsprogrammet och här godkänns progressionsförslag. |
+| Utveckling → Aktivitet | Veckans stegsnitt som stort tal med staplar per vecka, pass och minuter, förslag, fysiska tester. Vecka för vecka, träningsprogrammet och stegmålet ligger som rader med pil. Här godkänns förslag om stegmål och progression, ett i taget. |
 
 **Vanor**
 
@@ -74,8 +83,7 @@ Träning och vanor har ingen egen flik. De finns där de behövs i vardagen, och
 |---|---|
 | Registreringen | Varje aktiv vana är en ja/nej-fråga om i går (”Alkoholfri dag?”). Ett tryck per vana. |
 | Idag | Visas inte – Idag ska vara lätt. |
-| Utveckling → Vanor | ”5 av 7 dagar” per vana, veckorna bakåt. Lägg till, ändra eller avsluta vanor (högst 5 aktiva). |
-| Utveckling → Program | Utmaningar, t.ex. ”Alkoholfri januari: 12 av 31 dagar”, kopplade till en vana. |
+| Utveckling → Vanor | En rad per vana med veckans punkter och ”3 av 4”. Ett tryck öppnar vanan med fyra veckor som rutnät. Lägg till, ändra eller avsluta vanor (högst 5 aktiva). |
 
 ## 4. Idag-vyn
 
@@ -112,7 +120,9 @@ VIKT
 Idag Vecka Handla Recept Utv
 ```
 
+- Före registreringen är kortet överst ett huvudbudskap, ”God morgon”, med vyns enda fyllda knapp **Registrera morgonen** och det som saknas som status med ikon (”Vikt i dag saknas”).
 - När morgonen är registrerad flyttar trendvikten upp överst som ett kort: stort tal, förändringen senaste veckan och en liten graf. Längst ner i kortet står morgonens värden med en bock: `✓ Vikt i morse 80,2 · Steg i går 6 500`. Tryck på raden för att ändra.
+- *Mat i dag* har två mätare (energi och protein mot målet) och en tonad **+ Lägg till** som öppnar arket med Extra, Alkohol, Mellanmål, Aktivitet, Laga och Markera dag.
 - *Att göra* visas bara när det finns något. Bockas av med ett tryck.
 - Ett tryck på en måltid öppnar receptet (och därifrån kokläget) eller låter dig byta måltid.
 - På söndagar visas överst: `Söndagsgenomgång · steg 0 av 5 [ Starta ]`.
@@ -172,7 +182,8 @@ Rapporten kommer före planeringen så att coachens svar kan importeras samma kv
 ### 5.3 I butiken – mål: en hand, offline
 
 ```
-HANDLA · 11–17 jan       ⋮
+HANDLA · 11–17 jan     ⇪  ⋮
+16 av 17 kvar ▬▬──── 1 i korgen
 ------------------------------
 FRUKT OCH GRÖNT
 ○ Gul lök              2 st
@@ -187,20 +198,21 @@ MEJERI OCH ÄGG
 KOLLA HEMMA
 ○ Salt  ○ Svartpeppar  ○ Olja
 ------------------------------
-I KORGEN (4)             ˅
-[ + Lägg till vara ]
+[🧺 I korgen · Kaffe      1 ˅]
+               [+ Lägg till vara]
 ```
 
 | Steg | Tryck |
 |---|---|
 | 1. Fliken **Handla** | 1 |
-| 2. Tryck på en vara – den bockas av och flyttas till *I korgen* | 1 per vara |
-| 3. Ångra: tryck på varan i *I korgen* | 1 |
-| Lägg till vara: **+**, skriv, **Klar** | 2 |
+| 2. Tryck på en vara – bocken syns och varan glider ner till *I korgen* | 1 per vara |
+| 3. Ångra: **Ångra** i raden längst ner, eller tryck på varan i *I korgen* | 1 |
+| Lägg till vara: **+ Lägg till vara** (syns alltid nere till höger), skriv, **Lägg till** | 2 |
 
 - Stora rader över hela bredden, så att de går att träffa med tummen medan andra handen håller korgen.
 - Ordningen på kategorierna följer butiken och ändras i inställningarna (dra och släpp). En vara som flyttas till en annan kategori minns sin nya plats.
 - Inkompatibla enheter visas var för sig: `Kycklingfilé 2 st + 150 g`.
+- Under en vara står ”2 rätter” när den behövs till flera. Rätternas namn visas när man väljer det i menyn ⋮.
 
 ### 5.4 Vid spisen – mål: stor text, ett steg i taget
 
@@ -208,10 +220,11 @@ I KORGEN (4)             ˅
 |---|---|
 | 1. Idag → tryck på middagen | 1 |
 | 2. Receptet visas med tillagningens antal portioner. Tryck **Börja laga** | 1 |
-| 3. Ett steg per skärm, stor text, stegets ingredienser visas ovanför. Tryck på högra halvan för nästa steg | 1 per steg |
+| 3. Ett steg per skärm, stor text, stegets ingredienser under. Tryck på högra halvan för nästa steg | 1 per steg |
 | 4. Sista steget: **Klar – lagad** | 1 |
 
 - Skärmen hålls tänd så länge kokläget är öppet.
+- Receptet: symbol och namn, status (betyg, frysvänlig, tid), nyckeltal per portion, ingredienser och steg med rubriker som stannar kvar, *Bra att veta* hopfällt. **Planera** och **Börja laga** ligger fast längst ner, övriga handlingar i menyn ⋮.
 - **Klar – lagad** markerar tillagningen som lagad och lägger portionerna i kyl och frys enligt planen.
 
 ### 5.5 Två andra viktiga flöden

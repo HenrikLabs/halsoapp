@@ -55,7 +55,7 @@ export function ExtraKnappar({ db, datum, visa, liten = false }: { db: StadigDat
   )
 }
 
-function Extrablad({ db, datum, visa, onStang }: { db: StadigDatabas; datum: Datum; visa: Visa; onStang: () => void }) {
+export function Extrablad({ db, datum, visa, onStang }: { db: StadigDatabas; datum: Datum; visa: Visa; onStang: () => void }) {
   const varden = useExtravarden(db)
   const [sort, setSort] = useState<Exclude<Extrasort, 'alkohol'> | null>(null)
   const [text, setText] = useState('')
@@ -105,7 +105,7 @@ function Extrablad({ db, datum, visa, onStang }: { db: StadigDatabas; datum: Dat
   )
 }
 
-function Alkoholblad({ db, datum, visa, onStang }: { db: StadigDatabas; datum: Datum; visa: Visa; onStang: () => void }) {
+export function Alkoholblad({ db, datum, visa, onStang }: { db: StadigDatabas; datum: Datum; visa: Visa; onStang: () => void }) {
   const varden = useExtravarden(db)
   const [antal, setAntal] = useState<Record<string, number>>({})
 

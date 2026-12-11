@@ -250,3 +250,13 @@ describe('observationer i början', () => {
     expect(beraknaInsikter(byggUnderlag(s), '2027-01-13').observationer).toEqual([])
   })
 })
+
+describe('observationer som tal', () => {
+  it('ger samma jämförelse som tal: förut, nu och enhet', () => {
+    // Stegen sjunker från 9 000 till 6 000 per dag de senaste 14 dagarna.
+    const s = { ...bas, steg: (d: number) => (d >= DAGAR - 15 ? 6000 : 9000) }
+    const steg = beraknaInsikter(byggUnderlag(s), IDAG).observationer.find((o) => o.id === 'steg')
+    expect(steg?.jamforelse).toEqual({ namn: 'Steg per dag', fore: 9000, nu: 6000, foreText: '9 000', nuText: '6 000', enhet: 'steg' })
+    expect(steg?.text).toContain('9 000 → 6 000')
+  })
+})

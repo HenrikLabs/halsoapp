@@ -9,11 +9,11 @@ import { rapportvecka } from '../rapport/veckodata'
 export const META_SONDAGSFLODE = 'sondagsflode'
 
 export const STEG = [
-  { id: 'veckan', namn: 'Veckan som gått' },
-  { id: 'rapport', namn: 'Rapport till coachen' },
-  { id: 'planera', namn: 'Planera nästa vecka' },
-  { id: 'inkop', namn: 'Inköpslista' },
-  { id: 'sakerhetskopia', namn: 'Säkerhetskopia' },
+  { id: 'veckan', namn: 'Veckan som gått', kort: 'Veckan' },
+  { id: 'rapport', namn: 'Rapport till coachen', kort: 'Rapport' },
+  { id: 'planera', namn: 'Planera nästa vecka', kort: 'Planera' },
+  { id: 'inkop', namn: 'Inköpslista', kort: 'Inköp' },
+  { id: 'sakerhetskopia', namn: 'Säkerhetskopia', kort: 'Kopia' },
 ] as const
 
 export const ANTAL_STEG = STEG.length
@@ -114,4 +114,13 @@ export const MIDJA_INTERVALL_DAGAR = 13
 export function foreslaMidja(midjemattDatum: readonly Datum[], hoppadDatum: Datum | null, idag: Datum): boolean {
   const senaste = [...midjemattDatum, ...(hoppadDatum ? [hoppadDatum] : [])].filter((d) => d <= idag).sort().at(-1)
   return senaste === undefined || dagarMellan(senaste, idag) >= MIDJA_INTERVALL_DAGAR
+}
+
+/** Huvudmåltiderna (frukost, lunch och middag) en vecka: hur många av 21 som är planerade eller registrerade. */
+export function planeradeHuvudmaltider(maltider: readonly { datum: Datum; typ: string }[], mandag: Datum): { planerade: number; av: number } {
+  const sondag = laggTillDagar(mandag, 6)
+  const platser = new Set(
+    maltider.filter((m) => m.datum >= mandag && m.datum <= sondag && (m.typ === 'frukost' || m.typ === 'lunch' || m.typ === 'middag')).map((m) => `${m.datum}|${m.typ}`),
+  )
+  return { planerade: platser.size, av: 21 }
 }

@@ -58,3 +58,16 @@ export function svarstext(f: Forslag): string {
       return 'Inte längre aktuellt'
   }
 }
+
+/** ”Troligen mellan −0,5 och −0,8 kg per vecka”: från den långsammaste till den snabbaste takten. */
+export function taktintervalltext(t: { kgPerVecka: number; lag: number; hog: number }): string {
+  const [a, b] = t.kgPerVecka < 0 ? [t.hog, t.lag] : [t.lag, t.hog]
+  return `Troligen mellan ${medTecken(a)} och ${medTecken(b)} kg per vecka`
+}
+
+/** Utvärderingen som en kort rad: ”takten nu −0,6, före −0,3”. null utan båda takterna. */
+export function utvarderingskort(f: Forslag): string | null {
+  const efter = f.utvardering?.taktEfter
+  if (!efter || !f.taktFore) return null
+  return `takten nu ${medTecken(efter.kgPerVecka)}, före ${medTecken(f.taktFore.kgPerVecka)}`
+}

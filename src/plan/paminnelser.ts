@@ -7,7 +7,7 @@
 import { dagarMellan, laggTillDagar, type Datum } from '../lib/datum'
 import type { Maltid, Maltidstyp } from '../db/typer'
 import type { Planlage } from './andringar'
-import { portionensMaltid } from './maltider'
+import { MALTIDSNAMN, portionensMaltid } from './maltider'
 import { dagarIKylen } from './portioner'
 
 /** Försenade tillagningar visas så här många dagar bakåt. */
@@ -74,5 +74,21 @@ export function paminnelsetext(p: Paminnelse): string {
       const antal = p.portionIds.length === 1 ? '1 portion' : `${p.portionIds.length} portioner`
       return `${p.receptNamn}, ${antal} i kylen sedan ${p.dagar} dagar – ät eller frys`
     }
+  }
+}
+
+/** Påminnelsen som rubrik och kort undertext, för raderna under Att göra. */
+export function paminnelsedelar(p: Paminnelse): { titel: string; sub: string } {
+  const portioner = (n: number) => (n === 1 ? '1 portion' : `${n} portioner`)
+  switch (p.sort) {
+    case 'tina':
+      return { titel: `Ta fram ${p.receptNamn.toLocaleLowerCase('sv')} ur frysen`, sub: `Till ${MALTIDSNAMN[p.maltid.typ].toLocaleLowerCase('sv')} ${p.imorgon ? 'i morgon' : 'i dag'}` }
+    case 'laga':
+      return {
+        titel: p.dagarSen === 0 ? `Laga ${p.receptNamn.toLocaleLowerCase('sv')} i dag` : `${p.receptNamn} skulle lagas ${p.dagarSen === 1 ? 'i går' : `för ${p.dagarSen} dagar sedan`}`,
+        sub: portioner(p.portioner),
+      }
+    case 'kyl':
+      return { titel: `${p.receptNamn} i kylen sedan ${p.dagar} dagar`, sub: `${portioner(p.portionIds.length)} · ät eller frys` }
   }
 }

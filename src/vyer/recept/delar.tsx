@@ -15,12 +15,15 @@ export function tidText(minuter: number | null): string | null {
   return rest === 0 ? `${tim} tim` : `${tim} tim ${rest} min`
 }
 
-/** ”≈ 500 kcal · 48 g protein · 60 min”. Näringen är alltid uppskattad, därav ≈. Saknade värden utelämnas. */
+/**
+ * Två nyckeluppgifter per rad i receptlistan (designrunda 2): ”≈ 500 kcal · 60 min”.
+ * Saknas energin visas proteinet i dess ställe. Näringen är alltid uppskattad, därav ≈.
+ */
 export function faktatext(r: Recept): string {
   const delar: string[] = []
   const { kcal, protein } = r.naringPerPortion
   if (kcal !== null) delar.push(`≈ ${formateraKcal(kcal)} kcal`)
-  if (protein !== null) delar.push(`${kcal === null ? '≈ ' : ''}${formateraProtein(protein)} g protein`)
+  else if (protein !== null) delar.push(`≈ ${formateraProtein(protein)} g protein`)
   const tid = tidText(receptTid(r))
   if (tid) delar.push(tid)
   return delar.length > 0 ? delar.join(' · ') : 'Näring och tid saknas'

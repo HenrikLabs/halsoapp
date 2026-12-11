@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useFraga, useIdag } from '../app/hooks'
+import { aktivtHuvudprogram, maltext, naringsmal } from '../db/program'
+import { Avsnitt, Ikonruta, Radlank } from '../komponenter/Byggstenar'
+import { behoverSakerhetskopia } from '../sondag/flode'
+import { stegmalVid } from '../traning/stegmal'
+import { sedanText } from '../lib/text'
 import { ImportExport } from './ImportExport'
 import { MorgonInstallning } from './MorgonInstallning'
 import { gaTill, hashForVy, undervagFranHash, useHash } from '../app/navigering'
@@ -9,11 +15,11 @@ import { MatInstallning } from './installningar/MatInstallning'
 import type { StadigDatabas } from '../db/databas'
 import { begarBestandigLagring, lasLagringsstatus, type Lagringsstatus } from '../db/lagring'
 import { bildstatistik } from '../db/recept'
-import { IkonPil, IkonTillbaka } from '../komponenter/Ikoner'
+import { IkonTillbaka } from '../komponenter/Ikoner'
 import { datumForTidpunkt, formateraDatum } from '../lib/datum'
 import { formateraBytes, formateraHeltal } from '../lib/tal'
 import { tabellnamn } from '../lib/text'
-import { SparaSakerhetskopia } from '../komponenter/SparaSakerhetskopia'
+import { SparaSakerhetskopia, useSenasteSakerhetskopia } from '../komponenter/SparaSakerhetskopia'
 import { aterstallSakerhetskopia } from '../sakerhetskopia/databaskopia'
 import {
   sammanfatta,
@@ -34,19 +40,147 @@ export function Installningar({ db }: { db: StadigDatabas }) {
   if (sida === 'mat') return <MatInstallning db={db} />
   if (sida === 'mal') return <MalInstallning db={db} />
   if (sida === 'inkop') return <InkopInstallning db={db} />
+  if (sida === 'kopia') return <Kopiasida db={db} />
+  if (sida === 'morgon')
+    return (
+      <Undersida titel="Morgonregistrering">
+        <MorgonInstallning db={db} />
+      </Undersida>
+    )
+  if (sida === 'import')
+    return (
+      <Undersida titel="Import och export">
+        <ImportExport db={db} />
+      </Undersida>
+    )
+  if (sida === 'lagring') return <Lagringssida db={db} />
+  if (sida === 'om') return <Omsida db={db} />
   return <Huvudsida db={db} />
 }
 
+/** En undersida till Inställningar: tillbaka, rubrik och innehållet. */
+function Undersida({ titel, children }: { titel: string; children: ReactNode }) {
+  return (
+    <main className="sida">
+      <button type="button" className="tillbaka" onClick={() => gaTill('installningar')}>
+        <IkonTillbaka /> Inställningar
+      </button>
+      <header className="sidhuvud">
+        <h1>{titel}</h1>
+      </header>
+      {children}
+    </main>
+  )
+}
+
+/**
+ * Huvudsidan (designrunda 2): grupperade rader med ikon, aktuellt värde och pil.
+ * Säkerhetskopian är en vanlig rad i Telefonen och appen. Efter 7 dagar utan kopia
+ * flyttar den upp överst som en framhävd rad i varningsfärg med Spara nu.
+ */
 function Huvudsida({ db }: { db: StadigDatabas }) {
-  const [aterstallning, setAterstallning] = useState<Aterstallning>({ steg: 'vila' })
+  const idag = useIdag()
+  const senaste = useSenasteSakerhetskopia(db)
+  const program = useFraga(useCallback(() => db.program.toArray(), [db]))
   const [lagring, setLagring] = useState<Lagringsstatus | null>(null)
-  const [bilder, setBilder] = useState<{ antal: number; bytes: number } | null>(null)
-  const filval = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     void lasLagringsstatus().then(setLagring)
-    void bildstatistik(db).then(setBilder)
-  }, [db])
+  }, [])
+
+  if (senaste === undefined || !program) return null
+  const gammal = behoverSakerhetskopia(senaste, idag)
+  const kopiatext = senaste ? `Senast ${sedanText(senaste, idag)}` : 'Ingen kopia sparad än'
+  const aktivt = aktivtHuvudprogram(program, idag)
+  const mal = aktivt ? naringsmal(aktivt, idag) : null
+  const steg = aktivt ? stegmalVid(aktivt, idag) : null
+  const kort = (t: string) => t.replace(' kcal/dag', '').replace(' g protein/dag', '')
+  const malsub = !aktivt
+    ? 'Inget aktivt program'
+    : [
+        mal?.kcal ? `Energi ${kort(maltext('kcal', mal.kcal))}` : null,
+        mal?.protein ? `protein ${kort(maltext('protein', mal.protein))}` : null,
+        steg !== null ? `steg ${formateraHeltal(steg)}` : null,
+      ]
+        .filter(Boolean)
+        .join(' · ') || 'Energi, protein och steg per dag'
+
+  return (
+    <main className="sida">
+      <button type="button" className="tillbaka" onClick={() => gaTill('idag')}>
+        <IkonTillbaka /> Idag
+      </button>
+      <header className="sidhuvud">
+        <h1>Inställningar</h1>
+      </header>
+
+      {gammal && (
+        <section className="kopiavarning" aria-label="Säkerhetskopia">
+          <div className="kopiavarning-huvud">
+            <Ikonruta namn="sakerhet" />
+            <span className="radlank-text">
+              Säkerhetskopia
+              <small>{kopiatext}. All data finns bara i den här telefonen.</small>
+            </span>
+          </div>
+          <SparaSakerhetskopia db={db} kompakt />
+        </section>
+      )}
+
+      <Avsnitt id="plan" titel="Plan och mål">
+        <ul className="lista radlista radlista-kort">
+          <li>
+            <Radlank ikon="mal" titel="Mål" sub={malsub} href={hashForVy('installningar', 'mal')} />
+          </li>
+          <li>
+            <Radlank ikon="mat" titel="Mat" sub="Mina måltider, veckomall, matsal och kyl" href={hashForVy('installningar', 'mat')} />
+          </li>
+          <li>
+            <Radlank ikon="handla" titel="Inköp" sub="Kategorier, basvaror och återkommande varor" href={hashForVy('installningar', 'inkop')} />
+          </li>
+        </ul>
+      </Avsnitt>
+
+      <Avsnitt id="registrering" titel="Registrering och data">
+        <ul className="lista radlista radlista-kort">
+          <li>
+            <Radlank ikon="morgon" titel="Morgonregistrering" sub="Vad som visas i registreringen" href={hashForVy('installningar', 'morgon')} />
+          </li>
+          <li>
+            <Radlank ikon="importera" titel="Import och export" sub="Recept, veckomeny, dagslogg, program, historik och instruktion till AI-coach" href={hashForVy('installningar', 'import')} />
+          </li>
+        </ul>
+      </Avsnitt>
+
+      <Avsnitt id="telefonen" titel="Telefonen och appen">
+        <ul className="lista radlista radlista-kort">
+          {!gammal && (
+            <li>
+              <Radlank ikon="sakerhet" titel="Säkerhetskopia" sub={kopiatext} href={hashForVy('installningar', 'kopia')} />
+            </li>
+          )}
+          <li>
+            <Radlank
+              ikon="lagring"
+              titel="Lagring"
+              sub={`Beständig lagring: ${lagring?.bestandig === true ? 'på' : lagring?.bestandig === false ? 'av' : 'okänt'} · ${formateraBytes(lagring?.anvant)}`}
+              varde={lagring?.bestandig === false ? <span className="varningstext">Åtgärda</span> : undefined}
+              href={hashForVy('installningar', 'lagring')}
+            />
+          </li>
+          <li>
+            <Radlank ikon="info" titel="Om appen" sub={`Version ${__APPVERSION__} · Vad är nytt`} href={hashForVy('installningar', 'om')} />
+          </li>
+        </ul>
+      </Avsnitt>
+    </main>
+  )
+}
+
+/** Säkerhetskopia: spara och återställ från fil, med förhandsgranskning före återställning. */
+function Kopiasida({ db }: { db: StadigDatabas }) {
+  const [aterstallning, setAterstallning] = useState<Aterstallning>({ steg: 'vila' })
+  const filval = useRef<HTMLInputElement>(null)
 
   async function filVald(fil: File | undefined) {
     if (!fil) return
@@ -74,106 +208,39 @@ function Huvudsida({ db }: { db: StadigDatabas }) {
     }
   }
 
+  return (
+    <Undersida titel="Säkerhetskopia">
+      <p className="brodtext">
+        All data finns bara i den här telefonen. Spara en säkerhetskopia varje vecka, till exempel i Google Drive. Receptbilderna följer med i kopian.
+      </p>
+      <SparaSakerhetskopia db={db}>
+        <button type="button" className="knapp knapp-tonal" onClick={() => filval.current?.click()}>
+          Återställ från fil
+        </button>
+        <input ref={filval} className="dold" type="file" accept=".txt,.json,text/plain,application/json" onChange={(e) => void filVald(e.target.files?.[0])} />
+      </SparaSakerhetskopia>
+      <Aterstallningsvy tillstand={aterstallning} onBekrafta={(k) => void bekraftaAterstallning(k)} onAvbryt={() => setAterstallning({ steg: 'vila' })} />
+    </Undersida>
+  )
+}
+
+function Lagringssida({ db }: { db: StadigDatabas }) {
+  const [lagring, setLagring] = useState<Lagringsstatus | null>(null)
+  const [bilder, setBilder] = useState<{ antal: number; bytes: number } | null>(null)
+
+  useEffect(() => {
+    void lasLagringsstatus().then(setLagring)
+    void bildstatistik(db).then(setBilder)
+  }, [db])
+
   async function bestandig() {
     await begarBestandigLagring()
     setLagring(await lasLagringsstatus())
   }
 
   return (
-    <main className="sida">
-      <button type="button" className="tillbaka" onClick={() => gaTill('idag')}>
-        <IkonTillbaka /> Idag
-      </button>
-      <header className="sidhuvud">
-        <h1>Inställningar</h1>
-      </header>
-
-      <section className="sektion" aria-labelledby="rubrik-kopia">
-        <h2 id="rubrik-kopia" className="sektionsrubrik">
-          Säkerhetskopia
-        </h2>
-        <p className="brodtext">
-          All data finns bara i den här telefonen. Spara en säkerhetskopia varje vecka, till exempel i Google Drive.
-          Receptbilderna följer med i kopian.
-        </p>
-        <SparaSakerhetskopia db={db}>
-          <button type="button" className="knapp" onClick={() => filval.current?.click()}>
-            Återställ från fil
-          </button>
-          <input
-            ref={filval}
-            className="dold"
-            type="file"
-            accept=".txt,.json,text/plain,application/json"
-            onChange={(e) => void filVald(e.target.files?.[0])}
-          />
-        </SparaSakerhetskopia>
-        <Aterstallningsvy
-          tillstand={aterstallning}
-          onBekrafta={(k) => void bekraftaAterstallning(k)}
-          onAvbryt={() => setAterstallning({ steg: 'vila' })}
-        />
-      </section>
-
-      <section className="sektion" aria-labelledby="rubrik-plan">
-        <h2 id="rubrik-plan" className="sektionsrubrik">
-          Mål, mat och inköp
-        </h2>
-        <ul className="lista">
-          <li>
-            <a className="listrad" href={hashForVy('installningar', 'mal')}>
-              <span>
-                Mål
-                <small className="svag" style={{ display: 'block' }}>
-                  Energi, protein och steg per dag
-                </small>
-              </span>
-              <IkonPil />
-            </a>
-          </li>
-          <li>
-            <a className="listrad" href={hashForVy('installningar', 'mat')}>
-              <span>
-                Mat
-                <small className="svag" style={{ display: 'block' }}>
-                  Standardmåltider, veckomall, matsal och kyl
-                </small>
-              </span>
-              <IkonPil />
-            </a>
-          </li>
-          <li>
-            <a className="listrad" href={hashForVy('installningar', 'inkop')}>
-              <span>
-                Inköp
-                <small className="svag" style={{ display: 'block' }}>
-                  Kategorier, basvaror och återkommande varor
-                </small>
-              </span>
-              <IkonPil />
-            </a>
-          </li>
-        </ul>
-      </section>
-
-      <section className="sektion" aria-labelledby="rubrik-morgon">
-        <h2 id="rubrik-morgon" className="sektionsrubrik">
-          Morgonregistrering
-        </h2>
-        <MorgonInstallning db={db} />
-      </section>
-
-      <section className="sektion" aria-labelledby="rubrik-import">
-        <h2 id="rubrik-import" className="sektionsrubrik">
-          Import och export
-        </h2>
-        <ImportExport db={db} />
-      </section>
-
-      <section className="sektion" aria-labelledby="rubrik-lagring">
-        <h2 id="rubrik-lagring" className="sektionsrubrik">
-          Lagring
-        </h2>
+    <Undersida titel="Lagring">
+      <div className="grupp">
         <div className="rad">
           <span className="etikett">Beständig lagring</span>
           <span>{lagring?.bestandig === true ? 'På' : lagring?.bestandig === false ? 'Av' : 'Okänt'}</span>
@@ -186,29 +253,30 @@ function Huvudsida({ db }: { db: StadigDatabas }) {
           <span className="etikett">Receptbilder</span>
           <span>{bilder ? (bilder.antal === 0 ? 'inga' : `${formateraHeltal(bilder.antal)} st, ${formateraBytes(bilder.bytes)}`) : ''}</span>
         </div>
-        {lagring?.bestandig !== true && (
-          <>
-            <p className="brodtext">
-              Med beständig lagring rensar Chrome inte appens data när telefonen får ont om utrymme. Det beviljas oftast
-              när appen är installerad på hemskärmen.
-            </p>
-            <div className="knapprad">
-              <button type="button" className="knapp" onClick={() => void bestandig()}>
-                Be om beständig lagring
-              </button>
-            </div>
-          </>
-        )}
-        <p className="ruta" style={{ marginTop: 16 }}>
-          Om du rensar webbplatsdata för appen i Chrome, eller avinstallerar den, raderas all data. Bara en
-          säkerhetskopia kan få tillbaka den.
-        </p>
-      </section>
+      </div>
+      {lagring?.bestandig !== true && (
+        <>
+          <p className="brodtext">
+            Med beständig lagring rensar Chrome inte appens data när telefonen får ont om utrymme. Det beviljas oftast när appen är installerad på hemskärmen.
+          </p>
+          <div className="knapprad">
+            <button type="button" className="knapp knapp-tonal" onClick={() => void bestandig()}>
+              Be om beständig lagring
+            </button>
+          </div>
+        </>
+      )}
+      <p className="ruta" style={{ marginTop: 16 }}>
+        Om du rensar webbplatsdata för appen i Chrome, eller avinstallerar den, raderas all data. Bara en säkerhetskopia kan få tillbaka den.
+      </p>
+    </Undersida>
+  )
+}
 
-      <section className="sektion" aria-labelledby="rubrik-om">
-        <h2 id="rubrik-om" className="sektionsrubrik">
-          Om appen
-        </h2>
+function Omsida({ db }: { db: StadigDatabas }) {
+  return (
+    <Undersida titel="Om appen">
+      <div className="grupp">
         <div className="rad siffror">
           <span className="etikett">Version</span>
           <span>{__APPVERSION__}</span>
@@ -217,12 +285,18 @@ function Huvudsida({ db }: { db: StadigDatabas }) {
           <span className="etikett">Databasversion</span>
           <span>{db.verno}</span>
         </div>
+      </div>
+      <div className="sektion">
         <Uppdateringsrad />
-        <a className="knapp knapp-text" href={hashForVy('nytt')}>
-          Vad är nytt
-        </a>
-      </section>
-    </main>
+      </div>
+      <div className="sektion">
+        <ul className="lista radlista radlista-kort">
+          <li>
+            <Radlank ikon="info" titel="Vad är nytt" sub="Ändringar i varje version" href={hashForVy('nytt')} />
+          </li>
+        </ul>
+      </div>
+    </Undersida>
   )
 }
 

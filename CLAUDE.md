@@ -48,7 +48,7 @@ Kräver Node 22.
 - `src/plan` – rena funktioner för veckoplanen: ångra (`andringar.ts`), tillagningar, portioner, måltider, näring, påminnelser, inköpslista, veckomeny, extra och alkohol (`extra.ts`), markerade dagar (`taggar.ts`), datakvalitet per dag (`datakvalitet.ts`)
 - `src/rapport` – rena funktioner för veckorapporten (`veckodata.ts`, `markdown.ts`) och CSV-exporten (`csv.ts`)
 - `src/sondag` – söndagsgenomgångens läge och regler (`flode.ts`), påminnelse om säkerhetskopia
-- `src/traning` – rena funktioner för träning och vanor: pass och simdistans (`pass.ts`), stegförslag (`stegmal.ts`), progression, statistik per vecka, vanor, import av träningsprogram. Databasdelen ligger i `src/db/traning.ts`
+- `src/traning` – rena funktioner för träning och vanor: pass och simdistans (`pass.ts`), stegförslag (`stegmal.ts`), progression, ordningen för förslagen i Aktivitet (`forslag.ts`), statistik per vecka, vanor, import av träningsprogram. Databasdelen ligger i `src/db/traning.ts`
 - `src/insikter` – rena funktioner för insikterna (fas 7c): takt, förbränning, band, platå, prognos, observationer, stabilisering, milstolpar, insamling, förslag. Formler i `docs/INSIKTER-ALGORITMER.md`. Databasdelen för förslag ligger i `src/db/forslag.ts`
 - `src/vyer` – en fil per vy; `src/vyer/vecka`, `src/vyer/recept`, `src/vyer/rapport`, `src/vyer/sondag`, `src/vyer/traning` och `src/vyer/insikter` har egna mappar, `src/vyer/installningar` undersidorna Mål, Mat och Inköp
 - `src/komponenter` – återanvändbara komponenter

@@ -15,7 +15,8 @@ export function useSenasteSakerhetskopia(db: StadigDatabas): string | null | und
   return useFraga(useCallback(() => db.meta.get(META_SENASTE_SAKERHETSKOPIA).then((m) => (typeof m?.varde === 'string' ? m.varde : null)), [db]))
 }
 
-export function SparaSakerhetskopia({ db, onSparad, children }: { db: StadigDatabas; onSparad?: () => void; children?: ReactNode }) {
+/** `kompakt`: bara knappen Spara nu och beskeden, utan raden Senaste säkerhetskopia (varningsraden överst i Inställningar). */
+export function SparaSakerhetskopia({ db, onSparad, kompakt = false, children }: { db: StadigDatabas; onSparad?: () => void; kompakt?: boolean; children?: ReactNode }) {
   const datum = useIdag()
   const senaste = useSenasteSakerhetskopia(db)
   const [meddelande, setMeddelande] = useState<string | null>(null)
@@ -62,13 +63,15 @@ export function SparaSakerhetskopia({ db, onSparad, children }: { db: StadigData
 
   return (
     <>
-      <div className="rad">
-        <span className="etikett">Senaste säkerhetskopia</span>
-        <span>{senaste === undefined ? '' : sedanText(senaste, datum)}</span>
-      </div>
+      {!kompakt && (
+        <div className="rad">
+          <span className="etikett">Senaste säkerhetskopia</span>
+          <span>{senaste === undefined ? '' : sedanText(senaste, datum)}</span>
+        </div>
+      )}
       <div className="knapprad">
         <button type="button" className="knapp knapp-primar" disabled={arbetar} onClick={() => void exportera()}>
-          Spara säkerhetskopia
+          {kompakt ? 'Spara nu' : 'Spara säkerhetskopia'}
         </button>
         {meddelande && (
           <p className="ruta ruta-info" role="status">

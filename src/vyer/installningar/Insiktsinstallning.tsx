@@ -44,7 +44,7 @@ function Besked({ fel, meddelande }: { fel: string | null; meddelande: string | 
   return null
 }
 
-export function Programinstallning({ db, program, datum }: { db: StadigDatabas; program: Program; datum: string }) {
+export function Programinstallning({ db, program, datum, iBlad = false }: { db: StadigDatabas; program: Program; datum: string; iBlad?: boolean }) {
   const [typ, setTyp] = useState<Programtyp | null>(program.typ)
   const [malvikt, setMalvikt] = useState(kg(malVid(program, 'vikt', datum)?.varde ?? null))
   const [band, setBand] = useState(kg(program.stabiliseringsbandKg))
@@ -65,10 +65,8 @@ export function Programinstallning({ db, program, datum }: { db: StadigDatabas; 
   }
 
   return (
-    <section className="sektion" aria-labelledby="rubrik-programtyp">
-      <h2 id="rubrik-programtyp" className="sektionsrubrik">
-        Program och målvikt
-      </h2>
+    <section className={iBlad ? undefined : 'sektion'} aria-label="Program och målvikt">
+      {!iBlad && <h2 className="sektionsrubrik">Program och målvikt</h2>}
       <Val
         etikett="Programtyp"
         alternativ={PROGRAMTYPER}
@@ -106,21 +104,19 @@ export function Programinstallning({ db, program, datum }: { db: StadigDatabas; 
   )
 }
 
-export function Forslagsinstallning({ db }: { db: StadigDatabas }) {
+export function Forslagsinstallning({ db, iBlad = false }: { db: StadigDatabas; iBlad?: boolean }) {
   const sparat = useFraga(useCallback(() => lasInsiktsinstallningar(db), [db]))
   if (!sparat) return null
-  return <Forslagsformular key={`${sparat.golvKcal}-${sparat.milstolpar}`} db={db} sparat={sparat} />
+  return <Forslagsformular key={`${sparat.golvKcal}-${sparat.milstolpar}`} db={db} sparat={sparat} iBlad={iBlad} />
 }
 
-function Forslagsformular({ db, sparat }: { db: StadigDatabas; sparat: Insiktsinstallningar }) {
+function Forslagsformular({ db, sparat, iBlad }: { db: StadigDatabas; sparat: Insiktsinstallningar; iBlad: boolean }) {
   const [golv, setGolv] = useState(String(sparat.golvKcal))
   const [fel, setFel] = useState<string | null>(null)
   const [meddelande, setMeddelande] = useState<string | null>(null)
   return (
-    <section className="sektion" aria-labelledby="rubrik-forslagsinst">
-      <h2 id="rubrik-forslagsinst" className="sektionsrubrik">
-        Insikter och förslag
-      </h2>
+    <section className={iBlad ? undefined : 'sektion'} aria-label="Insikter och förslag">
+      {!iBlad && <h2 className="sektionsrubrik">Insikter och förslag</h2>}
       <label className="falt">
         <span className="falt-etikett">Golv för energimålet (kcal per dag)</span>
         <input className="inmatning siffror" inputMode="numeric" autoComplete="off" value={golv} onChange={(e) => setGolv(e.target.value)} />
@@ -154,23 +150,21 @@ function Forslagsformular({ db, sparat }: { db: StadigDatabas; sparat: Insiktsin
   )
 }
 
-export function Kroppsinstallning({ db }: { db: StadigDatabas }) {
+export function Kroppsinstallning({ db, iBlad = false }: { db: StadigDatabas; iBlad?: boolean }) {
   const profil = useFraga(useCallback(() => db.profil.get('profil').then((p) => p ?? null), [db]))
   if (profil === undefined) return null
-  return <Kroppsformular key={profil?.andrad ?? 'ny'} db={db} profil={profil} />
+  return <Kroppsformular key={profil?.andrad ?? 'ny'} db={db} profil={profil} iBlad={iBlad} />
 }
 
-function Kroppsformular({ db, profil }: { db: StadigDatabas; profil: Profil | null }) {
+function Kroppsformular({ db, profil, iBlad }: { db: StadigDatabas; profil: Profil | null; iBlad: boolean }) {
   const [kon, setKon] = useState<Kon | null>(profil?.kon ?? null)
   const [fodelsear, setFodelsear] = useState(profil?.fodelsear?.toString() ?? '')
   const [langd, setLangd] = useState(profil?.langdCm?.toString() ?? '')
   const [fel, setFel] = useState<string | null>(null)
   const [meddelande, setMeddelande] = useState<string | null>(null)
   return (
-    <section className="sektion" aria-labelledby="rubrik-kropp">
-      <h2 id="rubrik-kropp" className="sektionsrubrik">
-        Uppgifter för förbränningen
-      </h2>
+    <section className={iBlad ? undefined : 'sektion'} aria-label="Uppgifter för förbränningen">
+      {!iBlad && <h2 className="sektionsrubrik">Uppgifter för förbränningen</h2>}
       <p className="brodtext svag">Frivilligt. Ger en första uppskattning av förbränningen innan det finns egen data. Sparas bara i telefonen.</p>
       <Val etikett="Kön" alternativ={KON} varde={kon} onAndra={setKon} />
       <label className="falt">

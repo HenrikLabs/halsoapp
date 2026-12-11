@@ -1,5 +1,7 @@
 # Designfasen
 
+> **Designrunda 2** (struktur och hierarki) finns i [`runda2/README.md`](runda2/README.md).
+
 ## Resultat: riktning A med Inter
 
 Valet blev **A – Nordiskt lugn**, med typsnittet **Inter**. Bilderna nedan är tagna från den riktiga appen med påhittad data (onsdag 9 december 2026). Beslutet och detaljerna står i `docs/BESLUT.md`.

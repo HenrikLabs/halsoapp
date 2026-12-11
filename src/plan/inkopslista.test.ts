@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Ingrediens, Kategori, Tillagning } from '../db/typer'
 import { fiktivtRecept } from '../test/fiktivdata'
 import { Arbetskopia, TOMT_PLANLAGE } from './andringar'
-import { byggInkopslista, forvaldPeriod, mangdtext, normaliseraMangd, visaMangd, type Inkopsindata } from './inkopslista'
+import { byggInkopslista, forvaldPeriod, handlaforlopp, mangdtext, normaliseraMangd, visaMangd, type Inkopsindata } from './inkopslista'
 import { bekraftaDag } from './maltider'
 import { foreslaFordelning, planeraTillagning } from './tillagning'
 
@@ -214,5 +214,15 @@ describe('scenario: gratäng på söndag, fyra portioner, tre äts och en fryses
     // När gratängen är lagad (Ja på söndagen) försvinner den från listan.
     bekraftaDag(kopia, '2027-01-10')
     expect(byggInkopslista(indata({ tillagningar: kopia.lage().tillagningar })).kvar).toBe(0)
+  })
+})
+
+describe('handlaforlopp', () => {
+  it('räknar Kolla hemma som kvar och det i korgen i totalen', () => {
+    const rad = { nyckel: 'x' } as unknown as Parameters<typeof handlaforlopp>[0]['iKorgen'][number]
+    expect(handlaforlopp({ kvar: 14, kollaHemma: [rad, rad], iKorgen: [rad] })).toEqual({ kvar: 16, av: 17, iKorgen: 1 })
+  })
+  it('tom lista ger noll av noll', () => {
+    expect(handlaforlopp({ kvar: 0, kollaHemma: [], iKorgen: [] })).toEqual({ kvar: 0, av: 0, iKorgen: 0 })
   })
 })

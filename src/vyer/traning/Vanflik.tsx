@@ -1,5 +1,6 @@
 /**
- * Utveckling → Vanor: ”5 av 7 dagar” med sju punkter per vecka, aldrig streaks som nollställs.
+ * Utveckling → Vanor (designrunda 2, avsnitt 6): inget stort tal. En rad per vana med veckans punkter
+ * och ”3 av 4”. Ett tryck öppnar vanan med fyra veckor som rutnät. Aldrig streaks som nollställs.
  * Lägg till (högst fem aktiva), ändra eller avsluta vanor. Frågan ställs i morgonregistreringen om i går.
  */
 import { useCallback, useState, type FormEvent } from 'react'
@@ -9,13 +10,14 @@ import { uppdateraAlkoholfriaVanor } from '../../db/intag'
 import { andraVana, avslutaVana, laggTillVana } from '../../db/traning'
 import type { Vana } from '../../db/typer'
 import { Blad } from '../../komponenter/Blad'
-import { IkonPil, IkonPlus } from '../../komponenter/Ikoner'
+import { IkonPil } from '../../komponenter/Ikoner'
+import { Avsnitt, Lank, Radlank, Status, Statusrad } from '../../komponenter/Byggstenar'
 import { Tomt } from '../../komponenter/Tomt'
 import { formateraDatum, isoVecka, laggTillDagar, tidpunkt, type Datum } from '../../lib/datum'
 import { senasteVeckor } from '../../traning/statistik'
-import { aktivaVanor, foreslaKoppling, kanLaggaTillVana, MAX_AKTIVA_VANOR, vantext, vanvecka, type Vanpunkt } from '../../traning/vanor'
+import { aktivaVanor, foreslaKoppling, kanLaggaTillVana, MAX_AKTIVA_VANOR, vanvecka, type Vanpunkt } from '../../traning/vanor'
 
-const ANTAL_VECKOR = 6
+const ANTAL_VECKOR = 4
 const DAGNAMN = ['måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag', 'lördag', 'söndag']
 const PUNKTTEXT: Record<Vanpunkt, string> = { ja: 'ja', nej: 'nej', okant: 'inte registrerat', utanfor: 'ingen dag' }
 
@@ -39,14 +41,13 @@ export function Vanflik({ db }: { db: StadigDatabas }) {
   const igar = laggTillDagar(idag, -1)
   const vanor = useFraga(useCallback(() => db.vana.toArray(), [db]))
   const reg = useFraga(useCallback(() => db.vanregistrering.toArray(), [db]))
-  const [blad, setBlad] = useState<{ sort: 'ny' } | { sort: 'andra'; vana: Vana } | null>(null)
+  const [blad, setBlad] = useState<{ sort: 'ny' } | { sort: 'andra'; vana: Vana } | { sort: 'detalj'; vana: Vana } | null>(null)
   if (!vanor || !reg) return null
 
   const aktiva = aktivaVanor(vanor, idag)
   const avslutade = vanor.filter((v) => !aktiva.includes(v) && v.aktivFran <= igar).sort((a, b) => (b.aktivTill ?? '').localeCompare(a.aktivTill ?? ''))
   const veckor = senasteVeckor(idag, ANTAL_VECKOR)
-  // Veckorna bakåt: bara vanor som har minst en vecka med dagar att visa.
-  const historik = [...aktiva, ...avslutade].filter((v) => veckor.slice(1).some((m) => vanvecka(v, reg, m, igar).dagar > 0))
+  const kanLagga = kanLaggaTillVana(vanor, idag)
 
   return (
     <>
@@ -63,69 +64,147 @@ export function Vanflik({ db }: { db: StadigDatabas }) {
           Välj några få vanor, till exempel en alkoholfri dag eller en promenad efter middagen. Varje morgon får du en ja/nej-fråga om i går.
         </Tomt>
       ) : (
-        <section className="sektion" aria-labelledby="rubrik-vanor">
-          <h2 id="rubrik-vanor" className="sektionsrubrik">
-            Den här veckan
-          </h2>
-          <ul className="lista">
+        <Avsnitt
+          id="vanor"
+          titel="Den här veckan"
+          hoger={
+            kanLagga ? (
+              <Lank onClick={() => setBlad({ sort: 'ny' })} ikon="plus" ikonForst>
+                Vana
+              </Lank>
+            ) : undefined
+          }
+        >
+          <ul className="lista vanlista">
             {aktiva.map((v) => {
               const vecka = vanvecka(v, reg, veckor[0] ?? idag, igar)
               return (
                 <li key={v.id}>
-                  <button type="button" className="vanrad listrad" onClick={() => setBlad({ sort: 'andra', vana: v })}>
-                    <span className="radtext">
-                      {v.namn}
-                      <small className="siffror">{vantext(vecka)}</small>
-                    </span>
+                  <button type="button" className="vanrad-knapp" onClick={() => setBlad({ sort: 'detalj', vana: v })}>
+                    <span className="vanrad-namn">{v.namn}</span>
                     <Vanpunkter punkter={vecka.punkter} />
+                    <span className="vanrad-antal siffror">{vecka.dagar === 0 ? '–' : `${vecka.ja} av ${vecka.dagar}`}</span>
+                    <IkonPil />
                   </button>
                 </li>
               )
             })}
           </ul>
-          {kanLaggaTillVana(vanor, idag) ? (
-            <button type="button" className="knapp knapp-tonal aktivitetsknapp" onClick={() => setBlad({ sort: 'ny' })}>
-              <IkonPlus /> Vana
-            </button>
-          ) : (
-            <p className="brodtext svag">Högst {MAX_AKTIVA_VANOR} vanor åt gången. Avsluta en för att lägga till en ny.</p>
-          )}
-        </section>
+          <Vanforklaring />
+          {!kanLagga && <p className="fotnot">Högst {MAX_AKTIVA_VANOR} vanor åt gången. Avsluta en för att lägga till en ny.</p>}
+        </Avsnitt>
       )}
 
-      {historik.length > 0 && (
-        <section className="sektion" aria-labelledby="rubrik-vanveckor">
-          <h2 id="rubrik-vanveckor" className="sektionsrubrik">
-            Veckorna bakåt
-          </h2>
-          {historik.map((v) => (
-            <div key={v.id} className="vanhistorik">
-              <p className="brodtext">
-                {v.namn}
-                {v.aktivTill && <span className="svag"> · avslutad {formateraDatum(v.aktivTill, 'kort')}</span>}
-              </p>
-              <ul className="lista">
-                {veckor.slice(1).map((m) => {
-                  const vecka = vanvecka(v, reg, m, igar)
-                  if (vecka.dagar === 0) return null
-                  return (
-                    <li key={m} className="vanrad">
-                      <span className="radtext siffror">
-                        Vecka {isoVecka(m).vecka}
-                        <small>{vantext(vecka)}</small>
-                      </span>
-                      <Vanpunkter punkter={vecka.punkter} />
-                    </li>
-                  )
-                })}
-              </ul>
-            </div>
-          ))}
-        </section>
+      {avslutade.length > 0 && (
+        <Avsnitt id="avslutade" titel="Avslutade vanor" antal={avslutade.length}>
+          <ul className="lista radlista radlista-kort">
+            {avslutade.map((v) => (
+              <li key={v.id}>
+                <Radlank
+                  ikon="historik"
+                  titel={v.namn}
+                  sub={v.aktivTill ? `Avslutad ${formateraDatum(v.aktivTill, 'kort')}` : undefined}
+                  pil="hogre"
+                  onClick={() => setBlad({ sort: 'detalj', vana: v })}
+                />
+              </li>
+            ))}
+          </ul>
+        </Avsnitt>
       )}
 
-      {blad && <Vanblad db={db} idag={idag} igar={igar} lage={blad} onStang={() => setBlad(null)} />}
+      {blad?.sort === 'detalj' && (
+        <Vandetalj
+          vana={blad.vana}
+          veckor={veckor}
+          punkter={(m) => vanvecka(blad.vana, reg, m, igar)}
+          aktiv={aktiva.includes(blad.vana)}
+          onAndra={() => setBlad({ sort: 'andra', vana: blad.vana })}
+          onStang={() => setBlad(null)}
+        />
+      )}
+      {(blad?.sort === 'ny' || blad?.sort === 'andra') && <Vanblad db={db} idag={idag} igar={igar} lage={blad} onStang={() => setBlad(null)} />}
     </>
+  )
+}
+
+function Vanforklaring() {
+  return (
+    <div className="forklaring" aria-hidden="true">
+      <span>
+        <Vanpunkter punkter={['ja']} /> ja
+      </span>
+      <span>
+        <Vanpunkter punkter={['nej']} /> nej
+      </span>
+      <span>
+        <Vanpunkter punkter={['okant']} /> inte registrerat
+      </span>
+    </div>
+  )
+}
+
+/** En vana i detalj: fyra veckor som rutnät, en rad per vecka med veckonummer till vänster. */
+function Vandetalj({
+  vana,
+  veckor,
+  punkter,
+  aktiv,
+  onAndra,
+  onStang,
+}: {
+  vana: Vana
+  veckor: readonly Datum[]
+  punkter: (mandag: Datum) => ReturnType<typeof vanvecka>
+  aktiv: boolean
+  onAndra: () => void
+  onStang: () => void
+}) {
+  const rader = veckor.map((m) => ({ mandag: m, vecka: punkter(m) })).filter((r) => r.vecka.dagar > 0 || r.mandag === veckor[0])
+  const ja = rader.reduce((n, r) => n + r.vecka.ja, 0)
+  const registrerade = rader.reduce((n, r) => n + r.vecka.registrerade, 0)
+  const dagar = rader.reduce((n, r) => n + r.vecka.dagar, 0)
+  return (
+    <Blad rubrik={vana.namn} onStang={onStang}>
+      <Statusrad>
+        <Status ikon="klar" ton="data">
+          {ja} av {dagar} dagar
+        </Status>
+        {dagar > registrerade && <Status ton="svag">{dagar - registrerade} utan svar</Status>}
+        {vana.aktivTill && <Status ton="svag">avslutad {formateraDatum(vana.aktivTill, 'kort')}</Status>}
+      </Statusrad>
+      <div className="vanrutnat" role="table" aria-label={`${vana.namn}, de senaste ${ANTAL_VECKOR} veckorna`}>
+        <div className="vanrutnat-rad vanrutnat-huvud" role="row" aria-hidden="true">
+          <span />
+          {['M', 'T', 'O', 'T', 'F', 'L', 'S'].map((d, i) => (
+            <span key={i}>{d}</span>
+          ))}
+          <span />
+        </div>
+        {rader.map(({ mandag, vecka }) => (
+          <div key={mandag} className="vanrutnat-rad" role="row">
+            <span className="siffror svag" role="rowheader">
+              v {isoVecka(mandag).vecka}
+            </span>
+            <span className="vanrutnat-punkter" role="cell">
+              <Vanpunkter punkter={vecka.punkter} />
+            </span>
+            <span className="siffror vanrutnat-antal" role="cell">
+              {vecka.dagar === 0 ? '–' : `${vecka.ja} av ${vecka.dagar}`}
+            </span>
+          </div>
+        ))}
+      </div>
+      <Vanforklaring />
+      <p className="fotnot">Frågan: ”{vana.fraga}” Ett saknat svar räknas aldrig som nej.</p>
+      {aktiv && (
+        <div className="blad-fot">
+          <button type="button" className="knapp knapp-tonal knapp-bred" onClick={onAndra}>
+            Ändra vanan
+          </button>
+        </div>
+      )}
+    </Blad>
   )
 }
 

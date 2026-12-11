@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { avsluta, behoverSakerhetskopia, foreslaMidja, gaTillSteg, idagkort, pagar, planeringsvecka, startaFlode, tolkaFlode, tolkaRapporttext } from './flode'
+import { avsluta, behoverSakerhetskopia, foreslaMidja, gaTillSteg, idagkort, pagar, planeringsvecka, startaFlode, tolkaFlode, tolkaRapporttext, planeradeHuvudmaltider
+} from './flode'
 
 const SONDAG = '2027-01-17'
 
@@ -70,5 +71,18 @@ describe('midjemått varannan vecka', () => {
     expect(foreslaMidja(['2027-01-03'], null, '2027-01-16')).toBe(true)
     expect(foreslaMidja(['2026-12-01'], '2027-01-10', '2027-01-17')).toBe(false)
     expect(foreslaMidja(['2027-01-10'], '2026-12-27', '2027-01-24')).toBe(true)
+  })
+})
+
+describe('planeradeHuvudmaltider', () => {
+  it('räknar varje dag och huvudmåltid en gång, utan mellanmål och andra veckor', () => {
+    const m = [
+      { datum: '2031-03-03', typ: 'frukost' },
+      { datum: '2031-03-03', typ: 'frukost' },
+      { datum: '2031-03-03', typ: 'mellanmal' },
+      { datum: '2031-03-09', typ: 'middag' },
+      { datum: '2031-03-10', typ: 'lunch' },
+    ]
+    expect(planeradeHuvudmaltider(m, '2031-03-03')).toEqual({ planerade: 2, av: 21 })
   })
 })

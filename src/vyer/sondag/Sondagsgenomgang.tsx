@@ -9,7 +9,8 @@ import type { StadigDatabas } from '../../db/databas'
 import { lasInkopsindata, sattPeriod } from '../../db/inkop'
 import { hoppaOverMidja, lasMidjaHoppad, sparaMidja } from '../../db/intag'
 import { tolkaCm } from '../../db/kroppsmatt'
-import { IkonTillbaka } from '../../komponenter/Ikoner'
+import { Ikon } from '../../komponenter/Ikoner'
+import { Avsnitt, Matarblock, Radlank } from '../../komponenter/Byggstenar'
 import { SparaSakerhetskopia, useSenasteSakerhetskopia } from '../../komponenter/SparaSakerhetskopia'
 import { formateraDatum, laggTillDagar, type Datum } from '../../lib/datum'
 import { formateraDecimal } from '../../lib/tal'
@@ -24,6 +25,7 @@ import {
   behoverSakerhetskopia,
   foreslaMidja,
   gaTillSteg,
+  planeradeHuvudmaltider,
   planeringsvecka,
   startaFlode,
   type Sondagsflode,
@@ -34,6 +36,7 @@ import { Naringstext, nyttId, useAngra, usePlanlage, useProfil } from '../vecka/
 import { sparaFlode, useSondagsflode } from './stod'
 import { Veckosammanfattning } from './Veckosammanfattning'
 import { Sondagsinsikter } from '../insikter/Sondagsinsikter'
+import { useInsikter } from '../insikter/stod'
 
 export function Sondagsgenomgang({ db }: { db: StadigDatabas }) {
   const idag = useIdag()
@@ -57,31 +60,34 @@ function Flode({ db, flode }: { db: StadigDatabas; flode: Sondagsflode }) {
 
   return (
     <main className="sida">
-      <button
-        type="button"
-        className="tillbaka"
-        onClick={() => {
-          void sparaFlode(db, flode)
-          gaTill('idag')
-        }}
-      >
-        <IkonTillbaka /> Pausa
-      </button>
-      <header className="sidhuvud">
-        <div>
-          <h1>{steg.namn}</h1>
-          <p className="underrubrik siffror">
-            Söndagsgenomgång · steg {flode.steg} av {ANTAL_STEG}
-          </p>
-        </div>
-      </header>
-      <ol className="stegrad" aria-label="Steg">
+      <div className="stegtopp">
+        <button
+          type="button"
+          className="tillbaka"
+          onClick={() => {
+            void sparaFlode(db, flode)
+            gaTill('idag')
+          }}
+        >
+          <Ikon namn="stang" /> Pausa
+        </button>
+        <span className="svag siffror">
+          Steg {flode.steg} av {ANTAL_STEG}
+        </span>
+      </div>
+      <ol className="stegrad" aria-label="Söndagsgenomgångens steg">
         {STEG.map((s, i) => (
           <li key={s.id} className={i + 1 < flode.steg ? 'gjort' : i + 1 === flode.steg ? 'aktivt' : ''} aria-current={i + 1 === flode.steg ? 'step' : undefined}>
+            <span aria-hidden="true">{s.kort}</span>
             <span className="dold">{s.namn}</span>
           </li>
         ))}
       </ol>
+      {steg.id !== 'veckan' && (
+        <header className="sidhuvud">
+          <h1>{steg.namn}</h1>
+        </header>
+      )}
 
       {steg.id === 'veckan' && <StegVeckan db={db} flode={flode} />}
       {steg.id === 'rapport' && <StegRapport db={db} flode={flode} />}
@@ -91,13 +97,13 @@ function Flode({ db, flode }: { db: StadigDatabas; flode: Sondagsflode }) {
 
       <div className="stegknappar">
         {flode.steg > 1 && (
-          <button type="button" className="knapp" onClick={() => ga(flode.steg - 1)}>
+          <button type="button" className="knapp knapp-tonal" onClick={() => ga(flode.steg - 1)}>
             Tillbaka
           </button>
         )}
         {flode.steg < ANTAL_STEG ? (
           <button type="button" className="knapp knapp-primar" onClick={() => ga(flode.steg + 1)}>
-            Nästa
+            Nästa: {STEG[flode.steg]?.namn}
           </button>
         ) : (
           <button type="button" className="knapp knapp-primar" onClick={() => void klar()}>
@@ -110,15 +116,22 @@ function Flode({ db, flode }: { db: StadigDatabas; flode: Sondagsflode }) {
 }
 
 function StegVeckan({ db, flode }: { db: StadigDatabas; flode: Sondagsflode }) {
+  const idag = useIdag()
   const rapport = useVeckorapport(db, flode.vecka)
+  const lage = useInsikter(db, idag)
   if (!rapport) return null
   return (
     <>
-      <p className="brodtext svag">
-        Vecka {rapport.vecka.vecka} · {formateraDatum(rapport.mandag, 'kort')} – {formateraDatum(rapport.sondag, 'kort')}
-      </p>
-      <Veckosammanfattning rapport={rapport} />
-      <Sondagsinsikter db={db} vecka={flode.vecka} />
+      <header className="sidhuvud">
+        <div>
+          <h1>Vecka {rapport.vecka.vecka}</h1>
+          <p className="underrubrik siffror">
+            {formateraDatum(rapport.mandag, 'lang')} – {formateraDatum(rapport.sondag, 'lang')}
+          </p>
+        </div>
+      </header>
+      <Veckosammanfattning rapport={rapport} lage={lage} />
+      {lage && <Sondagsinsikter db={db} vecka={flode.vecka} lage={lage} />}
       <Midjerad db={db} />
     </>
   )
@@ -180,7 +193,7 @@ function StegRapport({ db, flode }: { db: StadigDatabas; flode: Sondagsflode }) 
         Skriv gärna en rad om veckan och det du undrar över. Tryck sedan <strong>Dela</strong> och välj din AI-coach, eller <strong>Kopiera</strong> och klistra
         in.
       </p>
-      <RapportPanel db={db} rapport={rapport} />
+      <RapportPanel db={db} rapport={rapport} iFlode />
     </>
   )
 }
@@ -202,53 +215,48 @@ function StegPlanera({ db, flode }: { db: StadigDatabas; flode: Sondagsflode }) 
     })
   }
 
+  const huvud = planeradeHuvudmaltider(lage.maltider, mandag)
+
   return (
     <>
-      <section className="sektion">
-        <p className="brodtext siffror">
-          Nästa vecka: {formateraDatum(mandag, 'kort')} – {formateraDatum(sondag, 'kort')}
+      <div className="kort kort-text">
+        <p className="svag siffror">
+          Nästa vecka · {formateraDatum(mandag, 'kort')} – {formateraDatum(sondag, 'kort')}
         </p>
-        <p className="brodtext siffror">
+        <Matarblock
+          vanster={
+            <>
+              <b>{huvud.planerade}</b> av {huvud.av} måltider planerade
+            </>
+          }
+          fyll={huvud.planerade}
+          max={huvud.av}
+          etikett={`${huvud.planerade} av ${huvud.av} måltider planerade`}
+        />
+        <p className="fotnot siffror">
           {maltider === 0 && tillagningar === 0 ? (
-            <span className="svag">Ingenting planerat än.</span>
+            'Ingenting planerat än.'
           ) : (
             <>
-              {tillagningar} {tillagningar === 1 ? 'tillagning' : 'tillagningar'} och {maltider} {maltider === 1 ? 'måltid' : 'måltider'} planerade
-              <span className="svag">
-                {' '}
-                · <Naringstext summa={veckonaring(lage, mandag)} kort />
-              </span>
+              {tillagningar} {tillagningar === 1 ? 'tillagning' : 'tillagningar'}, {maltider} {maltider === 1 ? 'måltid' : 'måltider'} · <Naringstext summa={veckonaring(lage, mandag)} kort />
             </>
           )}
         </p>
-      </section>
-      <ul className="meny-lista">
-        <li>
-          <button type="button" onClick={() => void kopiera()}>
-            <span>
-              Kopiera veckan som gått
-              <small>Bara tomma platser fylls. Kan ångras.</small>
-            </span>
-          </button>
-        </li>
-        <li>
-          <button type="button" onClick={() => gaTill('importera')}>
-            <span>
-              Importera från coachen
-              <small>Klistra in coachens svar: recept och veckomeny</small>
-            </span>
-          </button>
-        </li>
-        <li>
-          <button type="button" onClick={() => visaVecka(mandag)}>
-            <span>
-              Planera själv
-              <small>Öppnar Vecka på nästa vecka</small>
-            </span>
-          </button>
-        </li>
-      </ul>
-      <p className="brodtext svag">Raden överst i Vecka och Importera leder tillbaka hit.</p>
+      </div>
+      <Avsnitt id="planera-val" titel="Börja med">
+        <ul className="lista kort radlista">
+          <li>
+            <Radlank ikon="kopia" handling titel="Kopiera veckan som gått" sub="Bara tomma platser fylls. Kan ångras." onClick={() => void kopiera()} />
+          </li>
+          <li>
+            <Radlank ikon="importera" handling titel="Importera från coachen" sub="Klistra in coachens svar: recept och veckomeny" onClick={() => gaTill('importera')} />
+          </li>
+          <li>
+            <Radlank ikon="vecka" handling titel="Planera själv" sub="Öppnar Vecka på nästa vecka" onClick={() => visaVecka(mandag)} />
+          </li>
+        </ul>
+        <p className="fotnot">Raden överst i Vecka och Importera leder tillbaka hit.</p>
+      </Avsnitt>
       {kvitto}
     </>
   )

@@ -29,6 +29,8 @@ export interface Insamlingsrad {
   nar: string | null
   /** Ett tips om vad som går att göra, eller null. */
   tips: string | null
+  /** Framsteget som tal, för en mätare. null när det inte går att räkna. */
+  matare: { antal: number; av: number } | null
 }
 
 /** ”i morgon”, ”om cirka 5 dagar”, ”om cirka 3 veckor”. null = går inte att säga. */
@@ -86,9 +88,10 @@ export function insamling(u: Insamlingsunderlag, idag: Datum): Insamlingsrad[] {
       framsteg: `${Math.min(n, TAKT_MIN_VAGNINGAR)} av ${TAKT_MIN_VAGNINGAR} vägningar`,
       nar: taktDagar === null ? ingenVikt : narText(taktDagar),
       tips: null,
+      matare: { antal: Math.min(n, TAKT_MIN_VAGNINGAR), av: TAKT_MIN_VAGNINGAR },
     })
   } else {
-    rader.push({ id: 'takt', namn: 'Takt', klar: true, framsteg: 'Räknas', nar: null, tips: null })
+    rader.push({ id: 'takt', namn: 'Takt', klar: true, framsteg: 'Räknas', nar: null, tips: null, matare: null })
   }
 
   // Förbränning
@@ -105,16 +108,17 @@ export function insamling(u: Insamlingsunderlag, idag: Datum): Insamlingsrad[] {
       framsteg: `${Math.min(kompletta, FORBRANNING_MIN_DAGAR)} av ${FORBRANNING_MIN_DAGAR} dagar med komplett intag${u.forbranning ? ' – nu visas formelns startvärde' : ''}`,
       nar: dagar === null ? (forIntag === null ? 'när måltiderna bekräftas' : ingenVikt) : narText(dagar),
       tips: u.kroppKomplett ? null : 'Med kön, födelseår och längd under Inställningar → Mål visas en första uppskattning direkt.',
+      matare: { antal: Math.min(kompletta, FORBRANNING_MIN_DAGAR), av: FORBRANNING_MIN_DAGAR },
     })
   } else {
-    rader.push({ id: 'forbranning', namn: 'Förbränning', klar: true, framsteg: 'Räknas', nar: null, tips: null })
+    rader.push({ id: 'forbranning', namn: 'Förbränning', klar: true, framsteg: 'Räknas', nar: null, tips: null, matare: null })
   }
 
   // Förväntat band
   if (!u.harEnergimal) {
-    rader.push({ id: 'band', namn: 'Förväntat band', klar: false, framsteg: 'Kräver ett energimål', nar: null, tips: 'Ange energimålet under Inställningar → Mål.' })
+    rader.push({ id: 'band', namn: 'Förväntat band', klar: false, framsteg: 'Kräver ett energimål', nar: null, tips: 'Ange energimålet under Inställningar → Mål.', matare: null })
   } else if (!u.forbranning) {
-    rader.push({ id: 'band', namn: 'Förväntat band', klar: false, framsteg: 'Visas när förbränningen finns', nar: null, tips: null })
+    rader.push({ id: 'band', namn: 'Förväntat band', klar: false, framsteg: 'Visas när förbränningen finns', nar: null, tips: null, matare: null })
   }
 
 
@@ -129,6 +133,7 @@ export function insamling(u: Insamlingsunderlag, idag: Datum): Insamlingsrad[] {
         framsteg: `${Math.min(dagarSedanStart, PROGNOS_MIN_DAGAR)} av ${PROGNOS_MIN_DAGAR} dagar`,
         nar: dagar === null ? ingenVikt : narText(dagar),
         tips: null,
+        matare: { antal: Math.min(dagarSedanStart, PROGNOS_MIN_DAGAR), av: PROGNOS_MIN_DAGAR },
       })
     }
     if (!u.takt.ok) {
@@ -139,6 +144,7 @@ export function insamling(u: Insamlingsunderlag, idag: Datum): Insamlingsrad[] {
         framsteg: `Bedöms när takten har räknats i ${PLATA_DAGAR} dagar`,
         nar: taktDagar === null ? ingenVikt : narText(taktDagar + PLATA_DAGAR),
         tips: null,
+        matare: null,
       })
     }
   }
@@ -153,6 +159,7 @@ export function insamling(u: Insamlingsunderlag, idag: Datum): Insamlingsrad[] {
       framsteg: `${dagarSedanStart} av ${obsKrav} dagar`,
       nar: u.forstaDag ? narText(obsKrav - dagarSedanStart) : 'när något registreras',
       tips: null,
+      matare: { antal: dagarSedanStart, av: obsKrav },
     })
   }
 
@@ -167,6 +174,7 @@ export function insamling(u: Insamlingsunderlag, idag: Datum): Insamlingsrad[] {
       framsteg: `${u.vagningsdagar} av ${nasta}`,
       nar: dagar === null ? ingenVikt : narText(dagar),
       tips: null,
+      matare: { antal: u.vagningsdagar, av: nasta },
     })
   }
   return rader

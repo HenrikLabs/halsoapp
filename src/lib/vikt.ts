@@ -109,3 +109,33 @@ export function stegmedel(
   if (i.length === 0) return { medel: null, antal: 0 }
   return { medel: i.reduce((s, d) => s + (d.steg ?? 0), 0) / i.length, antal: i.length }
 }
+
+export interface Veckorad {
+  mandag: Datum
+  medel: number | null
+  /** Ändring mot veckan före. null när någon av veckorna saknar vägning. */
+  andring: number | null
+  /** Vägningar i veckan. */
+  antal: number
+  /** Dagar i veckan som har varit (7 för hela veckor, färre för den pågående). */
+  av: number
+}
+
+/**
+ * Tabellen Vecka för vecka i Vikt: medel, ändring mot veckan före och vägningar (”5 av 7”).
+ * Veckorna anges med sina måndagar, i den ordning de ska visas.
+ */
+export function veckotabell(matningar: readonly Viktmatning[], mandagar: readonly Datum[], idag: Datum): Veckorad[] {
+  return mandagar.map((mandag) => {
+    const v = veckomedel(matningar, mandag)
+    const fore = veckomedel(matningar, laggTillDagar(mandag, -7))
+    const dagar = dagarMellan(mandag, idag) + 1
+    return {
+      mandag,
+      medel: v.medel,
+      andring: v.medel !== null && fore.medel !== null ? v.medel - fore.medel : null,
+      antal: v.antal,
+      av: Math.max(0, Math.min(7, dagar)),
+    }
+  })
+}
