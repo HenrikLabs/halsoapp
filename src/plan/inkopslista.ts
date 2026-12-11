@@ -278,3 +278,12 @@ export function inkopslistaSomText(lista: Pick<Inkopslista, 'sektioner' | 'kolla
   if (block.length === 0) return `${rubrik}\n\nListan är tom.`
   return `${rubrik}\n\n${block.join('\n\n')}`
 }
+
+/**
+ * Raden med mätare i Handlas sidhuvud: ”16 av 17 kvar ▬ 1 i korgen”.
+ * Kolla hemma räknas som kvar. Det som redan finns hemma räknas inte alls.
+ */
+export function handlaforlopp(lista: Pick<Inkopslista, 'kvar' | 'kollaHemma' | 'iKorgen'>): { kvar: number; av: number; iKorgen: number } {
+  const kvar = lista.kvar + lista.kollaHemma.length
+  return { kvar, av: kvar + lista.iKorgen.length, iKorgen: lista.iKorgen.length }
+}

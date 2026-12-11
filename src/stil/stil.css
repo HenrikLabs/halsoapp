@@ -4041,3 +4041,122 @@ li:has(> .radlank:active),
   border-radius: var(--r-grupp);
   background: var(--yta);
 }
+
+/* ---------- Handla (designrunda 2, 3.5) ---------- */
+.sidhuvud-knappar {
+  display: flex;
+  align-items: center;
+  margin-right: calc(-1 * var(--s-2));
+}
+
+.handla-forlopp {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--s-3);
+  margin: var(--s-3) var(--s-1) 0;
+  font-size: var(--t-etikett);
+}
+
+.handla-forlopp b {
+  font-weight: var(--v-halvfet);
+}
+
+.handla-sektion {
+  margin-top: var(--s-5);
+}
+
+/* Kategorirubriken med antal stannar kvar vid rullning */
+.handla-rubrik {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 calc(-1 * var(--sidmarginal));
+  padding: calc(env(safe-area-inset-top) + var(--s-2)) calc(var(--sidmarginal) + var(--s-1)) var(--s-2);
+  background: var(--bakgrund);
+}
+
+.handla-rubrik .sektionsrubrik {
+  margin: 0;
+}
+
+.handla-rubrik .antal {
+  color: var(--text-svag);
+  font-size: var(--t-etikett);
+}
+
+.lista.varor > li + li {
+  border-top: 0;
+}
+
+.lista.varor > li + li .varurad::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 56px;
+  right: 0;
+  border-top: 1px solid var(--linje);
+}
+
+.varurad {
+  position: relative;
+  min-height: 64px;
+}
+
+.varurad .cirkel {
+  width: 24px;
+  height: 24px;
+}
+
+.varor-i-kort {
+  padding: 0;
+  background: transparent;
+}
+
+.handla-hopfalld .radlank-text small {
+  -webkit-line-clamp: 1;
+}
+
+/* Avbockad vara: bocken syns, sedan glider raden ner och försvinner till I korgen */
+.lista.varor > li.glider {
+  animation: glid-till-korgen 450ms var(--easing) forwards;
+}
+
+@keyframes glid-till-korgen {
+  0%,
+  45% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lista.varor > li.glider {
+    animation: none;
+  }
+}
+
+.sida-med-flyt {
+  padding-bottom: calc(var(--s-6) + 72px);
+}
+
+.flytknapp.knapp-tonal {
+  min-height: 56px;
+  padding: 0 var(--s-5);
+}
+
+/* Den flytande knappen lyfts över Ångra-raden medan den visas */
+.flytknapp {
+  transition: transform var(--rorelse) var(--easing);
+}
+
+.sida:has(> .banner) .flytknapp {
+  transform: translateY(-64px);
+}

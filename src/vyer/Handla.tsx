@@ -1,6 +1,7 @@
 /**
  * Handla-fliken: inköpslistan i butikens ordning. Fungerar offline – allt ligger i telefonen.
- * Ett tryck bockar av en vara (den flyttas till I korgen), ett tryck till tar tillbaka den.
+ * Ett tryck bockar av en vara (den glider ner till I korgen, med Ångra), ett tryck till tar tillbaka den.
+ * Designrunda 2: tunn mätarrad i sidhuvudet och Lägg till vara alltid synlig nere till höger.
  */
 import { useCallback, useEffect, useState } from 'react'
 import { useFraga, useIdag } from '../app/hooks'
@@ -8,10 +9,11 @@ import { hashForVy } from '../app/navigering'
 import type { StadigDatabas } from '../db/databas'
 import { andraVarustatus, borjaOm, flyttaVara, laggTillEgenVara, laggTillInkopsstartdata, lasInkopsindata, sattPeriod } from '../db/inkop'
 import { Blad } from '../komponenter/Blad'
-import { IkonMeny, IkonPlus } from '../komponenter/Ikoner'
+import { Ikon, IkonPlus } from '../komponenter/Ikoner'
+import { Matare, Radlank } from '../komponenter/Byggstenar'
 import { Tomt } from '../komponenter/Tomt'
 import { arGiltigtDatum, formateraDatum } from '../lib/datum'
-import { byggInkopslista, forvaldPeriod, inkopslistaSomText, type Varurad } from '../plan/inkopslista'
+import { byggInkopslista, forvaldPeriod, handlaforlopp, inkopslistaSomText, type Varurad } from '../plan/inkopslista'
 import { delaText, kopieraText } from '../sakerhetskopia/dela'
 import { useAngra } from './vecka/stod'
 import { SondagRad } from './sondag/stod'
@@ -30,6 +32,7 @@ export function Handla({ db }: { db: StadigDatabas }) {
   const [visaKorg, setVisaKorg] = useState(false)
   const [visaHemma, setVisaHemma] = useState(false)
   const [delning, setDelning] = useState<string | null>(null)
+  const [glider, setGlider] = useState<ReadonlySet<string>>(new Set())
 
   useEffect(() => {
     void laggTillInkopsstartdata(db)
@@ -48,30 +51,82 @@ export function Handla({ db }: { db: StadigDatabas }) {
     else setDelning('Det gick varken att dela eller kopiera listan.')
   }
 
+  const forlopp = handlaforlopp(lista)
+  const menyval = (gor: () => void | Promise<void>) => {
+    setMeny(false)
+    void gor()
+  }
+  const kanDela = lista.kvar + lista.kollaHemma.length > 0
+
   async function tryck(r: Varurad) {
     if (lage === 'ordna') setFlytta(r)
     else if (lage === 'hemma') await andraVarustatus(db, r, { finnsHemma: !r.finnsHemma, avbockad: false })
     else if (r.finnsHemma) await andraVarustatus(db, r, { finnsHemma: false })
-    else await andraVarustatus(db, r, { avbockad: !r.avbockad })
+    else if (r.avbockad) await andraVarustatus(db, r, { avbockad: false })
+    else {
+      // Bocken syns först, sedan glider raden ner till I korgen (avsnitt 5 i designrunda 2).
+      if (glider.has(r.nyckel)) return
+      setGlider((g) => new Set(g).add(r.nyckel))
+      const lugn = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+      await new Promise((klar) => setTimeout(klar, lugn ? 0 : 450))
+      const andringar = await andraVarustatus(db, r, { avbockad: true })
+      setGlider((g) => {
+        const ny = new Set(g)
+        ny.delete(r.nyckel)
+        return ny
+      })
+      visa(`${r.namn.charAt(0).toUpperCase()}${r.namn.slice(1)} ligger i korgen`, andringar)
+    }
   }
 
-  const rad = (r: Varurad) => (
-    <li key={r.nyckel}>
-      <button type="button" className={`varurad${r.avbockad || r.finnsHemma ? ' avbockad' : ''}`} onClick={() => void tryck(r)}>
-        <span className={`cirkel${r.avbockad || r.finnsHemma ? ' cirkel-fylld' : ''}`} aria-hidden="true" />
-        <span className="varurad-namn">
-          {r.namn}
-          {(r.recept.length > 0 || r.aterkommande) && (
-            <small>{[r.aterkommande ? 'varje vecka' : null, ...r.recept].filter(Boolean).join(' · ')}</small>
-          )}
-        </span>
-        <span className="varurad-mangd siffror">{r.mangdtext}</span>
-      </button>
-    </li>
+  const rad = (r: Varurad) => {
+    const bockad = r.avbockad || r.finnsHemma || glider.has(r.nyckel)
+    return (
+      <li key={r.nyckel} className={glider.has(r.nyckel) ? 'glider' : undefined}>
+        <button type="button" className={`varurad${bockad ? ' avbockad' : ''}`} aria-pressed={bockad} onClick={() => void tryck(r)}>
+          <span className={`cirkel${bockad ? ' cirkel-fylld' : ''}`} aria-hidden="true" />
+          <span className="varurad-namn">
+            {r.namn}
+            {(r.recept.length > 0 || r.aterkommande) && (
+              <small>{[r.aterkommande ? 'varje vecka' : null, ...r.recept].filter(Boolean).join(' · ')}</small>
+            )}
+          </span>
+          <span className="varurad-mangd siffror">{r.mangdtext}</span>
+        </button>
+      </li>
+    )
+  }
+
+  const grupp = (id: string, namn: string, rader: Varurad[]) => (
+    <section key={id} className="sektion handla-sektion" aria-labelledby={`rubrik-${id}`}>
+      <div className="handla-rubrik">
+        <h2 id={`rubrik-${id}`} className="sektionsrubrik">
+          {namn}
+        </h2>
+        <span className="antal siffror">{rader.length}</span>
+      </div>
+      <ul className="lista varor">{rader.map(rad)}</ul>
+    </section>
+  )
+
+  const hopfalld = (id: string, ikon: 'korg' | 'kyl', titel: string, rader: Varurad[], oppen: boolean, vaxla: () => void) => (
+    <section className="sektion handla-hopfalld" aria-label={titel}>
+      <div className="kort radlista-kort">
+        <Radlank
+          ikon={ikon}
+          titel={titel}
+          sub={rader.map((r) => r.namn).join(', ')}
+          varde={String(rader.length)}
+          pil={oppen ? 'upp' : 'ner'}
+          onClick={vaxla}
+        />
+        {oppen && <ul className="lista varor varor-i-kort" id={id}>{rader.map(rad)}</ul>}
+      </div>
+    </section>
   )
 
   return (
-    <main className="sida">
+    <main className="sida sida-med-flyt">
       <SondagRad db={db} />
       <header className="sidhuvud">
         <div>
@@ -81,10 +136,27 @@ export function Handla({ db }: { db: StadigDatabas }) {
             {lista.tillagningar > 0 && ` · ${lista.tillagningar} ${lista.tillagningar === 1 ? 'rätt' : 'rätter'}`}
           </button>
         </div>
-        <button type="button" className="ikonknapp" onClick={() => setMeny(true)}>
-          <IkonMeny etikett="Meny" />
-        </button>
+        <div className="sidhuvud-knappar">
+          {kanDela && (
+            <button type="button" className="ikonknapp" aria-label="Dela listan" onClick={() => void dela()}>
+              <Ikon namn="dela" />
+            </button>
+          )}
+          <button type="button" className="ikonknapp" aria-label="Fler val" onClick={() => setMeny(true)}>
+            <Ikon namn="mer" />
+          </button>
+        </div>
       </header>
+
+      {forlopp.av > 0 && (
+        <div className="handla-forlopp siffror">
+          <span>
+            <b>{forlopp.kvar}</b> av {forlopp.av} kvar
+          </span>
+          <Matare tunn paBakgrund fyll={forlopp.iKorgen} max={forlopp.av} etikett={`${forlopp.iKorgen} av ${forlopp.av} i korgen`} />
+          <span className="svag">{forlopp.iKorgen} i korgen</span>
+        </div>
+      )}
 
       {lage !== 'handla' && (
         <div className="ruta ruta-info lagesruta">
@@ -97,141 +169,56 @@ export function Handla({ db }: { db: StadigDatabas }) {
 
       {tom && (
         <Tomt rubrik="Inköpslistan är tom" ikon="handla">
-          Listan skapas från det du planerar att laga i Vecka. Lägg till egna varor med plusknappen.
+          Listan skapas från det du planerar att laga i Vecka. Lägg till egna varor med knappen nere till höger.
         </Tomt>
       )}
       {lista.saknarRecept.length > 0 && (
         <p className="ruta">Receptet saknas för {lista.saknarRecept.join(', ')}. Ingredienserna kan inte räknas.</p>
       )}
-
-      {lista.sektioner.map((s) => (
-        <section key={s.kategoriId ?? 'utan'} className="sektion">
-          <h2 className="sektionsrubrik">{s.namn}</h2>
-          <ul className="lista varor">{s.rader.map(rad)}</ul>
-        </section>
-      ))}
-
-      {lista.kollaHemma.length > 0 && (
-        <section className="sektion">
-          <h2 className="sektionsrubrik">Kolla hemma</h2>
-          <ul className="lista varor">{lista.kollaHemma.map(rad)}</ul>
-        </section>
-      )}
-
-      <div className="knapprad">
-        <button type="button" className="knapp" onClick={() => setNy(true)}>
-          <IkonPlus /> Lägg till vara
-        </button>
-        {lista.kvar + lista.kollaHemma.length > 0 && (
-          <button type="button" className="knapp" onClick={() => void dela()}>
-            Dela lista
-          </button>
-        )}
-      </div>
       {delning && (
         <p className="ruta" role="status">
           {delning}
         </p>
       )}
 
-      {lista.iKorgen.length > 0 && (
-        <section className="sektion">
-          <button type="button" className="sektionslank" onClick={() => setVisaKorg(!visaKorg)} aria-expanded={visaKorg}>
-            <h2 className="sektionsrubrik">I korgen ({lista.iKorgen.length})</h2>
-            <span aria-hidden="true">{visaKorg ? '˄' : '˅'}</span>
-          </button>
-          {visaKorg && <ul className="lista varor">{lista.iKorgen.map(rad)}</ul>}
-        </section>
-      )}
-      {lista.finnsHemma.length > 0 && (
-        <section className="sektion">
-          <button type="button" className="sektionslank" onClick={() => setVisaHemma(!visaHemma)} aria-expanded={visaHemma}>
-            <h2 className="sektionsrubrik">Finns hemma ({lista.finnsHemma.length})</h2>
-            <span aria-hidden="true">{visaHemma ? '˄' : '˅'}</span>
-          </button>
-          {visaHemma && <ul className="lista varor">{lista.finnsHemma.map(rad)}</ul>}
-        </section>
-      )}
+      {lista.sektioner.map((s) => grupp(s.kategoriId ?? 'utan', s.namn, s.rader))}
+      {lista.kollaHemma.length > 0 && grupp('kolla-hemma', 'Kolla hemma', lista.kollaHemma)}
+
+      {lista.iKorgen.length > 0 && hopfalld('i-korgen', 'korg', 'I korgen', lista.iKorgen, visaKorg, () => setVisaKorg(!visaKorg))}
+      {lista.finnsHemma.length > 0 && hopfalld('finns-hemma', 'kyl', 'Finns hemma', lista.finnsHemma, visaHemma, () => setVisaHemma(!visaHemma))}
+
+      <button type="button" className="knapp knapp-tonal flytknapp" onClick={() => setNy(true)}>
+        <IkonPlus /> Lägg till vara
+      </button>
 
       {meny && (
         <Blad rubrik="Inköpslistan" onStang={() => setMeny(false)}>
-          <ul className="meny-lista">
+          <ul className="lista radlista blad-val">
             <li>
-              <button
-                type="button"
-                onClick={() => {
-                  setLage('hemma')
-                  setMeny(false)
-                }}
-              >
-                <span>
-                  Markera det som finns hemma
-                  <small>Inför handlingen</small>
-                </span>
-              </button>
+              <Radlank ikon="kyl" titel="Markera det som finns hemma" sub="Inför handlingen" pil="ingen" onClick={() => menyval(() => setLage('hemma'))} />
             </li>
             <li>
-              <button
-                type="button"
-                onClick={() => {
-                  setLage('ordna')
-                  setMeny(false)
-                }}
-              >
-                <span>
-                  Flytta varor mellan kategorier
-                  <small>Varan hamnar där även nästa gång</small>
-                </span>
-              </button>
+              <Radlank ikon="tagg" titel="Flytta varor mellan kategorier" sub="Varan hamnar där även nästa gång" pil="ingen" onClick={() => menyval(() => setLage('ordna'))} />
             </li>
-            {lista.kvar + lista.kollaHemma.length > 0 && (
+            {kanDela && (
               <li>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMeny(false)
-                    void dela()
-                  }}
-                >
-                  <span>
-                    Dela lista
-                    <small>Som text, t.ex. till en chatt</small>
-                  </span>
-                </button>
+                <Radlank ikon="dela" titel="Dela listan" sub="Som text, till exempel till en chatt" pil="ingen" onClick={() => menyval(() => void dela())} />
               </li>
             )}
             <li>
-              <button
-                type="button"
-                onClick={() => {
-                  setMeny(false)
-                  setPeriod(true)
-                }}
-              >
-                <span>Ändra period</span>
-              </button>
+              <Radlank ikon="kalender" titel="Ändra period" pil="ingen" onClick={() => menyval(() => setPeriod(true))} />
             </li>
             <li>
-              <button
-                type="button"
-                onClick={async () => {
-                  setMeny(false)
-                  visa('Listan börjar om', await borjaOm(db))
-                }}
-              >
-                <span>
-                  Börja om
-                  <small>Tar bort alla bockar inför nästa handling</small>
-                </span>
-              </button>
+              <Radlank
+                ikon="historik"
+                titel="Börja om"
+                sub="Tar bort alla bockar inför nästa handling"
+                pil="ingen"
+                onClick={() => menyval(async () => visa('Listan börjar om', await borjaOm(db)))}
+              />
             </li>
             <li>
-              <a href={hashForVy('installningar', 'inkop')}>
-                <span>
-                  Kategorier, basvaror och återkommande varor
-                  <small>Inställningar</small>
-                </span>
-              </a>
+              <Radlank ikon="installningar" titel="Kategorier, basvaror och återkommande varor" sub="Inställningar" href={hashForVy('installningar', 'inkop')} />
             </li>
           </ul>
         </Blad>
