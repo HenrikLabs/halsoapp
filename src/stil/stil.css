@@ -409,11 +409,21 @@ a:not([class]) {
   height: 20px;
 }
 
+/* Radikon: samma ikonbehållare som .ikonruta (40 × 40, neutral) */
 .radikon {
   display: grid;
   flex: none;
   place-items: center;
-  color: var(--text-svag);
+  width: var(--ikonruta);
+  height: var(--ikonruta);
+  border-radius: var(--r-falt);
+  background: var(--yta-hog);
+  color: var(--text);
+}
+
+.radikon .ikon {
+  width: 22px;
+  height: 22px;
 }
 
 .radtext {
@@ -3531,4 +3541,149 @@ li:has(> .radlank:active),
   .huvudbudskap .segment-knapp[aria-pressed='true'] {
     background: var(--yta-hogst);
   }
+}
+
+/* ---------- Idag (designrunda 2) ---------- */
+
+.hb-knapp {
+  margin-top: var(--s-4);
+}
+
+.hb-fot-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.hb-fot-text b {
+  font-weight: var(--v-halvfet);
+}
+
+.hb-fot > .ikon:last-child {
+  width: 20px;
+  height: 20px;
+  color: var(--text-svag);
+}
+
+.hb-fot .bockrund {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-rund);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.hb-fot .bockrund .ikon {
+  width: 18px;
+  height: 18px;
+}
+
+.huvudbudskap-bara-fot {
+  padding-top: var(--s-4);
+}
+
+/* Mat i dag: måltiderna och mätarna i samma kort */
+.matkort {
+  overflow: hidden;
+}
+
+.grupp-i-kort {
+  border-radius: 0;
+  background: transparent;
+}
+
+.grupp-i-kort > * + * {
+  border-top: 0;
+}
+
+.matkort-matare {
+  padding: var(--s-2) var(--s-4) var(--s-5);
+}
+
+.planrad-kcal {
+  font-size: var(--t-etikett);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.under-kort {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.under-kort .forklaring {
+  flex: 1;
+  padding-top: 0;
+}
+
+.under-kort > .knapp {
+  flex: none;
+  margin-top: var(--s-3);
+}
+
+/* Betygsfrågan som rad i Att göra */
+.lista > li.betygsrad {
+  padding: var(--s-2) var(--s-4) var(--s-2);
+}
+
+.betygsrad-huvud {
+  justify-content: flex-start;
+  gap: var(--s-3);
+  min-height: 56px;
+}
+
+.betygsrad-huvud p {
+  flex: 1;
+}
+
+.betygsrad .stjarnor {
+  justify-content: center;
+  margin: 0;
+}
+
+/* Gårdagens steg mot stegmålet */
+.lista > li.stegrad-idag {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 64px;
+  padding: var(--s-2) var(--s-4);
+}
+
+.stegrad-idag .matare-block {
+  flex: 1;
+  min-width: 0;
+}
+
+.passrad .knapp .ikon {
+  width: 18px;
+  height: 18px;
+}
+
+/* + Lägg till-arket */
+.blad-val {
+  background: transparent;
+}
+
+.blad .blad-val > li + li {
+  border-top: 0;
+}
+
+.blad-val > li {
+  padding: 0;
+}
+
+.blad-underrubrik {
+  margin: var(--s-5) var(--s-1) var(--s-2);
+  color: var(--text-svag);
+  font-size: var(--t-etikett);
+  font-weight: var(--v-halvfet);
+}
+
+.radlista-kort {
+  padding: 0 var(--s-4);
 }

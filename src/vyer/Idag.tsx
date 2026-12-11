@@ -5,13 +5,14 @@ import { morgonDatum } from '../db/dagslogg'
 import type { StadigDatabas } from '../db/databas'
 import { aktivtHuvudprogram, programvecka } from '../db/program'
 import type { Dagslogg } from '../db/typer'
-import { IkonBock, IkonInstallningar, IkonPil } from '../komponenter/Ikoner'
+import { Ikon, IkonBock, IkonInstallningar, IkonPil } from '../komponenter/Ikoner'
+import { Huvudbudskap, Radlank, Status, Statusrad } from '../komponenter/Byggstenar'
 import { Viktgraf } from '../komponenter/Viktgraf'
 import { dagarMellan, formateraDatum, isoVecka, laggTillDagar } from '../lib/datum'
 import { formateraHeltal, formateraVikt } from '../lib/tal'
 import { forandringstext, trendforandring, trendserie, trendVid, viktmatningar } from '../lib/vikt'
 import { Registrering, type Registreringslage } from './Registrering'
-import { MatIdag, AttGora, Betygsrad, Gardagen } from './IdagPlan'
+import { MatIdag, AttGora, Gardagen } from './IdagPlan'
 import { useAngra } from './vecka/stod'
 import { useSenasteSakerhetskopia } from '../komponenter/SparaSakerhetskopia'
 import { sedanText } from '../lib/text'
@@ -57,13 +58,12 @@ export function Idag({ db }: { db: StadigDatabas }) {
       <Sondagskort db={db} datum={datum} />
       {loggar && <Morgon loggar={loggar} datum={datum} onOppna={() => setRegistrering({ sort: 'morgon', idag: datum })} />}
       <AttGora db={db} idag={datum} />
-      <Betygsrad db={db} idag={datum} />
       <MatIdag db={db} idag={datum} />
       <AktivitetIdag db={db} idag={datum} />
       {loggar && morgonvarden(loggar, datum).vikt === null && morgonvarden(loggar, datum).steg === null && (
-        <section className="sektion">
+        <div className="sektion">
           <Trendkort loggar={loggar} datum={datum} />
-        </section>
+        </div>
       )}
       <Sakerhetskopiarad db={db} datum={datum} />
       {gardagen && <Gardagen db={db} idag={datum} datum={gardagen} kor={kor} onStang={() => setGardagen(null)} />}
@@ -90,39 +90,39 @@ function Morgon({ loggar, datum, onOppna }: { loggar: Dagslogg[]; datum: string;
 
   if (vikt === null && steg === null) {
     return (
-      <section className="sektion">
-        <button type="button" className="knapp knapp-primar knapp-bred knapp-stor" onClick={onOppna}>
+      <Huvudbudskap etikett="God morgon" rubrik="Vikt och gårdagens steg">
+        <Statusrad lodrat>
+          <Status ikon="vag" ton="svag">
+            Vikt i dag saknas
+          </Status>
+          <Status ikon="steg" ton="svag">
+            Steg i går saknas
+          </Status>
+        </Statusrad>
+        <button type="button" className="knapp knapp-primar knapp-bred knapp-stor hb-knapp" onClick={onOppna}>
           Registrera morgonen
         </button>
-        <p className="morgonrad-varden siffror">
-          <span>Vikt –</span>
-          <span>Steg i går –</span>
-        </p>
-      </section>
+      </Huvudbudskap>
     )
   }
 
   const rad = (
-    <button type="button" className="morgonrad" onClick={onOppna} aria-label="Ändra morgonens registrering">
-      <span className="morgonrad-text siffror">
-        {vikt !== null && steg !== null && (
-          <span className="bockrund">
-            <IkonBock />
-          </span>
-        )}
-        <span>
-          Vikt i morse {vikt === null ? '–' : formateraVikt(vikt)} · Steg i går {stegText}
+    <button type="button" className="hb-fot" onClick={onOppna} aria-label="Ändra morgonens registrering">
+      {vikt !== null && steg !== null ? (
+        <span className="bockrund">
+          <IkonBock />
         </span>
+      ) : (
+        <Ikon namn="morgon" />
+      )}
+      <span className="hb-fot-text siffror">
+        I morse <b>{vikt === null ? '–' : `${formateraVikt(vikt)} kg`}</b> · steg i går <b>{stegText}</b>
       </span>
       <IkonPil />
     </button>
   )
 
-  return (
-    <section className="sektion">
-      <Trendkort loggar={loggar} datum={datum} rad={rad} />
-    </section>
-  )
+  return <Trendkort loggar={loggar} datum={datum} rad={rad} />
 }
 
 /** Vikten i morse och stegen i går, som de visas på Idag. */
@@ -141,29 +141,24 @@ function Trendkort({ loggar, datum, rad }: { loggar: Dagslogg[]; datum: string; 
   const matningar = useMemo(() => viktmatningar(loggar), [loggar])
   const serie = useMemo(() => trendserie(matningar), [matningar])
   const trend = trendVid(serie, datum)
-  if (trend === null) return rad ? <div className="trendkort">{rad}</div> : null
+  if (trend === null) return rad ? <div className="huvudbudskap huvudbudskap-bara-fot">{rad}</div> : null
   const veckoforandring = trendforandring(serie, laggTillDagar(datum, -7), datum)
   const fran = laggTillDagar(datum, -13)
   const sistaVagning = matningar.filter((m) => m.datum <= datum).at(-1)?.datum
 
   return (
-    <div className="trendkort" role="group" aria-labelledby="rubrik-vikt">
-      <a className="sektionslank" href={hashForVy('utveckling', 'vikt')}>
-        <span id="rubrik-vikt">Trendvikt</span>
-        <IkonPil />
-      </a>
-      <p className="stortal siffror">
-        {formateraVikt(trend)}
-        <span className="stortal-enhet">kg</span>
-      </p>
-      {veckoforandring !== null && <p className="trendforandring">{forandringstext(veckoforandring)} senaste veckan</p>}
-      {sistaVagning && dagarMellan(sistaVagning, datum) > 3 && (
-        <p className="trendforandring">Senaste vägning {formateraDatum(sistaVagning, 'kort')}</p>
-      )}
+    <Huvudbudskap etikett="Trendvikt" href={hashForVy('utveckling', 'vikt')} tal={formateraVikt(trend)} enhet="kg">
+      <Statusrad lodrat>
+        {veckoforandring !== null && (
+          <Status ikon={veckoforandring < 0 ? 'nedat' : 'uppat'} ton="data">
+            {forandringstext(veckoforandring)} senaste veckan
+          </Status>
+        )}
+        {sistaVagning && dagarMellan(sistaVagning, datum) > 3 && <Status ton="svag">Senaste vägning {formateraDatum(sistaVagning, 'kort')}</Status>}
+      </Statusrad>
       <Viktgraf matningar={matningar} serie={serie} fran={fran} till={datum} kompakt />
-      <p className="graf-fot">Senaste 14 dagarna</p>
       {rad}
-    </div>
+    </Huvudbudskap>
   )
 }
 
@@ -185,7 +180,7 @@ function Sondagskort({ db, datum }: { db: StadigDatabas; datum: string }) {
         </span>
         <button
           type="button"
-          className="knapp knapp-primar"
+          className="knapp knapp-tonal"
           onClick={() => (kort.sort === 'fortsatt' ? gaTill('sondag') : void startaGenomgang(db, datum))}
         >
           {kort.sort === 'fortsatt' ? 'Fortsätt' : 'Starta'}
@@ -201,13 +196,9 @@ function Sakerhetskopiarad({ db, datum }: { db: StadigDatabas; datum: string }) 
   if (senaste === undefined || !behoverSakerhetskopia(senaste, datum)) return null
   return (
     <section className="sektion">
-      <a className="sektionslank" href={hashForVy('installningar')}>
-        <span>
-          Senaste säkerhetskopia: {sedanText(senaste, datum)}
-          <span className="svag"> · Spara nu</span>
-        </span>
-        <IkonPil />
-      </a>
+      <div className="kort radlista-kort">
+        <Radlank ikon="sakerhet" titel="Spara en säkerhetskopia" sub={`Senaste: ${sedanText(senaste, datum)}`} href={hashForVy('installningar')} />
+      </div>
     </section>
   )
 }

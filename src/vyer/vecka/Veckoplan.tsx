@@ -7,6 +7,7 @@ import type { Maltid, Maltidstyp, Pass } from '../../db/typer'
 import { PASSTYP_TEXT, passdetaljer, sorteraPass } from '../../traning/pass'
 import type { Dagslogg, Dagstagg } from '../../db/typer'
 import { Kvalitetspunkt } from '../../komponenter/Kvalitetspunkt'
+import { formateraKcal } from '../../lib/tal'
 import { dagkvalitet, dagkvalitetText } from '../../plan/datakvalitet'
 import type { Taggregler } from '../../plan/taggar'
 import { Taggblad, Taggtext, useTaggar, useTaggregler } from '../Taggblad'
@@ -390,12 +391,15 @@ function naringSaknas(maltid: Maltid, lage: Planlage): boolean {
 
 export function Maltidsrad({ typ, maltid, lage, onTryck }: { typ: Maltidstyp; maltid: Maltid | undefined; lage: Planlage; onTryck: () => void }) {
   const klass = !maltid ? 'tom' : maltid.status === 'planerad' ? 'planerat' : maltid.status === 'ej_aten' ? 'ej-aten' : ''
+  const n = maltid && maltid.status !== 'ej_aten' ? maltidsnaring(maltid, lage) : null
+  const kcal = n?.kcal ?? null
+  const ungefar = maltid?.status === 'planerad' || n?.grupp === 'uppskattat'
   return (
     <button type="button" className="planrad" onClick={onTryck}>
       <span className="planrad-typ">{MALTIDSNAMN[typ]}</span>
       <Markor status={markorstatus(maltid)} />
       <span className={`planrad-innehall ${klass}`}>
-        {maltid ? maltidsnamn(maltid, lage) : 'Inget planerat'}
+        {maltid ? maltidsnamn(maltid, lage) : 'Inte planerad'}
         {maltid && harPortionsstorlek(maltid.innehall) && maltid.portionsstorlek !== 1 && maltid.status !== 'ej_aten' && (
           <span className="svag siffror"> · {portionsstorlekText(maltid.portionsstorlek)} portion</span>
         )}
@@ -403,6 +407,16 @@ export function Maltidsrad({ typ, maltid, lage, onTryck }: { typ: Maltidstyp; ma
         {maltid?.status === 'ej_aten' && <span className="svag"> · åts inte</span>}
         {maltid?.planerat && <span className="svag"> · planerat {maltidsnamn({ innehall: maltid.planerat }, lage).toLocaleLowerCase('sv')}</span>}
       </span>
+      {!maltid ? (
+        <IkonPlus />
+      ) : (
+        kcal !== null && (
+          <span className={`planrad-kcal siffror${ungefar ? ' svag' : ''}`}>
+            {ungefar ? '≈ ' : ''}
+            {formateraKcal(kcal)}
+          </span>
+        )
+      )}
     </button>
   )
 }
