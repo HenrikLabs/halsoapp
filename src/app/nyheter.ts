@@ -11,6 +11,13 @@ export interface Nyhet {
 
 export const NYHETER: readonly Nyhet[] = [
   {
+    version: '0.8.1',
+    datum: '2026-12-11',
+    punkter: [
+      'Aktivitet visar ett förslag i taget, som Insikter. Nästa förslag visas när du har svarat på det första.',
+    ],
+  },
+  {
     version: '0.8.0',
     datum: '2026-12-11',
     punkter: [

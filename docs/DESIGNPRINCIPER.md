@@ -306,6 +306,7 @@ Varje vy byggs av samma få delar. Komponenterna ligger i `src/komponenter/Byggs
 - Tre nivåer: `--bakgrund` (sidan), `--yta` (kort och grupper), `--yta-hog` (inne i en yta: ikonrutor, spår i mätare, segment). `--yta-hogst` för det mörkaste spåret.
 - Inget kort i kort. En yta per grupp, inte en per rad.
 - Förslag (Insikter, söndagen, Aktivitet) är neutrala ytor med en ikon och en rubrik. Accentfärgen finns bara på knappen.
+- **Ett förslag i taget.** Finns flera förslag visas det första, med en rad om att fler väntar. Nästa visas när det första är besvarat. Då har vyn aldrig mer än en fylld knapp för förslag.
 - Varning (`--varning-yta`) bara för det som verkligen kräver uppmärksamhet, till exempel säkerhetskopian efter 7 dagar.
 
 ### 11.10 Textstorlekar

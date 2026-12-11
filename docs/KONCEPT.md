@@ -75,7 +75,7 @@ Träning och vanor har ingen egen flik. De finns där de behövs i vardagen, och
 | Idag | Dagens planerade pass med knappen **Klar** (ett tryck). **+ Pass** i rubriken och **+ Lägg till → Aktivitet** för ett oplanerat pass. Gårdagens steg med mätare mot stegmålet. |
 | Registreringen | ”Blev passet av i går?” om gårdagens pass inte redan är markerat. Gårdagens steg. |
 | Vecka | Planerade pass ligger på sina dagar. Träningsprogrammet lägger ut dem automatiskt. Flytta eller ta bort. |
-| Utveckling → Aktivitet | Veckans stegsnitt som stort tal med staplar per vecka, pass och minuter, förslag, fysiska tester. Vecka för vecka, träningsprogrammet och stegmålet ligger som rader med pil. Här godkänns progressionsförslag. |
+| Utveckling → Aktivitet | Veckans stegsnitt som stort tal med staplar per vecka, pass och minuter, förslag, fysiska tester. Vecka för vecka, träningsprogrammet och stegmålet ligger som rader med pil. Här godkänns förslag om stegmål och progression, ett i taget. |
 
 **Vanor**
 

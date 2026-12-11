@@ -13,7 +13,7 @@ import { Avsnitt, Ikonruta, Lank, Matarblock } from '../../komponenter/Byggstena
 import { laggTillDagar, type Datum } from '../../lib/datum'
 import { formateraHeltal } from '../../lib/tal'
 import { sorteraPass } from '../../traning/pass'
-import { stegforslag, stegmalVid } from '../../traning/stegmal'
+import { stegforslag, stegmalVid, type Stegforslag } from '../../traning/stegmal'
 import { useAngra } from '../vecka/stod'
 import { Passblad } from './Passblad'
 import { Passinnehall, usePassutlaggning } from './stod'
@@ -113,6 +113,11 @@ export function Stegforslag({ db, idag, programId }: { db: StadigDatabas; idag: 
     }, [db, idag, programId]),
   )
   if (!data || !programId) return null
+  return <Stegforslagskort db={db} idag={idag} programId={programId} forslag={data} />
+}
+
+/** Kortet för ett förslag om högre stegmål. Sparas bara om användaren trycker Höj. */
+export function Stegforslagskort({ db, idag, programId, forslag: data }: { db: StadigDatabas; idag: Datum; programId: string; forslag: Stegforslag }) {
   return (
     <div className="forslag" role="group" aria-label="Förslag på stegmål">
       <div className="forslag-huvud">

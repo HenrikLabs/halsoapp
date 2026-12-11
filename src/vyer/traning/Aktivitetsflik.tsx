@@ -8,7 +8,7 @@ import { useFraga, useIdag } from '../../app/hooks'
 import { hashForVy } from '../../app/navigering'
 import type { StadigDatabas } from '../../db/databas'
 import { aktivtHuvudprogram } from '../../db/program'
-import { avbojProgression, godkannProgression, lasProgressionsbeslut, laggUtProgramPaNytt, sparaTest, taBortTest } from '../../db/traning'
+import { avbojProgression, godkannProgression, lasProgressionsbeslut, lasStegforslagAvbojt, laggUtProgramPaNytt, sparaTest, taBortTest } from '../../db/traning'
 import type { Passmall, Testtyp, Traningsprogram } from '../../db/typer'
 import { Blad } from '../../komponenter/Blad'
 import { Ikon, IkonPasstyp, IkonPil } from '../../komponenter/Ikoner'
@@ -20,9 +20,10 @@ import { formateraDecimal, formateraHeltal, tolkaDecimal } from '../../lib/tal'
 import { formateraDistans, PASSTYP_TEXT, PASSTYPER } from '../../traning/pass'
 import { progressionsforslag, type Progressionsforslag } from '../../traning/progression'
 import { aktivitetsvecka, senasteVeckor, testgrupper, TESTTYPER, type Aktivitetsvecka } from '../../traning/statistik'
-import { stegmalVid } from '../../traning/stegmal'
+import { forslagITur } from '../../traning/forslag'
+import { stegforslag, stegmalVid } from '../../traning/stegmal'
 import { useAngra } from '../vecka/stod'
-import { Stegforslag } from './AktivitetIdag'
+import { Stegforslagskort } from './AktivitetIdag'
 import { ovningstext } from './Passblad'
 
 const ANTAL_VECKOR = 8
@@ -42,8 +43,11 @@ export function Aktivitetsflik({ db }: { db: StadigDatabas }) {
       ])
       const allaPass = await db.pass.where('status').equals('genomford').toArray()
       const aktiva = traningsprogram.filter((p) => !p.arkiverad)
-      const beslut = await lasProgressionsbeslut(db, aktiva.flatMap((p) => p.pass.map((m) => m.id)))
-      return { loggar, pass, program, aktiva, tester, allaPass, beslut }
+      const [beslut, stegAvbojt] = await Promise.all([
+        lasProgressionsbeslut(db, aktiva.flatMap((p) => p.pass.map((m) => m.id))),
+        lasStegforslagAvbojt(db),
+      ])
+      return { loggar, pass, program, aktiva, tester, allaPass, beslut, stegAvbojt }
     }, [db, idag]),
   )
   const { visa, kvitto } = useAngra(db)
@@ -61,6 +65,9 @@ export function Aktivitetsflik({ db }: { db: StadigDatabas }) {
     const f = progressionsforslag(m, data.allaPass, data.beslut[m.id] ?? null)
     return f ? [{ program: p, forslag: f }] : []
   }))
+  // Ett förslag i taget, som i Insikter: nästa visas när det första är besvarat.
+  const steg = huvud ? stegforslag(huvud, data.loggar.filter((l) => l.datum >= laggTillDagar(idag, -14) && l.datum < idag), idag, data.stegAvbojt) : null
+  const iTur = forslagITur(steg, forslag)
 
   // Veckan som visas stort: den här veckan, eller förra veckan på måndagen innan någon dag har räknats.
   const visad = veckor[0] && veckor[0].steg.dagar > 0 ? veckor[0] : (veckor[1] ?? veckor[0])
@@ -129,15 +136,18 @@ export function Aktivitetsflik({ db }: { db: StadigDatabas }) {
         ]}
       />
 
-      <div className="sektion">
-        <Stegforslag db={db} idag={idag} programId={huvud?.id ?? null} />
-      </div>
-
-      {forslag.length > 0 && (
-        <Avsnitt id="progression" titel="Förslag" antal={forslag.length}>
-          {forslag.map(({ program, forslag: f }) => (
-            <Progressionsrad key={f.mallId} db={db} program={program} forslag={f} idag={idag} />
-          ))}
+      {iTur.visas && (
+        <Avsnitt id="forslag" titel="Förslag">
+          {iTur.visas.typ === 'steg' && huvud
+            ? <Stegforslagskort db={db} idag={idag} programId={huvud.id} forslag={iTur.visas.forslag} />
+            : iTur.visas.typ === 'progression' && (
+              <Progressionsrad db={db} program={iTur.visas.forslag.program} forslag={iTur.visas.forslag.forslag} idag={idag} />
+            )}
+          {iTur.vantar > 0 && (
+            <p className="fotnot">
+              {iTur.vantar === 1 ? 'Ett förslag till väntar' : `${iTur.vantar} förslag till väntar`}. Det visas när du har svarat på det här.
+            </p>
+          )}
         </Avsnitt>
       )}
 

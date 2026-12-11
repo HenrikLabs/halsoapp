@@ -464,3 +464,8 @@ Ett tomt värde i inställningarna betyder *saknas*. Värdena kopieras till mål
 
 **Beslut:** Talen som byggstenarna visar och som inte fanns förut räknas i rena funktioner med tester: veckoremsan och veckosnittet (`plan/veckoremsa.ts`), planerade huvudmåltider (`sondag/flode.ts`), Handlas rad (`handlaforlopp` i `plan/inkopslista.ts`), Vikts vecka för vecka (`veckotabell` i `lib/vikt.ts`), mätarna för det som samlas in (`insikter/insamling.ts`) och påminnelsernas rubrik (`paminnelsedelar`). Inget av dem är en ny värdering.
 **Varför:** Regeln att all beräkning ska vara testade rena funktioner.
+
+### 2026-12-11 – Ett förslag i taget i Aktivitet
+
+**Beslut:** Utveckling → Aktivitet visar ett förslag i taget, som Insikter. Förslaget om stegmålet kommer först, sedan förslagen om träningsprogrammet i programmets ordning. Under kortet står hur många förslag som väntar. Nästa visas när det första är godkänt eller fått Inte nu. Ordningen räknas i `forslagITur` (`traning/forslag.ts`).
+**Varför:** Användarens svar på den öppna frågan efter designrunda 2. Två förslag samtidigt gav två fyllda knappar i samma vy, vilket bryter knapphierarkin.

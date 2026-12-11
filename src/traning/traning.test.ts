@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fiktivDagslogg, FIKTIVT_PROGRAM } from '../test/fiktivdata'
 import type { Pass, Passmall, Traningsprogram, Vana, Vanregistrering } from '../db/typer'
+import { forslagITur } from './forslag'
 import { formateraDistans, laggUtPass, nyttPass, omarkeradePass, passdetaljer, simDistansKm, tolkaPass, type Passfalt } from './pass'
 import { nastaSteg, progressionsforslag, tillampaProgression } from './progression'
 import { aktivitetsvecka, senasteVeckor, testgrupper } from './statistik'
@@ -154,6 +155,19 @@ describe('progression', () => {
     expect(efter.pass[0]).toEqual(MALL_PROMENAD)
     expect(efter.pass[1]?.ovningar[1]?.sekunder).toBe(25)
     expect(TRANINGSPROGRAM.pass[1]?.ovningar[1]?.sekunder).toBe(20)
+  })
+})
+
+describe('förslag i Aktivitet', () => {
+  const steg = { nuvarande: 8000, nytt: 8500, nadda: 11, kanda: 14 }
+  it('visar stegförslaget först och räknar resten som väntande', () => {
+    expect(forslagITur(steg, ['a', 'b'])).toEqual({ visas: { typ: 'steg', forslag: steg }, vantar: 2 })
+  })
+  it('visar första programförslaget när stegförslaget saknas', () => {
+    expect(forslagITur(null, ['a', 'b'])).toEqual({ visas: { typ: 'progression', forslag: 'a' }, vantar: 1 })
+  })
+  it('visar inget när det inte finns några förslag', () => {
+    expect(forslagITur(null, [])).toEqual({ visas: null, vantar: 0 })
   })
 })
 
