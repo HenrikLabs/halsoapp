@@ -3,6 +3,8 @@
 > Underlag för designfasen. Läs hela filen innan du tar fram visuella riktningar.
 > Sammanställt från Googles och Androids designriktlinjer, forskning om hälso- och viktappar och erfarenheter från prisbelönta appar i samma område.
 > Allt här är vägledning. Avvikelser går bra, men motivera dem och logga dem i `docs/BESLUT.md`.
+>
+> **Nya funktioner:** börja med avsnitt 11. Där står byggstenarna och reglerna från designrunda 2 (december 2026). De gäller före de allmänna råden i avsnitt 4–7 när de skiljer sig åt.
 
 ---
 
@@ -160,7 +162,7 @@ Sju punkter för veckan, fyllda eller tomma, plus "5 av 7". Ingen räknare som n
 - Näringsraden liten och dämpad.
 
 **Recept**
-- **Listan:** miniatyr (egen bild eller kategorisymbol) + namn + två nyckeluppgifter (tid, protein).
+- **Listan:** miniatyr (egen bild eller kategorisymbol, 40 px) + namn + två nyckeluppgifter (≈ kcal och tid).
 - **Kategorisymbolerna:** en konsekvent uppsättning, med samma form och storlek och var sin dämpad ton.
 - **Detaljvyn:** bild eller symbol överst, en rad med nyckeltal (kcal, protein, tid, portioner), portionsväljare, ingredienser och sedan instruktioner.
 
@@ -180,7 +182,7 @@ Sju punkter för veckan, fyllda eller tomma, plus "5 av 7". Ingen räknare som n
 - Lugn stegindikator ("Steg 2 av 5"), en huvudknapp per steg och ingen stress.
 
 **Inställningar**
-- Grupperade standardlistor. Här behövs ingen egen formgivning, bara konsekvens.
+- Grupperade rader med ikon, aktuellt värde och pil. Varje mål öppnar ett eget bottenark. Säkerhetskopian är en vanlig rad, men flyttar upp överst i varningsfärg efter 7 dagar utan kopia.
 
 **Tomma vyer**
 - En symbol, en mening och en handling. Vänliga och korta.
@@ -237,3 +239,100 @@ Visa varje riktning som skärmdumpar i mobilstorlek av **Idag** (efter registrer
 6. Klarar den kontrastkraven?
 
 Redovisa kort för- och nackdelar för varje riktning och rekommendera en.
+
+---
+
+## 11. Byggstenar och regler (designrunda 2)
+
+Varje vy byggs av samma få delar. Komponenterna ligger i `src/komponenter/Byggstenar.tsx`, stilen i `src/stil/stil.css` (avsnittet *Byggstenar*) och alla värden i `src/stil/tokens.css`. Skisser och skärmdumpar: `docs/design/runda2/` (`byggt/` visar hur det blev).
+
+**Ordningen i en vy:** huvudbudskap → nyckeltalsrad → avsnitt med rader → *Mer* med rader med pil. Sällan använda delar (formulär, historik, förklaringar) ligger ett tryck in, i ett bottenark eller på en undersida.
+
+### 11.1 Huvudbudskap (`Huvudbudskap`)
+
+- Överst i vyn, i en yta (`--yta`, rundning `--r-grupp`). En kort etikett, sedan **ett stort tal** (`--t-display`) med enheten liten bredvid.
+- Stort tal **bara där det finns ett verkligt nyckeltal**: trendvikt (Idag, Vikt, söndagen), takt (Insikter), steg per dag (Aktivitet), senaste midjemåttet (Mått). Annars en rubrik i stället för talet (”Första takten om cirka 5 dagar”, ”Inga mått än”).
+- Inget stort tal i Vecka (veckoremsan är huvudbudskapet), Handla (en tunn rad med mätare: ”16 av 17 kvar ▬ 1 i korgen”), Vanor och Inställningar.
+- Under talet: 1–2 **statusrader** (`Status`, `Statusrad`): text med ikon, inte chips. Förändring i datafärg (`ton="data"`), sekundärt dämpat (`ton="svag"`). Sedan vid behov en tidsväljare och en graf i samma yta.
+
+### 11.2 Nyckeltalsrad (`Nyckeltal`)
+
+- 2–4 celler i en yta med tunna avdelare: tal i halvfet med liten enhet, etikett under i `--t-liten`.
+- Okänt värde visas som ”–”, aldrig 0. Uppskattat får ≈ före talet.
+- `centrerad` för receptets rad (kcal, protein, tid, portioner), `rutnat` för två rader.
+
+### 11.3 Mätare (`Matare`, `Matarblock`, `MatarForklaring`)
+
+- Vågrät stapel för ”så här långt mot målet”: fylld del = känt, randig del = planerat, ram = målintervall, streck = ett målvärde.
+- `Matarblock` har en rad text ovanför: värdet till vänster, målet till höger.
+- Mätaren värderar aldrig: samma datafärg över, under och inom målet.
+- Används för mat i dag mot målet, steg i går mot stegmålet, planerade måltider, det som samlas in till insikterna och Handlas rad.
+
+### 11.4 Avsnitt (`Avsnitt`)
+
+- Rubrik i `--t-avsnitt` (16 px, halvfet) med ett antal i dämpad text efter (”Att göra 2”), och vid behov en textknapp till höger (”+ Pass”, ”Vecka”).
+- Innehållet i en yta. Korta listor i en yta står utan avdelare.
+- Långa listor med rubriker som ska synas vid rullning använder `klisterrubrik` (receptets Ingredienser och Gör så här, Handlas kategorier).
+
+### 11.5 Rad med pil (`Radlank`) och ikonruta (`Ikonruta`)
+
+- En rad är minst 56 px hög: ikonruta 40 × 40 (valfri), titel, en rad dämpad text under (högst två rader), värde till höger och en pil.
+- Pil åt höger = öppnar något (undersida eller bottenark). Pil ner/upp = fäller ut på plats. Ingen pil = gör något direkt.
+- Ikonrutan är neutral (`--yta-hog`). `handling` ger den en accentnyans, för rader som är en handling (påminnelser, + Lägg till-arkets val).
+- Allt som är ”mer om detta” blir rader med pil under ett avsnitt *Mer*, inte knappar.
+
+### 11.6 Bottenark (`Blad`)
+
+- Val och formulär öppnas nerifrån: + Lägg till, receptets meny ⋮, ett mål, ett nytt mått, en vanas fyra veckor.
+- Rubrik och stäng-kryss överst. Valen är rader med ikonruta. Huvudknappen (Spara) ligger sist i `blad-fot`, i full bredd.
+- Ett ark i taget: ett val i ett ark ersätter arket med nästa.
+
+### 11.7 Pillerform bara för det som går att trycka på (`Pill`)
+
+- Pillerform (helt rund) används bara för knappar, segment, filter och genvägar (”Kyl och frys 3”, ”Veckorapport”).
+- Status och fakta visas som text med ikon (`Status`), aldrig som piller eller chips.
+
+### 11.8 Knapphierarki
+
+- **Huvudknapp:** fylld (`knapp-primar`). **Högst en per vy**, för vyns viktigaste handling: Registrera morgonen, Börja laga, + Planera, Nästa, Spara.
+- **Sekundär:** tonad (`knapp-tonal`, och grundknappen `knapp` ser likadan ut): + Lägg till, Planera, Tillbaka, Lägg till vara.
+- **Tertiär:** text (`knapp-text`, `Lank`): Inte nu, Därför, + Test. Alla textknappar ser likadana ut, utan understrykning.
+- Ingen konturknapp. Fara (Ta bort, Ersätt min data) har egen ton (`knapp-fara`) och bekräftas alltid i ett andra steg.
+- Ikonknappar (`ikonknapp`) har 48 dp träffyta och en `aria-label`.
+- En knapp som alltid ska nås utan att rulla ligger i sidhuvudet eller som flytande knapp nere till höger (`flytknapp`, Handla). Den lyfts över Ångra-raden.
+
+### 11.9 Ytor
+
+- Tre nivåer: `--bakgrund` (sidan), `--yta` (kort och grupper), `--yta-hog` (inne i en yta: ikonrutor, spår i mätare, segment). `--yta-hogst` för det mörkaste spåret.
+- Inget kort i kort. En yta per grupp, inte en per rad.
+- Förslag (Insikter, söndagen, Aktivitet) är neutrala ytor med en ikon och en rubrik. Accentfärgen finns bara på knappen.
+- Varning (`--varning-yta`) bara för det som verkligen kräver uppmärksamhet, till exempel säkerhetskopian efter 7 dagar.
+
+### 11.10 Textstorlekar
+
+Sex steg, inga andra storlekar:
+
+| Token | Storlek | Används till |
+|---|---|---|
+| `--t-display` | 52 px | stora nyckeltal |
+| `--t-rubrik` | 28 px | sidans rubrik |
+| `--t-underrubrik` | 20 px | bladrubriker, stora värden i rader |
+| `--t-brod` / `--t-avsnitt` | 16 px | brödtext, radtitlar, avsnittsrubriker (halvfet) |
+| `--t-etikett` | 14 px | sekundär text, status |
+| `--t-liten` | 13 px | fotnoter, etiketter under nyckeltal. Ingen text är mindre. |
+
+Hierarki skapas med vikt (400, 500, 600) och dämpad färg, inte fler storlekar. Alla tal har `tabular-nums`.
+
+### 11.11 Rörelse
+
+- `--rorelse-kort` (150 ms) för tryck och färgbyten, `--rorelse` (220 ms) för in- och utfällning, `--rorelse-ark` (320 ms) för bottenark. `--easing` som standard, `--easing-fjader` för tryck och ark.
+- Rörelse bär information: en avbockad vara visar bocken och glider sedan ner till I korgen (450 ms) med Ångra, en dag i Vecka blinkar till när veckoremsan hoppar dit, det lilla toppfältet glider in när rubriken rullats bort.
+- Med `prefers-reduced-motion` blir alla tider 0 och animationerna tas bort.
+
+### 11.12 Övriga regler
+
+- **48 dp** träffyta för allt som går att trycka på, även små plus och kryssrutor.
+- **Grafer:** trenden i datafärg, vägningar som dämpade punkter, mål som streck eller band, den aktuella veckan mörkare i stapeldiagram. En förklaring under grafen när mer än en form används.
+- **Ja, nej och inte registrerat** har olika form (fylld, ring, streckad ring), inte bara färg.
+- **Mörkt läge och nästan ingen data** kontrolleras för varje ny vy. Tomt läge: en rubrik som säger när något kommer, eller en mening och en handling.
+- **Nya sammanfattningar** (tal som räknas fram för en byggsten) skrivs som rena funktioner med tester.

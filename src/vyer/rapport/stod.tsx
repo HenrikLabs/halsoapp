@@ -76,8 +76,11 @@ function useRapporttext(db: StadigDatabas, mandag: Datum) {
   return { text, andra, sparaNu: (t: Rapporttext) => sattMeta(db, rapporttextNyckel(mandag), t) }
 }
 
-/** Fält för reflektion och frågor, Dela och Kopiera, och förhandsvisning av rapporten. */
-export function RapportPanel({ db, rapport }: { db: StadigDatabas; rapport: Veckorapport }) {
+/**
+ * Fält för reflektion och frågor, Dela och Kopiera, och förhandsvisning av rapporten.
+ * `iFlode`: i söndagsgenomgången är Nästa stegets huvudknapp, så Dela blir tonad.
+ */
+export function RapportPanel({ db, rapport, iFlode = false }: { db: StadigDatabas; rapport: Veckorapport; iFlode?: boolean }) {
   const { text, andra, sparaNu } = useRapporttext(db, rapport.mandag)
   const [meddelande, setMeddelande] = useState<string | null>(null)
   const [visa, setVisa] = useState(false)
@@ -123,7 +126,7 @@ export function RapportPanel({ db, rapport }: { db: StadigDatabas; rapport: Veck
           />
         </label>
         <div className="knapprad">
-          <button type="button" className="knapp knapp-primar" onClick={() => void dela()}>
+          <button type="button" className={iFlode ? 'knapp knapp-tonal' : 'knapp knapp-primar'} onClick={() => void dela()}>
             Dela
           </button>
           <button type="button" className="knapp" onClick={() => void kopiera()}>

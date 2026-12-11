@@ -443,3 +443,24 @@ Ett tomt värde i inställningarna betyder *saknas*. Värdena kopieras till mål
 **Beslut:** Tips som inte ändrar något (datakvalitet, följsamhet, aktivitet) behåller Uppfattat / Påminn nästa vecka.
 **Varför:** Användaren bekräftade avvikelsen från INSIKTER efter fas 7c.
 
+
+### 2026-12-11 – Designrunda 2: samma byggstenar i alla vyer
+
+**Beslut:** Alla vyer byggs av samma byggstenar: huvudbudskap (stort tal bara där det finns ett verkligt nyckeltal), nyckeltalsrad, mätare, avsnitt, rader med pil och ikonruta, och bottenark för val och formulär. Status är text med ikon i stället för chips. Pillerform bara för det som går att trycka på. Knapphierarkin har tre nivåer: fylld huvudknapp (högst en per vy), tonad sekundär och text. Konturknappen tas bort och grundknappen blir tonad. Alla textknappar ser likadana ut, utan understrykning. Reglerna står i `docs/DESIGNPRINCIPER.md`, avsnitt 11, och skärmdumpar av resultatet i `docs/design/runda2/byggt/`.
+**Varför:** Användarens godkännande av den reviderade designrunda 2. Vyerna hade vuxit funktion för funktion och såg olika ut för samma sak. Med samma delar överallt blir det viktiga lättare att hitta, och nya funktioner får en färdig form.
+
+### 2026-12-11 – Designrunda 2: rättningar och svar
+
+**Beslut:**
+- Vecka: **+ Planera** är vyns enda fyllda knapp. Dagrubrikerna har en diskret plusknapp (48 dp) som öppnar + Lägg till. Arket har också **Laga**. Veckoremsan visar kcal bara för dagar som varit och i dag.
+- Förslagskortet (Insikter, söndagen, Aktivitet) är neutralt med ikon. Accentfärgen bara på knappen.
+- Handla: **Lägg till vara** syns alltid som flytande knapp nere till höger. Avbockade varor glider ner till I korgen med Ångra. Rätternas namn under varorna visas bara när det väljs i menyn ⋮.
+- Säkerhetskopian är en vanlig rad i Inställningar och flyttar upp överst i varningsfärg efter 7 dagar utan kopia.
+- Vanor har inget stort tal. Fyraveckorsrutnätet ligger i detaljvyn för varje vana.
+- Morgonregistreringen, måltidsbladet och kokläget följer samma byggstenar.
+**Varför:** Användarens svar och rättningar till det reviderade förslaget.
+
+### 2026-12-11 – Nya sammanfattningar som rena funktioner
+
+**Beslut:** Talen som byggstenarna visar och som inte fanns förut räknas i rena funktioner med tester: veckoremsan och veckosnittet (`plan/veckoremsa.ts`), planerade huvudmåltider (`sondag/flode.ts`), Handlas rad (`handlaforlopp` i `plan/inkopslista.ts`), Vikts vecka för vecka (`veckotabell` i `lib/vikt.ts`), mätarna för det som samlas in (`insikter/insamling.ts`) och påminnelsernas rubrik (`paminnelsedelar`). Inget av dem är en ny värdering.
+**Varför:** Regeln att all beräkning ska vara testade rena funktioner.

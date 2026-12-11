@@ -673,3 +673,19 @@ SKISS_PAKET=<mapp med node_modules> node docs/design/runda2/skisskod/skisser.mjs
 **PDF:en** skapas med `SKISS_PAKET=<mapp med node_modules> node docs/design/runda2/skisskod/dokument.mjs` (kräver paketet `marked`). Den läser README och bilderna, så den ska skapas om när de ändras.
 
 **Före:** tas från den riktiga appen (`npm run dev`) med ett skript som först fyller appen med den påhittade datan. Skriptet ligger utanför repot. Alla bilder är komprimerade till 128 färger för att hålla nere storleken.
+
+---
+
+## Byggt (version 0.8.0)
+
+Rundan är byggd enligt avsnitt 2–6 och svaren och rättningarna ovan. Skärmdumpar av den byggda appen ligger i [`byggt/`](byggt/), i ljust och mörkt läge (`-ljust`, `-morkt`) och för de viktigaste vyerna även med nästan ingen data (`-vecka1`). Datan är påhittad.
+
+| Ljust | Mörkt |
+|---|---|
+| ![Idag](byggt/idag-ljust.png) | ![Idag](byggt/idag-morkt.png) |
+| ![Vecka](byggt/vecka-ljust.png) | ![Vecka](byggt/vecka-morkt.png) |
+| ![Handla](byggt/handla-ljust.png) | ![Handla](byggt/handla-morkt.png) |
+| ![Recept](byggt/recept-ljust.png) | ![Recept](byggt/recept-morkt.png) |
+| ![Insikter](byggt/insikter-ljust.png) | ![Insikter](byggt/insikter-morkt.png) |
+
+Byggstenarna och reglerna för nya funktioner står i [`docs/DESIGNPRINCIPER.md`](../../DESIGNPRINCIPER.md), avsnitt 11.

@@ -193,7 +193,7 @@ function StegRapport({ db, flode }: { db: StadigDatabas; flode: Sondagsflode }) 
         Skriv gärna en rad om veckan och det du undrar över. Tryck sedan <strong>Dela</strong> och välj din AI-coach, eller <strong>Kopiera</strong> och klistra
         in.
       </p>
-      <RapportPanel db={db} rapport={rapport} />
+      <RapportPanel db={db} rapport={rapport} iFlode />
     </>
   )
 }

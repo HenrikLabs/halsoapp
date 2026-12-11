@@ -494,10 +494,11 @@ a:not([class]) {
   gap: var(--s-2);
   min-height: var(--tryckyta);
   padding: 0 var(--s-5);
-  border: 1px solid var(--kontur);
+  /* Knapphierarki (designrunda 2): fylld huvudknapp, tonad sekundär, text. Grundknappen är tonad. */
+  border: 1px solid transparent;
   border-radius: var(--r-rund);
-  background: transparent;
-  color: var(--accent);
+  background: var(--accent-yta);
+  color: var(--pa-accent-yta);
   font-size: 0.9375rem;
   font-weight: var(--v-halvfet);
   line-height: 1.2;

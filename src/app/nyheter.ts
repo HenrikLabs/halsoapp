@@ -11,6 +11,19 @@ export interface Nyhet {
 
 export const NYHETER: readonly Nyhet[] = [
   {
+    version: '0.8.0',
+    datum: '2026-12-11',
+    punkter: [
+      'Ny form i hela appen: det viktigaste står överst som ett stort tal eller en rubrik, sedan nyckeltal, mätare och rader. Mer sällan använda delar ligger ett tryck in.',
+      'Idag: God morgon-kortet före registreringen, mätare för energi och protein, och + Lägg till för extra, alkohol, mellanmål, aktivitet, laga och markera dag.',
+      'Vecka: en remsa med veckans dagar överst. Dagar som varit fälls ihop. Plus i varje dagrubrik.',
+      'Handla: hur mycket som är kvar överst, Lägg till vara syns alltid och avbockade varor glider ner till I korgen med Ångra.',
+      'Recept: Planera och Börja laga längst ner, övrigt i menyn ⋮. Kokläget i samma stil.',
+      'Utveckling: Vikt, Aktivitet och Mått med stort tal och graf, Vanor med fyra veckor per vana.',
+      'Inställningar som grupperade rader. Varje mål ändras i ett eget ark. Säkerhetskopian flyttar upp överst efter 7 dagar.',
+    ],
+  },
+  {
     version: '0.7.1',
     datum: '2026-12-10',
     punkter: [
