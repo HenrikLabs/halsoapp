@@ -79,9 +79,15 @@ p {
   white-space: nowrap;
 }
 
+/* Alla textknappar och länkar ser likadana ut: accentfärg, halvfet, ingen understrykning (designrunda 2). */
 a {
   color: var(--accent);
-  text-underline-offset: 0.15em;
+  text-decoration: none;
+}
+
+/* Länk i löptext: halvfet i stället för understruken */
+a:not([class]) {
+  font-weight: var(--v-halvfet);
 }
 
 /* Ikoner: Material Symbols Rounded, 24 px */
@@ -1692,7 +1698,7 @@ select.inmatning {
   font-variant-numeric: tabular-nums;
 }
 
-.nyckeltal {
+.naringstal {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: var(--s-1);
@@ -1703,7 +1709,7 @@ select.inmatning {
   font-variant-numeric: tabular-nums;
 }
 
-.nyckeltal strong {
+.naringstal strong {
   display: block;
   font-size: 1.25rem;
   font-weight: var(--v-halvfet);
@@ -1711,14 +1717,14 @@ select.inmatning {
   white-space: nowrap;
 }
 
-.nyckeltal strong small {
+.naringstal strong small {
   font-size: 0.75em;
   font-weight: var(--v-medel);
   color: var(--text-svag);
   letter-spacing: 0;
 }
 
-.nyckeltal span {
+.naringstal span {
   color: var(--text-svag);
   font-size: var(--t-liten);
 }
@@ -2376,44 +2382,66 @@ select.inmatning {
 
 /* ---------- Söndagsgenomgången: lugn stegindikator ---------- */
 
+.stegtopp {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--t-etikett);
+}
+
+.stegtopp .tillbaka {
+  margin-bottom: 0;
+}
+
+/* Stegindikator med stegens namn under strecken */
 .stegrad {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 6px;
-  margin: 0 0 var(--s-5);
+  margin: var(--s-1) 0 var(--s-4);
   padding: 0;
   list-style: none;
 }
 
 .stegrad li {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--yta-hogst);
+  padding-top: 10px;
+  background: linear-gradient(var(--yta-hogst), var(--yta-hogst)) top / 100% 5px no-repeat;
+  color: var(--text-svag);
+  font-size: var(--t-liten);
+}
+
+.stegrad li > span[aria-hidden] {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .stegrad li.gjort {
-  background: var(--gran-200);
+  background-image: linear-gradient(var(--gran-200), var(--gran-200));
 }
 
 .stegrad li.aktivt {
-  background: var(--accent);
+  background-image: linear-gradient(var(--accent), var(--accent));
+  color: var(--text);
+  font-weight: var(--v-halvfet);
 }
 
 @media (prefers-color-scheme: dark) {
   .stegrad li.gjort {
-    background: var(--gran-500);
+    background-image: linear-gradient(var(--gran-500), var(--gran-500));
   }
 }
 
+/* Stegknappar: en huvudknapp som säger vad som kommer, Tillbaka som sekundär */
 .stegknappar {
   display: flex;
-  justify-content: flex-end;
   gap: var(--s-3);
-  margin-top: var(--s-5);
+  margin-top: var(--s-6);
 }
 
 .stegknappar .knapp-primar {
-  min-width: 8rem;
+  flex: 1;
 }
 
 .rapporttext {
@@ -2531,13 +2559,33 @@ select.inmatning {
   color: var(--fel);
 }
 
-/* Förslag (stegmål, progression): lugn yta, aldrig varningsfärg */
+/* Förslag (insikter, stegmål, progression): neutralt kort med ikon. Accentfärg bara på knapparna. */
 .forslag {
   margin-bottom: var(--s-3);
-  padding: var(--s-3) var(--s-4);
+  padding: var(--s-4) var(--s-5);
   border-radius: var(--r-grupp);
-  background: var(--accent-yta);
-  color: var(--pa-accent-yta);
+  background: var(--yta);
+  box-shadow: inset 0 0 0 1px var(--avdelare);
+  color: var(--text);
+}
+
+.forslag-huvud {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: var(--tryckyta);
+  margin: calc(-1 * var(--s-3)) 0 0;
+}
+
+.forslag-huvud > .ikon {
+  width: 22px;
+  height: 22px;
+  color: var(--text);
+}
+
+.forslag p.forslag-rubrik {
+  flex: 1;
+  font-weight: var(--v-halvfet);
 }
 
 .forslag p {
@@ -2547,10 +2595,6 @@ select.inmatning {
 .forslag .knapprad {
   flex-direction: row;
   margin-top: var(--s-2);
-}
-
-.forslag .knapp-text {
-  color: var(--pa-accent-yta);
 }
 
 /* Staplar för steg per vecka: neutral datafärg, inga värderande färger */
@@ -3197,8 +3241,11 @@ button.hb-etikett {
 }
 
 .radlank-text small {
-  display: block;
+  display: -webkit-box;
   margin-top: 2px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--text-svag);
   font-size: var(--t-etikett);
 }
@@ -3325,4 +3372,163 @@ li:has(> .radlank:active),
   bottom: calc(var(--meny-hojd) + env(safe-area-inset-bottom) + var(--s-4));
   z-index: 9;
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.16);
+}
+
+/* Insikter: förändringar som tal med två staplar, och det som samlas in */
+.sektion-nara {
+  margin-top: var(--s-3);
+}
+
+.hb-segment {
+  margin-top: var(--s-4);
+}
+
+.huvudbudskap .viktgraf {
+  margin-top: var(--s-3);
+}
+
+.huvudbudskap .matare-block {
+  margin-top: var(--s-3);
+}
+
+.lista.kort {
+  padding: var(--s-1) 0;
+}
+
+/* Korta listor i kort står utan avdelare (UI 7) */
+.lista.kort > li + li {
+  border-top: 0;
+}
+
+.jamforelse,
+.insamling {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 64px;
+  padding: var(--s-3) 0;
+}
+
+.jamforelse-text,
+.insamling-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.jamforelse-text small,
+.insamling-text small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-svag);
+  font-size: var(--t-etikett);
+  font-variant-numeric: tabular-nums;
+}
+
+.jamforelse-text b {
+  color: var(--text);
+  font-weight: var(--v-halvfet);
+}
+
+.jamforelse-staplar {
+  display: flex;
+  flex: 0 0 34%;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.jamforelse-staplar > i {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+}
+
+.insamling-huvud {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin-bottom: 6px;
+}
+
+.insamling-huvud .svag {
+  color: var(--text-svag);
+  font-size: var(--t-etikett);
+  text-align: right;
+}
+
+.insamling-text .matare {
+  margin-bottom: 4px;
+}
+
+.insikt-noter p {
+  margin: 0 var(--s-1) var(--s-2);
+}
+
+.blad .matare-block {
+  margin: var(--s-3) 0;
+}
+
+.blad-grupp {
+  margin-top: var(--s-4);
+}
+
+.blad-text p {
+  margin: 0 0 var(--s-3);
+}
+
+/* Kort med text och mätare (söndagen, Insikter) */
+.kort-text {
+  padding: var(--s-4) var(--s-5);
+}
+
+.kort-text > p {
+  margin: 0;
+}
+
+.kort-text > p + p,
+.kort-text > .statusrad + p {
+  margin-top: var(--s-2);
+}
+
+.kort-text > .statusrad:first-child {
+  margin-top: 0;
+}
+
+.kort-text .fotnot {
+  margin: var(--s-3) 0 0;
+}
+
+/* Vana i söndagen: namn, veckans punkter och antal */
+.vanrad-kort {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 56px;
+}
+
+.vanrad-namn {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.vanrad-antal {
+  flex: none;
+  min-width: 3.2em;
+  color: var(--text-svag);
+  font-size: var(--t-etikett);
+  text-align: right;
+}
+
+.forklaring .vanpunkter {
+  display: inline-flex;
+}
+
+@media (prefers-color-scheme: dark) {
+  /* I mörkt läge är det valda segmentet ljusare än spåret även inne i ett kort */
+  .kort .segment-knapp[aria-pressed='true'],
+  .huvudbudskap .segment-knapp[aria-pressed='true'] {
+    background: var(--yta-hogst);
+  }
 }

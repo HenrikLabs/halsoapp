@@ -18,7 +18,7 @@ import { STANDARD_TAGGREGLER, taggarIIntervall, taggarPa, type Taggregler } from
 import { sorteraPass } from '../traning/pass'
 import { aktivitetsvecka, type Aktivitetsvecka } from '../traning/statistik'
 import { stegmalVid } from '../traning/stegmal'
-import { vanvecka } from '../traning/vanor'
+import { vanvecka, type Vanpunkt } from '../traning/vanor'
 
 export interface Rapportindata {
   dagsloggar: readonly Dagslogg[]
@@ -50,6 +50,8 @@ export interface Rapportvana {
   /** Dagar då vanan var aktiv och som kunnat registreras. */
   dagar: number
   registrerade: number
+  /** En punkt per dag, måndag–söndag. */
+  punkter: Vanpunkt[]
 }
 
 export interface Rapporttraning {
@@ -199,7 +201,7 @@ function samlaTraning(d: Rapportindata, mandag: Datum, sondag: Datum, idag: Datu
     .sort((a, b) => a.ordning - b.ordning)
     .map((v) => {
       const vv = vanvecka(v, d.vanregistreringar ?? [], mandag, slut)
-      return { namn: v.namn, ja: vv.ja, dagar: vv.dagar, registrerade: vv.registrerade }
+      return { namn: v.namn, ja: vv.ja, dagar: vv.dagar, registrerade: vv.registrerade, punkter: vv.punkter }
     })
   return {
     stegmal: stegmal(sondag) ?? stegmal(mandag),

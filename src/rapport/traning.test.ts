@@ -72,8 +72,8 @@ describe('träning i veckorapporten', () => {
 
   it('vanor räknas på de dagar de var aktiva, söndagen väntar', () => {
     expect(r.traning.vanor).toEqual([
-      { namn: 'Testvana ett', ja: 5, dagar: 6, registrerade: 6 },
-      { namn: 'Testvana två', ja: 1, dagar: 3, registrerade: 1 },
+      { namn: 'Testvana ett', ja: 5, dagar: 6, registrerade: 6, punkter: ['ja', 'ja', 'nej', 'ja', 'ja', 'ja', 'utanfor'] },
+      { namn: 'Testvana två', ja: 1, dagar: 3, registrerade: 1, punkter: ['utanfor', 'utanfor', 'utanfor', 'ja', 'okant', 'okant', 'utanfor'] },
     ])
   })
 

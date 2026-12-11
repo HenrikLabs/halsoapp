@@ -16,7 +16,7 @@ export function nastaDelmal(trend: number, malvikt: number | null): number | nul
 }
 
 export type Prognos =
-  | { sort: 'visas'; delmal: number; fran: Datum; till: Datum | null; text: string }
+  | { sort: 'visas'; delmal: number; fran: Datum; till: Datum | null; text: string; /** ”vecka 2–4” */ period: string }
   | { sort: 'vantar'; delmal: number | null; text: string }
 
 /** ”vecka 12–16 (mars–april)”, med år när perioden inte ligger i år. */
@@ -61,5 +61,6 @@ export function beraknaPrognos(u: Prognosunderlag, idag: Datum): Prognos {
     fran,
     till,
     text: `${formateraVikt(delmal)} kg: troligen ${periodtext(fran, till, idag)}.`,
+    period: periodtext(fran, till, idag),
   }
 }

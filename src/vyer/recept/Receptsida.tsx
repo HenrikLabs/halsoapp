@@ -182,7 +182,7 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
         <h2 id="rubrik-naring" className="sektionsrubrik">
           Näring per portion · uppskattad
         </h2>
-        <div className="nyckeltal">
+        <div className="naringstal">
           {(
             [
               ['kcal', n.kcal === null ? null : formateraKcal(n.kcal), ''],
