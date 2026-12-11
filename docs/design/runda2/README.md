@@ -3,6 +3,8 @@
 > Steg 1 av designrunda 2. Underlag för beslut – inget i appen är ändrat ännu.
 > Färger och typsnitt från designfasen ligger kvar. Den här rundan handlar om **vad som visas var, i vilken ordning och i vilken form**.
 > All data i bilderna är påhittad.
+>
+> **Allt i en fil:** [`designrunda-2.pdf`](designrunda-2.pdf) har hela texten och alla bilder, med före och efter sida vid sida. Den kan laddas upp direkt hos en AI-assistent.
 
 ## Innehåll
 
@@ -383,5 +385,7 @@ SKISS_PAKET=<mapp med node_modules> node docs/design/runda2/skisskod/skisser.mjs
 
 - `komponenter.mjs` – de sju byggstenarna, stilmallen och graferna
 - `skisser.mjs` – varje vy och bildtagningen
+
+**PDF:en** skapas med `SKISS_PAKET=<mapp med node_modules> node docs/design/runda2/skisskod/dokument.mjs` (kräver paketet `marked`). Den läser README och bilderna, så den ska skapas om när de ändras.
 
 **Före:** tas från den riktiga appen (`npm run dev`) med ett skript som först fyller appen med den påhittade datan. Skriptet ligger utanför repot. Bilderna är komprimerade till 128 färger för att hålla nere storleken.
