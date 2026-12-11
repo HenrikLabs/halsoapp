@@ -10,6 +10,7 @@ import { CSVTYP, delaFil, laddaNer, skapaTextfil } from '../sakerhetskopia/dela'
 import { lasPlanlage } from '../plan/andringar'
 import { historikCsv, kroppsmattCsv, traningCsv } from '../rapport/csv'
 import { KopieraInstruktion } from './recept/KopieraInstruktion'
+import { Avsnitt, Radlank } from '../komponenter/Byggstenar'
 
 export function ImportExport({ db }: { db: StadigDatabas }) {
   const datum = useIdag()
@@ -68,47 +69,66 @@ export function ImportExport({ db }: { db: StadigDatabas }) {
 
   return (
     <>
-      <p className="brodtext">Recept från AI-coachen, dagslogg i radformat eller filer. Du granskar allt innan något sparas. Historiken (en rad per dag), kroppsmåtten och träningspassen exporteras som CSV-filer som öppnas i Excel eller Google Kalkylark.</p>
-      <div className="knapprad">
-        <a className="knapp knapp-primar" href={hashForVy('importera')}>
-          Importera
-        </a>
-        <KopieraInstruktion />
-        <button type="button" className="knapp" disabled={aktiva.length === 0} onClick={() => void exportera()}>
-          Exportera receptbiblioteket
-        </button>
-        <button type="button" className="knapp" onClick={() => void exporteraHistorik()}>
-          Exportera historik (CSV)
-        </button>
-        {vantande && (
-          <>
-            <button type="button" className="knapp knapp-primar" onClick={() => void dela(vantande, 'Filen är delad.')}>
-              Dela nu
-            </button>
-            <button
-              type="button"
-              className="knapp knapp-text"
-              onClick={() => {
-                vantande.forEach(laddaNer)
-                setVantande(null)
-                setMeddelande(vantande.length === 1 ? 'Filen är nedladdad. Du hittar den i Nedladdningar.' : 'Filerna är nedladdade. Du hittar dem i Nedladdningar.')
-              }}
-            >
-              Ladda ner i stället
-            </button>
-          </>
-        )}
-        {exempel > 0 && (
+      <Avsnitt id="importera" titel="Importera">
+        <ul className="lista radlista radlista-kort">
+          <li>
+            <Radlank ikon="importera" titel="Importera" sub="Recept, veckomeny, dagslogg, träningsprogram. Du granskar allt innan något sparas." href={hashForVy('importera')} />
+          </li>
+          <li>
+            <KopieraInstruktion variant="rad" />
+          </li>
+        </ul>
+      </Avsnitt>
+      <Avsnitt id="exportera" titel="Exportera">
+        <ul className="lista radlista radlista-kort">
+          <li>
+            <Radlank
+              ikon="exportera"
+              titel="Receptbiblioteket"
+              sub={aktiva.length === 0 ? 'Inga recept att exportera' : `${aktiva.length} recept som text, utan bilder`}
+              pil="ingen"
+              onClick={aktiva.length === 0 ? undefined : () => void exportera()}
+            />
+          </li>
+          <li>
+            <Radlank ikon="exportera" titel="Historik (CSV)" sub="En rad per dag, plus kroppsmått och träningspass. Öppnas i Excel eller Google Kalkylark." pil="ingen" onClick={() => void exporteraHistorik()} />
+          </li>
+        </ul>
+      </Avsnitt>
+      {(vantande || meddelande) && (
+        <div className="knapprad sektion">
+          {meddelande && (
+            <p className="ruta ruta-info" role="status">
+              {meddelande}
+            </p>
+          )}
+          {vantande && (
+            <>
+              <button type="button" className="knapp knapp-primar" onClick={() => void dela(vantande, 'Filen är delad.')}>
+                Dela nu
+              </button>
+              <button
+                type="button"
+                className="knapp knapp-text"
+                onClick={() => {
+                  vantande.forEach(laddaNer)
+                  setVantande(null)
+                  setMeddelande(vantande.length === 1 ? 'Filen är nedladdad. Du hittar den i Nedladdningar.' : 'Filerna är nedladdade. Du hittar dem i Nedladdningar.')
+                }}
+              >
+                Ladda ner i stället
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      {exempel > 0 && (
+        <div className="sektion">
           <button type="button" className="knapp knapp-text" onClick={() => void taBortExempel()}>
             Ta bort exempelrecepten ({exempel})
           </button>
-        )}
-        {meddelande && (
-          <p className="ruta ruta-info" role="status">
-            {meddelande}
-          </p>
-        )}
-      </div>
+        </div>
+      )}
     </>
   )
 }

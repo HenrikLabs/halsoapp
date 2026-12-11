@@ -7,8 +7,8 @@ import { formateraDatum } from '../lib/datum'
 export function Nyheter() {
   return (
     <main className="sida">
-      <button type="button" className="tillbaka" onClick={() => gaTill('installningar')}>
-        <IkonTillbaka /> Inställningar
+      <button type="button" className="tillbaka" onClick={() => gaTill('installningar', 'om')}>
+        <IkonTillbaka /> Om appen
       </button>
       <header className="sidhuvud">
         <h1>Vad är nytt</h1>

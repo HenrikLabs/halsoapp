@@ -197,7 +197,7 @@ function Sakerhetskopiarad({ db, datum }: { db: StadigDatabas; datum: string }) 
   return (
     <section className="sektion">
       <div className="kort radlista-kort">
-        <Radlank ikon="sakerhet" titel="Spara en säkerhetskopia" sub={`Senaste: ${sedanText(senaste, datum)}`} href={hashForVy('installningar')} />
+        <Radlank ikon="sakerhet" titel="Spara en säkerhetskopia" sub={`Senaste: ${sedanText(senaste, datum)}`} href={hashForVy('installningar', 'kopia')} />
       </div>
     </section>
   )

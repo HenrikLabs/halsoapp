@@ -1,23 +1,40 @@
-/** Inställningar → Mål: energi (kcal per dag), protein (gram per dag) och steg per dag i det aktiva huvudprogrammet. */
-import { useCallback, useState, type ChangeEvent } from 'react'
+/**
+ * Inställningar → Mål (designrunda 2): varje mål som en rad med aktuellt värde. Ett tryck öppnar ett
+ * bottenark för just det målet. Energi, protein och steg per dag hör till det aktiva huvudprogrammet.
+ */
+import { useCallback, useState } from 'react'
 import { useFraga, useIdag } from '../../app/hooks'
 import { gaTill } from '../../app/navigering'
 import type { StadigDatabas } from '../../db/databas'
 import { skapaHuvudprogram, sparaNaringsmal } from '../../db/mal'
-import { aktivtHuvudprogram, kommandeMal, maltext, naringsmal, tolkaMalfalt, type Malintervall, type Naringsmaltyp } from '../../db/program'
+import { aktivtHuvudprogram, kommandeMal, maltext, malVid, naringsmal, tolkaMalfalt, type Malintervall, type Naringsmaltyp } from '../../db/program'
+import { lasInsiktsinstallningar } from '../../db/forslag'
+import { Blad } from '../../komponenter/Blad'
+import { Avsnitt, Radlank } from '../../komponenter/Byggstenar'
 import type { Program } from '../../db/typer'
 import { IkonTillbaka } from '../../komponenter/Ikoner'
 import { formateraDatum } from '../../lib/datum'
-import { formateraDecimal, formateraHeltal, tolkaDecimal } from '../../lib/tal'
+import { formateraDecimal, formateraHeltal, formateraKcal, formateraVikt, tolkaDecimal } from '../../lib/tal'
 import { sparaStegmal } from '../../db/traning'
 import { stegmalVid } from '../../traning/stegmal'
 import { Forslagsinstallning, Kroppsinstallning, Programinstallning } from './Insiktsinstallning'
 
+type Bladval = Naringsmaltyp | 'steg' | 'program' | 'forslag' | 'kropp'
+
 export function MalInstallning({ db }: { db: StadigDatabas }) {
   const datum = useIdag()
   const program = useFraga(useCallback(() => db.program.toArray(), [db]))
-  if (!program) return null
+  const insikt = useFraga(useCallback(() => lasInsiktsinstallningar(db), [db]))
+  const profil = useFraga(useCallback(() => db.profil.get('profil').then((p) => p ?? null), [db]))
+  const [blad, setBlad] = useState<Bladval | null>(null)
+  if (!program || !insikt || profil === undefined) return null
   const aktivt = aktivtHuvudprogram(program, datum)
+  const nu = aktivt ? naringsmal(aktivt, datum) : null
+  const steg = aktivt ? stegmalVid(aktivt, datum) : null
+  const malvikt = aktivt ? (malVid(aktivt, 'vikt', datum)?.varde ?? null) : null
+  const stang = () => setBlad(null)
+  const kort = (t: string) => t.replace(' kcal/dag', ' kcal').replace(' g protein/dag', ' g')
+  const kropp = [profil?.kon === 'man' ? 'Man' : profil?.kon === 'kvinna' ? 'Kvinna' : null, profil?.fodelsear ?? null, profil?.langdCm ? `${profil.langdCm} cm` : null].filter(Boolean)
 
   return (
     <main className="sida">
@@ -25,148 +42,196 @@ export function MalInstallning({ db }: { db: StadigDatabas }) {
         <IkonTillbaka /> Inställningar
       </button>
       <header className="sidhuvud">
-        <h1>Mål</h1>
+        <div>
+          <h1>Mål</h1>
+          {aktivt && (
+            <p className="underrubrik siffror">
+              {aktivt.namn}
+              {aktivt.typ && ` · ${PROGRAMTYP_TEXT[aktivt.typ].toLowerCase()}`}
+              {aktivt.startdatum && ` · sedan ${formateraDatum(aktivt.startdatum, 'kort')}`}
+            </p>
+          )}
+        </div>
       </header>
-      {aktivt ? (
+      {aktivt && nu ? (
         <>
-          <Malformular key={aktivt.id} db={db} program={aktivt} datum={datum} />
-          <Programinstallning key={`typ-${aktivt.id}`} db={db} program={aktivt} datum={datum} />
+          <Avsnitt id="per-dag" titel="Per dag">
+            <ul className="lista radlista radlista-kort">
+              <li>
+                <Radlank titel="Energi" varde={<b className="siffror">{kort(maltext('kcal', nu.kcal))}</b>} onClick={() => setBlad('kcal')} />
+              </li>
+              <li>
+                <Radlank titel="Protein" varde={<b className="siffror">{kort(maltext('protein', nu.protein))}</b>} onClick={() => setBlad('protein')} />
+              </li>
+              <li>
+                <Radlank titel="Steg" varde={<b className="siffror">{steg === null ? 'inget mål angivet' : `minst ${formateraHeltal(steg)}`}</b>} onClick={() => setBlad('steg')} />
+              </li>
+            </ul>
+            <p className="fotnot">Ett ändrat mål gäller från i dag. Tidigare veckor behåller sitt mål. Appen ändrar aldrig målen själv.</p>
+          </Avsnitt>
+          <Avsnitt id="program" titel="Program">
+            <ul className="lista radlista radlista-kort">
+              <li>
+                <Radlank titel="Programtyp" varde={<b>{aktivt.typ ? PROGRAMTYP_TEXT[aktivt.typ] : 'inte vald'}</b>} onClick={() => setBlad('program')} />
+              </li>
+              <li>
+                <Radlank titel="Målvikt" varde={<b className="siffror">{malvikt === null ? 'ingen' : `${formateraVikt(malvikt)} kg`}</b>} onClick={() => setBlad('program')} />
+              </li>
+            </ul>
+          </Avsnitt>
         </>
       ) : (
         <NyttProgram db={db} datum={datum} />
       )}
-      <Forslagsinstallning db={db} />
-      <Kroppsinstallning db={db} />
+      <Avsnitt id="insikter" titel="Insikter och förslag">
+        <ul className="lista radlista radlista-kort">
+          <li>
+            <Radlank titel="Golv för energimålet" varde={<b className="siffror">{formateraKcal(insikt.golvKcal)} kcal</b>} onClick={() => setBlad('forslag')} />
+          </li>
+          <li>
+            <Radlank titel="Milstolpar" varde={<b>{insikt.milstolpar ? 'Visas' : 'Visas inte'}</b>} onClick={() => setBlad('forslag')} />
+          </li>
+        </ul>
+      </Avsnitt>
+      <Avsnitt id="kropp" titel="Kroppsuppgifter">
+        <ul className="lista radlista radlista-kort">
+          <li>
+            <Radlank
+              titel="Kön, födelseår och längd"
+              sub="För förbränningens startvärde. Frivilligt."
+              varde={<b className="siffror">{kropp.length > 0 ? kropp.join(' · ') : 'inte ifyllt'}</b>}
+              onClick={() => setBlad('kropp')}
+            />
+          </li>
+        </ul>
+      </Avsnitt>
+
+      {aktivt && nu && (blad === 'kcal' || blad === 'protein') && <Naringsblad db={db} program={aktivt} typ={blad} nu={nu[blad]} datum={datum} onStang={stang} />}
+      {aktivt && blad === 'steg' && <Stegblad db={db} program={aktivt} nu={steg} datum={datum} onStang={stang} />}
+      {aktivt && blad === 'program' && (
+        <Blad rubrik="Program och målvikt" onStang={stang}>
+          <Programinstallning db={db} program={aktivt} datum={datum} iBlad />
+        </Blad>
+      )}
+      {blad === 'forslag' && (
+        <Blad rubrik="Insikter och förslag" onStang={stang}>
+          <Forslagsinstallning db={db} iBlad />
+        </Blad>
+      )}
+      {blad === 'kropp' && (
+        <Blad rubrik="Uppgifter för förbränningen" onStang={stang}>
+          <Kroppsinstallning db={db} iBlad />
+        </Blad>
+      )}
     </main>
   )
 }
 
+const PROGRAMTYP_TEXT: Record<NonNullable<Program['typ']>, string> = { viktnedgang: 'Viktnedgång', stabilisering: 'Stabilisering', annat: 'Annat' }
+
 const falttext = (v: number | null) => (v === null ? '' : formateraDecimal(v, 0).replace(/\s/g, ''))
 
-function Malformular({ db, program, datum }: { db: StadigDatabas; program: Program; datum: string }) {
-  const nu = naringsmal(program, datum)
-  const [falt, setFalt] = useState({
-    kcalFran: falttext(nu.kcal?.min ?? null),
-    kcalTill: falttext(nu.kcal?.max ?? null),
-    proteinFran: falttext(nu.protein?.min ?? null),
-    proteinTill: falttext(nu.protein?.max ?? null),
-    steg: falttext(stegmalVid(program, datum)),
-  })
-  const stegNu = stegmalVid(program, datum)
-  const kommande = kommandeMal(program, 'kcal', datum)
+/** Bottenark för energi eller protein per dag: från och till. Sparar bara det här målet. */
+function Naringsblad({
+  db,
+  program,
+  typ,
+  nu,
+  datum,
+  onStang,
+}: {
+  db: StadigDatabas
+  program: Program
+  typ: Naringsmaltyp
+  nu: Malintervall | null
+  datum: string
+  onStang: () => void
+}) {
+  const [fran, setFran] = useState(falttext(nu?.min ?? null))
+  const [till, setTill] = useState(falttext(nu?.max ?? null))
   const [fel, setFel] = useState<string | null>(null)
-  const [meddelande, setMeddelande] = useState<string | null>(null)
+  const kommande = typ === 'kcal' ? kommandeMal(program, 'kcal', datum) : []
+  const enhet = typ === 'kcal' ? 'kcal' : 'g'
 
   async function spara() {
-    const kcal = tolkaMalfalt('kcal', falt.kcalFran, falt.kcalTill)
-    const protein = tolkaMalfalt('protein', falt.proteinFran, falt.proteinTill)
-    const steg = tolkaDecimal(falt.steg)
-    const stegOk = steg.ok && (steg.varde === null || (Number.isInteger(steg.varde) && steg.varde >= 500 && steg.varde <= 50_000))
-    const forsta = !kcal.ok ? kcal.fel : !protein.ok ? protein.fel : !stegOk ? 'Ange stegmålet som ett heltal mellan 500 och 50 000.' : null
-    if (forsta || !kcal.ok || !protein.ok || !steg.ok) return setFel(forsta)
-    setFel(null)
-    const antal =
-      (await sparaNaringsmal(db, program.id, { kcal: kcal.intervall, protein: protein.intervall }, datum)) +
-      ((await sparaStegmal(db, program.id, steg.varde, datum)) ? 1 : 0)
-    setMeddelande(antal === 0 ? 'Inget ändrades.' : `Sparat. Gäller från ${formateraDatum(datum, 'kort')}, och syns i veckorapporten.`)
-  }
-
-  const andra = (nyckel: keyof typeof falt) => (e: ChangeEvent<HTMLInputElement>) => {
-    setFalt((f) => ({ ...f, [nyckel]: e.target.value }))
-    setMeddelande(null)
+    const r = tolkaMalfalt(typ, fran, till)
+    if (!r.ok) return setFel(r.fel)
+    const alla = naringsmal(program, datum)
+    await sparaNaringsmal(db, program.id, { ...alla, [typ]: r.intervall }, datum)
+    onStang()
   }
 
   return (
-    <>
-      <section className="sektion">
-        <p className="brodtext svag">
-          Program: <strong>{program.namn}</strong>. Målen står överst i veckorapporten så att coachen kan jämföra veckan med dem. Appen ändrar aldrig
-          målen själv.
-        </p>
-      </section>
-      <Malpar
-        typ="kcal"
-        rubrik="Energi"
-        enhet="kcal per dag"
-        nu={nu.kcal}
-        fran={falt.kcalFran}
-        till={falt.kcalTill}
-        onFran={andra('kcalFran')}
-        onTill={andra('kcalTill')}
-      />
+    <Blad rubrik={typ === 'kcal' ? 'Energi per dag' : 'Protein per dag'} onStang={onStang}>
+      <p className="blad-text svag siffror">Nu {maltext(typ, nu)}. Ett nytt mål gäller från i dag.</p>
+      <div className="faltpar">
+        <label className="falt">
+          <span className="falt-etikett">Från</span>
+          <span className="inmatning-med-enhet">
+            <input className="inmatning siffror" inputMode="decimal" value={fran} onChange={(e) => setFran(e.target.value)} />
+            <span>{enhet}</span>
+          </span>
+        </label>
+        <label className="falt">
+          <span className="falt-etikett">Till</span>
+          <span className="inmatning-med-enhet">
+            <input className="inmatning siffror" inputMode="decimal" value={till} onChange={(e) => setTill(e.target.value)} />
+            <span>{enhet}</span>
+          </span>
+        </label>
+      </div>
+      <p className="falt-hjalp">Fyll i båda för ett intervall, bara från för minst eller bara till för högst. Tomt = inget mål.</p>
       {kommande.length > 0 && (
-        <p className="brodtext svag siffror">
+        <p className="falt-hjalp siffror">
           Planerade steg: {kommande.map((m) => `från ${formateraDatum(m.fran ?? datum, 'kort')} ${maltext('kcal', { min: m.min, max: m.max })}`).join(' · ')}. Ändrar du
           energimålet här tas de planerade stegen bort.
         </p>
       )}
-      <Malpar
-        typ="protein"
-        rubrik="Protein"
-        enhet="gram per dag"
-        nu={nu.protein}
-        fran={falt.proteinFran}
-        till={falt.proteinTill}
-        onFran={andra('proteinFran')}
-        onTill={andra('proteinTill')}
-      />
-      <section className="sektion" aria-label="Steg">
-        <h2 className="sektionsrubrik">Steg</h2>
-        <p className="brodtext svag siffror">Nu: {stegNu === null ? 'inget mål angivet' : `minst ${formateraHeltal(stegNu)} steg/dag`}</p>
-        <label className="falt">
-          <span className="falt-etikett">Minst (steg per dag)</span>
-          <input className="inmatning siffror" inputMode="numeric" value={falt.steg} onChange={andra('steg')} />
-        </label>
-        <p className="brodtext svag">När du nått stegmålet 10 av 14 dagar föreslår Idag en höjning med 500. Målet ändras bara om du trycker Höj.</p>
-      </section>
-      <section className="sektion">
-        <p className="brodtext svag">Fyll i båda fälten för ett intervall, bara ”från” för ”minst” eller bara ”till” för ”högst”. Tomt = inget mål.</p>
-        {fel && (
-          <p className="ruta" role="alert">
-            {fel}
-          </p>
-        )}
-        {meddelande && (
-          <p className="ruta ruta-info" role="status">
-            {meddelande}
-          </p>
-        )}
-        <button type="button" className="knapp knapp-primar knapp-bred" onClick={() => void spara()}>
-          Spara mål
-        </button>
-        <p className="brodtext svag" style={{ marginTop: 8 }}>
-          Ett ändrat mål gäller från i dag. Tidigare veckor behåller det mål som gällde då.
+      {fel && (
+        <p className="felmeddelande" role="alert">
+          {fel}
         </p>
-      </section>
-    </>
+      )}
+      <div className="blad-fot">
+        <button type="button" className="knapp knapp-primar knapp-bred" onClick={() => void spara()}>
+          Spara
+        </button>
+      </div>
+    </Blad>
   )
 }
 
-function Malpar(props: {
-  typ: Naringsmaltyp
-  rubrik: string
-  enhet: string
-  nu: Malintervall | null
-  fran: string
-  till: string
-  onFran: (e: ChangeEvent<HTMLInputElement>) => void
-  onTill: (e: ChangeEvent<HTMLInputElement>) => void
-}) {
+function Stegblad({ db, program, nu, datum, onStang }: { db: StadigDatabas; program: Program; nu: number | null; datum: string; onStang: () => void }) {
+  const [steg, setSteg] = useState(falttext(nu))
+  const [fel, setFel] = useState<string | null>(null)
+  async function spara() {
+    const v = tolkaDecimal(steg)
+    if (!v.ok || (v.varde !== null && (!Number.isInteger(v.varde) || v.varde < 500 || v.varde > 50_000))) return setFel('Ange stegmålet som ett heltal mellan 500 och 50 000.')
+    await sparaStegmal(db, program.id, v.varde, datum)
+    onStang()
+  }
   return (
-    <section className="sektion" aria-label={props.rubrik}>
-      <h2 className="sektionsrubrik">{props.rubrik}</h2>
-      <p className="brodtext svag siffror">Nu: {maltext(props.typ, props.nu)}</p>
-      <div className="faltpar">
-        <label className="falt">
-          <span className="falt-etikett">Från ({props.enhet})</span>
-          <input className="inmatning siffror" inputMode="decimal" value={props.fran} onChange={props.onFran} />
-        </label>
-        <label className="falt">
-          <span className="falt-etikett">Till ({props.enhet})</span>
-          <input className="inmatning siffror" inputMode="decimal" value={props.till} onChange={props.onTill} />
-        </label>
+    <Blad rubrik="Steg per dag" onStang={onStang}>
+      <p className="blad-text svag siffror">Nu {nu === null ? 'inget mål angivet' : `minst ${formateraHeltal(nu)} steg per dag`}.</p>
+      <label className="falt">
+        <span className="falt-etikett">Minst</span>
+        <span className="inmatning-med-enhet">
+          <input className="inmatning siffror" inputMode="numeric" value={steg} onChange={(e) => setSteg(e.target.value)} />
+          <span>steg</span>
+        </span>
+      </label>
+      <p className="falt-hjalp">När du nått stegmålet 10 av 14 dagar föreslår Idag en höjning med 500. Målet ändras bara om du trycker Höj. Tomt = inget mål.</p>
+      {fel && (
+        <p className="felmeddelande" role="alert">
+          {fel}
+        </p>
+      )}
+      <div className="blad-fot">
+        <button type="button" className="knapp knapp-primar knapp-bred" onClick={() => void spara()}>
+          Spara
+        </button>
       </div>
-    </section>
+    </Blad>
   )
 }
 
