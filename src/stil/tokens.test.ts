@@ -67,6 +67,11 @@ describe('designsystemets färger klarar kraven i DESIGNPRINCIPER.md avsnitt 8',
     ['mätpunkter på bakgrund', 'data-svag', 'bakgrund', 3],
     ['mätpunkter på yta', 'data-svag', 'yta', 3],
     ['mätpunkter på upphöjd yta', 'data-svag', 'yta-hog', 3],
+    ['data som text på yta', 'data', 'yta', 4.5],
+    ['text på snackbar', 'invers-text', 'invers-yta', 4.5],
+    ['knapp på snackbar', 'invers-accent', 'invers-yta', 4.5],
+    ['text på accentyta mot kort', 'pa-accent-yta', 'accent-yta', 4.5],
+    ['kontur mot upphöjd yta', 'kontur', 'yta-hog', 3],
   ]
   for (const lage of ['ljust', 'morkt'] as const) {
     for (const [namn, fg, bg, krav] of PAR) {

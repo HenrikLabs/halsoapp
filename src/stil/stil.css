@@ -141,8 +141,8 @@ a {
   gap: var(--s-3);
   min-height: calc(64px + env(safe-area-inset-top));
   padding: env(safe-area-inset-top) var(--sidmarginal) 0;
-  background: var(--yta-hog);
-  box-shadow: 0 1px 0 var(--linje);
+  background: var(--bakgrund);
+  box-shadow: 0 1px 0 var(--avdelare);
   transform: translateY(-100%);
   visibility: hidden;
   transition:
@@ -215,7 +215,7 @@ a {
 /* ---------- Sektioner och grupper ---------- */
 
 .sektion {
-  margin-top: var(--s-5);
+  margin-top: var(--s-6);
 }
 
 .sidhuvud + .sektion,
@@ -228,11 +228,19 @@ a {
 }
 
 .sektionsrubrik {
-  margin: 0 var(--s-1) var(--s-2);
+  margin: 0 var(--s-1) var(--s-3);
+  color: var(--text);
+  font-size: var(--t-avsnitt);
+  font-weight: var(--v-halvfet);
+  line-height: 1.3;
+}
+
+.sektionsrubrik small,
+.sektionsrubrik .antal {
+  margin-left: 6px;
   color: var(--text-svag);
   font-size: var(--t-etikett);
-  font-weight: var(--v-halvfet);
-  letter-spacing: 0.005em;
+  font-weight: var(--v-medel);
 }
 
 .brodtext {
@@ -302,7 +310,7 @@ a {
 
 .lista > li + li,
 .grupp > * + * {
-  border-top: 2px solid var(--bakgrund);
+  border-top: 1px solid var(--avdelare);
 }
 
 .blad .lista > li + li,
@@ -740,7 +748,8 @@ select.inmatning {
   grid-template-columns: repeat(5, 1fr);
   height: calc(var(--meny-hojd) + env(safe-area-inset-bottom));
   padding: var(--s-3) 0 calc(env(safe-area-inset-bottom) + var(--s-4));
-  background: var(--yta-hog);
+  background: var(--yta);
+  box-shadow: 0 -1px 0 var(--avdelare);
 }
 
 .flik {
@@ -796,11 +805,11 @@ select.inmatning {
   min-height: var(--tryckyta);
   margin: 0 auto;
   padding: var(--s-1) var(--s-1) var(--s-1) var(--s-4);
-  border-radius: var(--r-liten);
-  background: var(--text);
-  color: var(--bakgrund);
+  border-radius: var(--r-falt);
+  background: var(--invers-yta);
+  color: var(--invers-text);
   font-size: var(--t-etikett);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.18);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
   animation: banner-in var(--rorelse) var(--easing);
 }
 
@@ -814,14 +823,8 @@ select.inmatning {
 .banner .knapp {
   border: 0;
   background: transparent;
-  color: var(--gran-200);
+  color: var(--invers-accent);
   padding: 0 var(--s-3);
-}
-
-@media (prefers-color-scheme: dark) {
-  .banner .knapp {
-    color: var(--gran-600);
-  }
 }
 
 /* ---------- Första start ---------- */
@@ -1056,8 +1059,8 @@ select.inmatning {
 
 .trendkort {
   padding: var(--s-4) var(--s-5) var(--s-2);
-  border-radius: var(--r-ark);
-  background: var(--yta-hog);
+  border-radius: var(--r-grupp);
+  background: var(--yta);
 }
 
 .trendkort .sektionslank {
@@ -1095,7 +1098,7 @@ select.inmatning {
 
 .trendkort .morgonrad {
   margin-top: var(--s-2);
-  border-top: 1px solid var(--linje);
+  border-top: 1px solid var(--avdelare);
   color: var(--text-svag);
   font-size: var(--t-etikett);
 }
@@ -1251,18 +1254,19 @@ select.inmatning {
 .graf-rutnat {
   stroke: var(--linje);
   stroke-width: 1;
+  stroke-dasharray: 3 4;
 }
 
 .graf-text {
   fill: var(--text-svag);
-  font-size: 11px;
+  font-size: var(--t-liten);
   font-variant-numeric: tabular-nums;
 }
 
 .graf-trend {
   fill: none;
   stroke: var(--data);
-  stroke-width: 2.5;
+  stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -1274,11 +1278,18 @@ select.inmatning {
 .graf-senaste {
   fill: var(--data);
   stroke: var(--bakgrund);
-  stroke-width: 2;
+  stroke-width: 2.5;
 }
 
-.trendkort .graf-senaste {
-  stroke: var(--yta-hog);
+.trendkort .graf-senaste,
+.huvudbudskap .graf-senaste,
+.kort .graf-senaste {
+  stroke: var(--yta);
+}
+
+.huvudbudskap .graf-etikett,
+.kort .graf-etikett {
+  stroke: var(--yta);
 }
 
 .graf-etikett {
@@ -1287,8 +1298,8 @@ select.inmatning {
   stroke: var(--bakgrund);
   stroke-width: 4px;
   stroke-linejoin: round;
-  font-size: 12px;
-  font-weight: var(--v-halvfet);
+  font-size: 15px;
+  font-weight: var(--v-fet);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1328,6 +1339,11 @@ select.inmatning {
   margin-bottom: var(--s-5);
   padding: var(--s-1);
   border-radius: var(--r-rund);
+  background: var(--yta-hogst);
+}
+
+.kort .segment,
+.huvudbudskap .segment {
   background: var(--yta-hog);
 }
 
@@ -2564,7 +2580,7 @@ select.inmatning {
 
 .stapelgraf text {
   fill: var(--text-svag);
-  font-size: 11px;
+  font-size: var(--t-liten);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2757,4 +2773,556 @@ select.inmatning {
 
 .lista > li.insamlingsrad {
   display: block;
+}
+
+/* ==========================================================================
+ * Byggstenar (designrunda 2). Se docs/DESIGNPRINCIPER.md avsnitt 10.
+ * Huvudbudskap, status, nyckeltal, mätare, avsnitt, rad med pil, ikonruta, piller, klisterrubrik.
+ * ========================================================================== */
+
+/* Kort: nästan vit yta på den varmgrå bakgrunden */
+.kort {
+  border-radius: var(--r-grupp);
+  background: var(--yta);
+}
+
+/* Huvudbudskap: överst i vyn. Stort tal bara när det finns ett verkligt nyckeltal. */
+.huvudbudskap {
+  padding: var(--s-5) var(--s-5) var(--s-4);
+  border-radius: var(--r-grupp);
+  background: var(--yta);
+}
+
+.hb-etikett {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  min-height: 24px;
+  color: var(--text-svag);
+  font-size: var(--t-etikett);
+  font-weight: var(--v-medel);
+}
+
+a.hb-etikett,
+button.hb-etikett {
+  width: 100%;
+  min-height: var(--tryckyta);
+  margin: calc(-1 * var(--s-3)) 0 calc(-1 * var(--s-2));
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.hb-etikett .ikon {
+  width: 20px;
+  height: 20px;
+}
+
+.hb-rubrik {
+  margin-top: 2px;
+  font-size: var(--t-underrubrik);
+  font-weight: var(--v-halvfet);
+  line-height: 1.3;
+}
+
+.hb-fot {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: calc(100% + 2 * var(--s-5));
+  min-height: var(--tryckyta);
+  margin: var(--s-3) calc(-1 * var(--s-5)) calc(-1 * var(--s-4));
+  padding: 0 var(--s-5);
+  border: 0;
+  border-top: 1px solid var(--avdelare);
+  background: transparent;
+  color: inherit;
+  font-size: var(--t-etikett);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Status: text med liten ikon, utan ram. Pillerform är reserverad för det som går att trycka på. */
+.statusrad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
+  margin-top: var(--s-2);
+}
+
+.statusrad-lodrat {
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-size: var(--t-etikett);
+  font-weight: var(--v-medel);
+  font-variant-numeric: tabular-nums;
+}
+
+.status .ikon {
+  width: 18px;
+  height: 18px;
+  color: var(--data);
+}
+
+.status-data {
+  color: var(--data);
+}
+
+.status-svag {
+  color: var(--text-svag);
+  font-weight: var(--v-normal);
+}
+
+.status-svag .ikon {
+  color: var(--text-svag);
+}
+
+.status-accent {
+  color: var(--accent);
+  font-weight: var(--v-halvfet);
+}
+
+.status-accent .ikon {
+  color: var(--accent);
+}
+
+/* Nyckeltalsrad: 2–4 tal med korta etiketter, ingen löptext */
+.nyckeltal {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  border-radius: var(--r-grupp);
+  background: var(--yta);
+}
+
+.nyckeltal > div {
+  min-width: 0;
+  padding: var(--s-4) var(--s-3) var(--s-4) var(--s-4);
+}
+
+.nyckeltal > div + div {
+  box-shadow: inset 1px 0 0 var(--avdelare);
+}
+
+.nyckeltal-rutnat {
+  grid-auto-flow: row;
+  grid-template-columns: 1fr 1fr;
+}
+
+.nyckeltal-rutnat > div:nth-child(odd) {
+  box-shadow: none;
+}
+
+.nyckeltal-rutnat > div:nth-child(n + 3) {
+  box-shadow: inset 0 1px 0 var(--avdelare);
+}
+
+.nyckeltal-rutnat > div:nth-child(even) {
+  box-shadow: inset 1px 0 0 var(--avdelare);
+}
+
+.nyckeltal-rutnat > div:nth-child(even):nth-child(n + 3) {
+  box-shadow:
+    inset 1px 0 0 var(--avdelare),
+    inset 0 1px 0 var(--avdelare);
+}
+
+.nyckeltal-centrerad > div {
+  padding: var(--s-3) var(--s-2);
+  text-align: center;
+}
+
+.nt-tal {
+  font-size: var(--t-underrubrik);
+  font-weight: var(--v-halvfet);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.nt-tal small {
+  margin-left: 3px;
+  color: var(--text-svag);
+  font-size: var(--t-etikett);
+  font-weight: var(--v-medel);
+}
+
+.nt-tal-okant {
+  color: var(--text-svag);
+}
+
+.nt-etikett {
+  margin-top: 2px;
+  color: var(--text-svag);
+  font-size: var(--t-liten);
+  line-height: 1.3;
+}
+
+/* Mätare: fylld del = känt, randig = planerat, ram eller streck = mål. Neutral datafärg. */
+.matare {
+  position: relative;
+  height: 10px;
+  margin-top: var(--s-2);
+  border-radius: var(--r-rund);
+  background: var(--spar);
+}
+
+.matare-tunn {
+  height: 6px;
+  margin-top: 0;
+}
+
+.matare-pa-bakgrund {
+  background: var(--yta-hogst);
+}
+
+.matare > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: var(--r-rund);
+  transition: width var(--rorelse) var(--easing);
+}
+
+.matare-fyll {
+  background: var(--data);
+}
+
+.matare-plan {
+  background: repeating-linear-gradient(135deg, var(--data-svag) 0 3px, transparent 3px 6px);
+}
+
+.matare-mal {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  border-right: 2px solid var(--text);
+  border-left: 2px solid var(--text);
+  border-radius: 2px;
+  background: var(--tryck);
+}
+
+.matare-streck {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--text);
+}
+
+.matare-text {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2);
+  font-size: var(--t-etikett);
+  font-variant-numeric: tabular-nums;
+}
+
+.matare-text b {
+  font-weight: var(--v-halvfet);
+}
+
+.matare-text .svag {
+  font-size: inherit;
+}
+
+.matare-block + .matare-block {
+  margin-top: var(--s-4);
+}
+
+/* Förklaring under grafer, mätare och remsor */
+.forklaring {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
+  padding: var(--s-3) var(--s-1) 0;
+  color: var(--text-svag);
+  font-size: var(--t-liten);
+}
+
+.forklaring > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fk-fyll,
+.fk-plan {
+  display: inline-block;
+  width: 14px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--data);
+}
+
+.fk-plan {
+  background: repeating-linear-gradient(135deg, var(--data-svag) 0 3px, transparent 3px 6px);
+  box-shadow: inset 0 0 0 1px var(--data-svag);
+}
+
+.fk-mal {
+  display: inline-block;
+  width: 10px;
+  height: 12px;
+  border-right: 2px solid var(--text);
+  border-left: 2px solid var(--text);
+}
+
+.fk-linje {
+  display: inline-block;
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--data);
+}
+
+.fk-punkt {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--data-svag);
+}
+
+.fk-band {
+  display: inline-block;
+  width: 16px;
+  height: 10px;
+  background: var(--data-band);
+}
+
+.fk-prognos {
+  display: inline-block;
+  width: 16px;
+  border-top: 1.5px dashed var(--data-svag);
+}
+
+.fk-fore,
+.fk-nu {
+  display: inline-block;
+  width: 16px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--yta-hogst);
+}
+
+.fk-nu {
+  background: var(--data);
+}
+
+/* Avsnittshuvud: rubrik till vänster, högst en länk eller en ikonknapp till höger */
+.avsnitt-huvud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  min-height: var(--tryckyta);
+  margin: calc(-1 * var(--s-3)) 0 var(--s-1);
+}
+
+.avsnitt-huvud .sektionsrubrik {
+  margin: 0 var(--s-1);
+}
+
+.avsnitt-under {
+  margin: calc(-1 * var(--s-2)) var(--s-1) var(--s-3);
+  color: var(--text-svag);
+  font-size: var(--t-etikett);
+}
+
+/* Länk med 48 px träffyta (i avsnittshuvuden och kort) */
+.lank {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  min-height: var(--tryckyta);
+  margin-right: calc(-1 * var(--s-3));
+  padding: 0 var(--s-3);
+  border: 0;
+  border-radius: var(--r-rund);
+  background: transparent;
+  color: var(--accent);
+  font-size: var(--t-etikett);
+  font-weight: var(--v-halvfet);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lank:active {
+  background: var(--accent-tryck);
+}
+
+.lank .ikon {
+  width: 20px;
+  height: 20px;
+}
+
+/* Rad med pil: ikonruta, titel, kort undertext, värde och › */
+.radlank {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--s-2) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: var(--t-brod);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.radlank-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.radlank-text small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-svag);
+  font-size: var(--t-etikett);
+}
+
+.radlank-varde {
+  flex: none;
+  color: var(--text-svag);
+  font-size: var(--t-etikett);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.radlank > .ikon:last-child {
+  color: var(--text-svag);
+}
+
+li:has(> .radlank:active),
+.radlank:active {
+  background: var(--tryck);
+}
+
+/* Ikonruta: samma storlek överallt. Handling = ljus accent, information = neutral. */
+.ikonruta {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--ikonruta);
+  height: var(--ikonruta);
+  border-radius: var(--r-falt);
+  background: var(--yta-hog);
+  color: var(--text);
+}
+
+.ikonruta .ikon {
+  width: 22px;
+  height: 22px;
+}
+
+.ikonruta-handling {
+  background: var(--accent-yta);
+  color: var(--pa-accent-yta);
+}
+
+/* Piller: bara för det som går att trycka på. 36 px synligt, 48 px träffyta. */
+.pillrad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+}
+
+.pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  margin: 6px 0;
+  padding: 0 14px 0 12px;
+  border: 0;
+  border-radius: var(--r-rund);
+  background: var(--yta);
+  box-shadow: inset 0 0 0 1px var(--linje);
+  color: var(--text);
+  font-size: var(--t-etikett);
+  font-weight: var(--v-halvfet);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pill::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+
+.pill:active {
+  background: var(--tryck);
+}
+
+.pill .ikon {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+
+.pill .antal {
+  color: var(--text-svag);
+  font-weight: var(--v-medel);
+}
+
+/* Rubrik som stannar kvar under sidhuvudet vid rullning */
+.klisterrubrik {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  min-height: 56px;
+  margin: var(--s-6) calc(-1 * var(--sidmarginal)) 0;
+  padding: 0 var(--sidmarginal);
+  background: var(--bakgrund);
+}
+
+.klisterrubrik .sektionsrubrik {
+  margin: 0 var(--s-1);
+}
+
+/* Förklarande fotnot */
+.fotnot {
+  margin: var(--s-2) var(--s-1) 0;
+  color: var(--text-svag);
+  font-size: var(--t-liten);
+  line-height: 1.45;
+}
+
+/* Fast knapp nere till höger (Handla: Lägg till vara) */
+.flytknapp {
+  position: fixed;
+  right: max(var(--sidmarginal), calc((100vw - 640px) / 2 + var(--sidmarginal)));
+  bottom: calc(var(--meny-hojd) + env(safe-area-inset-bottom) + var(--s-4));
+  z-index: 9;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.16);
 }

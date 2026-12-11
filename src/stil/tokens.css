@@ -15,6 +15,7 @@
 
 :root {
   /* Gråskala: varm, svagt grönaktig. Nästan allt i gränssnittet är grått. */
+  --gra-25: #fefdfb;
   --gra-50: #fbfaf7;
   --gra-100: #f4f3ef;
   --gra-150: #efede8;
@@ -49,15 +50,21 @@
   --gran-mork-yta: #1f3b34;
   --gran-mork-pa-yta: #cdebe0;
 
-  /* Ytor och text */
-  --bakgrund: var(--gra-100);
-  --yta: var(--gra-50);
-  --yta-hog: var(--gra-200);
+  /* Ytor och text. Bakgrunden är ett steg mörkare än korten, så att listor och kort syns tydligt (designrunda 2). */
+  --bakgrund: var(--gra-200);
+  --yta: var(--gra-25);
+  --yta-hog: var(--gra-150);
   --yta-hogst: var(--gra-300);
   --linje: var(--gra-300);
-  --kontur: var(--gra-500);
+  --avdelare: var(--gra-150);
+  --spar: var(--gra-200);
+  --kontur: #7c7f77;
   --text: var(--gra-900);
-  --text-svag: var(--gra-600);
+  --text-svag: #4d5049;
+  /* Snackbar: omvänd yta */
+  --invers-yta: var(--gra-800);
+  --invers-text: var(--gra-50);
+  --invers-accent: var(--gran-200);
   --sloja: rgb(20 22 20 / 0.4);
 
   --accent: var(--gran-600);
@@ -87,8 +94,9 @@
   --t-rubrik: 1.75rem; /* 28 px – sidans rubrik */
   --t-underrubrik: 1.25rem; /* 20 px – receptnamn i listor, bladrubriker */
   --t-brod: 1rem; /* 16 px */
-  --t-etikett: 0.875rem; /* 14 px – sekundär text, sektionsrubriker */
-  --t-liten: 0.75rem; /* 12 px – flikar, fotnoter */
+  --t-etikett: 0.875rem; /* 14 px – sekundär text */
+  --t-liten: 0.8125rem; /* 13 px – fotnoter, etiketter under nyckeltal. Ingen text är mindre. */
+  --t-avsnitt: var(--t-brod); /* 16 px – avsnittsrubriker, halvfet */
   --v-normal: 400;
   --v-medel: 500;
   --v-halvfet: 600;
@@ -113,7 +121,8 @@
   /* Storlekar */
   --tryckyta: 48px;
   --meny-hojd: 80px;
-  --sidmarginal: 16px;
+  --sidmarginal: 20px;
+  --ikonruta: 40px;
   --ikon: 24px;
 
   /* Rörelse */
@@ -128,14 +137,19 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bakgrund: var(--morkgra-50);
-    --yta: var(--morkgra-100);
-    --yta-hog: var(--morkgra-200);
-    --yta-hogst: var(--morkgra-300);
+    --bakgrund: #0e100e;
+    --yta: #1e211e;
+    --yta-hog: var(--morkgra-300);
+    --yta-hogst: var(--morkgra-400);
     --linje: var(--morkgra-400);
+    --avdelare: var(--morkgra-300);
+    --spar: var(--morkgra-300);
     --kontur: var(--morkgra-500);
     --text: var(--morkgra-900);
-    --text-svag: var(--morkgra-600);
+    --text-svag: #b4b7b0;
+    --invers-yta: var(--morkgra-900);
+    --invers-text: var(--gra-900);
+    --invers-accent: var(--gran-600);
     --sloja: rgb(0 0 0 / 0.55);
 
     --accent: var(--gran-300);
