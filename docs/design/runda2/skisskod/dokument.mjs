@@ -107,12 +107,13 @@ for (let k = 0; k < bilaga.length; k += 2) bilagaHtml += bildrader(bilaga.slice(
 
 const inledning = `
 <h1>Stadig – designrunda 2: struktur och hierarki</h1>
-<p class="ingress">Granskning av appens nuvarande vyer och förslag på ny struktur, med skärmdumpar före och skisser efter.</p>
+<p class="ingress">Granskning av appens nuvarande vyer, ett första förslag och reviderade skisser i ljust och mörkt läge.</p>
 <div class="ruta">
 <p><b>Om dokumentet.</b> Stadig är en personlig mobilapp (PWA för Android, på svenska) för kost, matlagning, träning och hälsa. Färger och typsnitt är redan bestämda. Den här rundan handlar om <b>vad som visas var, i vilken ordning och i vilken form</b>, eftersom vyerna upplevs som väggar av text. Inget i appen är ändrat ännu.</p>
-<p><b>Så läser du bilderna.</b> <i>Före</i> är skärmdumpar av den riktiga appen. <i>Efter</i> är skisser med appens egna färger och typsnitt. Långa sidor är uppdelade i delar på ungefär en skärm var, med före och efter sida vid sida. Del 1 av före står bredvid del 1 av efter, och så vidare. Den rosa streckade linjen i bilderna visar var första skärmen slutar. All data är påhittad.</p>
-<p><b>Principerna för rundan.</b> 1) Ett tydligt huvudbudskap överst i varje vy, helst som stort nyckeltal. 2) Visa i stället för att skriva: nyckeltal, små grafer, mätare och chips i stället för meningar. 3) Lager av detaljer: sammanfattningen syns direkt, detaljer nås med ett tryck. 4) Tydliga avsnitt med samma form för samma sorts innehåll i alla flikar. 5) Mindre per skärm. 6) En knapp ”+ Lägg till” på Idag och i Vecka som öppnar ett bottenark (Extra, Alkohol, Mellanmål, Markera dag).</p>
-<p><b>Designregler som gäller.</b> Neutral och saklig ton, inga värdeladdade färger på data (aldrig grönt eller rött för vikt eller intag), inga streaks, värdestatus syns (≈ = uppskattat), saknat värde är okänt och aldrig 0, en accentfärg (gran-grön) bara för handlingar.</p>
+<p><b>Två versioner.</b> Avsnitt 2–6 är den <b>reviderade</b> versionen efter ägarens svar och rättningar (A–H) och UI-förbättringar (1–8). Avsnitt 7–10 är det <b>första förslaget</b> med granskningen av appen i dag. Där de skiljer sig gäller revideringen.</p>
+<p><b>Så läser du bilderna.</b> <i>I dag</i> och <i>Före</i> är skärmdumpar av den riktiga appen. <i>Reviderat, ljust</i> och <i>Reviderat, mörkt</i> är skisser med appens egna färger och typsnitt plus de tokenändringar som föreslås i 2.4. <i>Första förslaget</i> är den tidigare skissen. Långa sidor är uppdelade i delar på ungefär en skärm var, sida vid sida: del 1 bredvid del 1, och så vidare. Den rosa streckade linjen visar var första skärmen slutar. All data är påhittad.</p>
+<p><b>Principerna för rundan.</b> 1) Ett tydligt huvudbudskap överst, med stort nyckeltal bara där det finns ett verkligt nyckeltal. 2) Visa i stället för att skriva: nyckeltal, små grafer och mätare i stället för meningar. 3) Lager av detaljer: sammanfattningen syns direkt, detaljer nås med ett tryck. 4) Tydliga avsnitt med samma form i alla flikar. 5) Mindre per skärm. 6) En knapp ”+ Lägg till” på Idag och i Vecka som öppnar ett bottenark (Extra, Alkohol, Mellanmål, Aktivitet, Markera dag).</p>
+<p><b>Designregler som gäller.</b> Neutral och saklig ton, inga värdeladdade färger på data (aldrig grönt eller rött för vikt eller intag), inga streaks, värdestatus syns (≈ = uppskattat), saknat värde är okänt och aldrig 0, en accentfärg (gran-grön) bara för handlingar, pillerform bara för det som går att trycka på, minst 48 dp träffyta.</p>
 </div>`
 
 const STIL = `
