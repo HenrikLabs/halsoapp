@@ -749,8 +749,9 @@ select.inmatning {
 }
 
 .val-knapp[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--accent-text);
+  background: var(--accent-yta);
+  box-shadow: inset 0 0 0 2px var(--accent);
+  color: var(--pa-accent-yta);
   font-weight: var(--v-halvfet);
 }
 
@@ -976,10 +977,11 @@ select.inmatning {
   font-size: var(--t-brod);
 }
 
+/* Avsnittsrubrik i morgonregistreringen: samma form som avsnitten i vyerna */
 .datumrubrik {
-  margin: var(--s-4) 0 var(--s-3);
-  color: var(--text-svag);
-  font-size: var(--t-etikett);
+  margin: var(--s-5) 0 var(--s-2);
+  color: var(--text);
+  font-size: var(--t-avsnitt);
   font-weight: var(--v-halvfet);
 }
 
@@ -3907,4 +3909,24 @@ li:has(> .radlank:active),
 
 .planrad > .ikon:last-child {
   color: var(--text-svag);
+}
+
+/* Menyer i bottenark: rader utan avdelare på arkets yta, ikonruta först (designrunda 2) */
+.blad .meny-lista {
+  background: transparent;
+}
+
+.blad .meny-lista li + li > * {
+  border-top: 0;
+}
+
+.blad .meny-lista button,
+.blad .meny-lista a {
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-1);
+  border-radius: var(--r-falt);
+}
+
+.meny-lista .ikonruta .ikon {
+  color: inherit;
 }

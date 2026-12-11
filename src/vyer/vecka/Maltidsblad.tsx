@@ -9,6 +9,7 @@ import type { StadigDatabas } from '../../db/databas'
 import { minnsPortionsstorlek } from '../../db/intag'
 import type { Maltidsinnehall, Maltidstyp, Profil } from '../../db/typer'
 import { Blad } from '../../komponenter/Blad'
+import { Ikonruta } from '../../komponenter/Byggstenar'
 import { Val } from '../../komponenter/Val'
 import { formateraDatum, laggTillDagar, veckansMandag, type Datum } from '../../lib/datum'
 import { formateraKcal, tolkaDecimal } from '../../lib/tal'
@@ -129,6 +130,7 @@ export function Maltidsblad({
           {tillagning && (
             <li>
               <button type="button" onClick={() => gaTill('recept', tillagning.receptId)}>
+                <Ikonruta namn="recept" />
                 <span>Öppna receptet</span>
               </button>
             </li>
@@ -136,6 +138,7 @@ export function Maltidsblad({
           {maltid.status === 'planerad' && plats.datum <= idag && (
             <li>
               <button type="button" onClick={() => void gor('Markerad som äten', (k) => bekraftaMaltid(k, maltid.id, idag))}>
+                <Ikonruta namn="bock" handling />
                 <span>
                   Åt som planerat
                   {harPortionsstorlek(maltid.innehall) && maltid.portionsstorlek !== 1 && (
@@ -148,6 +151,7 @@ export function Maltidsblad({
           {maltid.status !== 'ej_aten' && plats.datum <= idag && (
             <li>
               <button type="button" onClick={() => void gor('Åts inte', (k) => void atsInte(k, plats, nyttId))}>
+                <Ikonruta namn="minus" />
                 <span>
                   Åts inte
                   <small>Räknas som känt: 0 kcal</small>
@@ -158,6 +162,7 @@ export function Maltidsblad({
           {plats.datum <= idag && (
             <li>
               <button type="button" onClick={() => setVy('avsteg')}>
+                <Ikonruta namn="mat" />
                 <span>
                   Åt något annat
                   <small>Mina måltider, matsal, ute eller okänt</small>
@@ -168,6 +173,7 @@ export function Maltidsblad({
           {maltid.status !== 'ej_aten' && maltid.innehall.sort !== 'okant' && maltid.innehall.sort !== 'standard' && (
             <li>
               <button type="button" onClick={() => setVy('egen')}>
+                <Ikonruta namn="hjarta" />
                 <span>
                   Spara som min måltid
                   <small>Visas först nästa gång du väljer</small>
@@ -177,11 +183,13 @@ export function Maltidsblad({
           )}
           <li>
             <button type="button" onClick={() => setVy('val')}>
+              <Ikonruta namn="jamfor" />
               <span>Byt</span>
             </button>
           </li>
           <li>
             <button type="button" onClick={() => setVy('flytta')}>
+              <Ikonruta namn="kalender" />
               <span>
                 Flytta
                 <small>Till en upptagen plats byter måltiderna plats</small>
@@ -190,6 +198,7 @@ export function Maltidsblad({
           </li>
           <li>
             <button type="button" onClick={() => void gor('Borttagen', (k) => taBortMaltid(k, maltid.id))}>
+              <Ikonruta namn="stang" />
               <span>Ta bort</span>
             </button>
           </li>
