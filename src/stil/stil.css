@@ -5211,3 +5211,34 @@ html[data-tangentbord='oppet'] .skal {
 .lista > li.listrad {
   padding: var(--s-2) var(--s-4);
 }
+
+/* Vecka med stor text (130 %): inget i remsan eller dagrubriken får flyta in i grannen */
+.remsdag-namn {
+  white-space: nowrap;
+}
+
+.remsdag .remsdag-kcal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  line-height: 1.2;
+}
+
+.dagrubrik-rad .dagrubrik {
+  flex: 1;
+  flex-wrap: wrap;
+  row-gap: 2px;
+  min-width: 0;
+}
+
+.dagrubrik .status,
+.dagrubrik-kcal {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Rader i Samlas in och Förändringar behåller sin luft i listan */
+.lista > li.insamling,
+.lista > li.jamforelse {
+  padding: var(--s-3) var(--s-4);
+}

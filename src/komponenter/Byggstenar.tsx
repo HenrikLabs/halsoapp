@@ -62,7 +62,7 @@ export function Huvudbudskap({
       {tal !== undefined && (
         <p className={`stortal${storlek === 'idag' ? ' stortal-idag' : ''}`}>
           {tal}
-          {enhet && <span className="stortal-enhet">{enhet}</span>}
+          {enhet && tal !== '–' && <span className="stortal-enhet">{enhet}</span>}
         </p>
       )}
       {rubrik && <p className="hb-rubrik">{rubrik}</p>}

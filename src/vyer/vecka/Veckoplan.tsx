@@ -200,7 +200,9 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
                 ))}
               </span>
               <span className={`remsdag-kcal siffror${r.ungefar ? ' svag' : ''}`} aria-hidden="true">
-                {r.kcal === null ? '' : `${r.ungefar ? '≈' : ''}${formateraKcal(r.kcal)}`}
+                {/* ≈ och talet bryts isär hellre än att flyta in i grannen vid stor text */}
+                {r.kcal !== null && r.ungefar && <span>≈</span>}
+                {r.kcal !== null && <span>{formateraKcal(r.kcal)}</span>}
               </span>
             </button>
           ))}
