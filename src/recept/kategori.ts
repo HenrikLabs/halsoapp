@@ -4,8 +4,9 @@
  */
 import type { Recept, Receptkategori } from '../db/typer'
 import { sokform } from './sok'
+import { taggnamn } from './taggar'
 
-export type Receptsymbol = 'tacos' | 'pizza' | 'pasta' | 'soppa' | 'sallad' | 'gryta' | 'ugn' | 'frukost' | 'ovrigt'
+export type Receptsymbol = 'tacos' | 'pizza' | 'pasta' | 'soppa' | 'sallad' | 'gryta' | 'gratang' | 'ugn' | 'frukost' | 'ovrigt'
 
 /** I prioritetsordning: ”Kycklingtacos i ugn” blir tacos, ”Lasagne” blir pasta. Sökformer (utan å, ä, ö). */
 const REGLER: [Receptsymbol, string[]][] = [
@@ -15,15 +16,16 @@ const REGLER: [Receptsymbol, string[]][] = [
   ['soppa', ['soppa']],
   ['sallad', ['sallad', 'bowl']],
   ['gryta', ['gryta', 'grytor', 'wok', 'curry', 'chili', 'gulasch', 'stroganoff', 'kalops', 'dal ']],
-  ['ugn', ['gratang', 'ugn', 'paj', 'pudding', 'fars']],
+  ['gratang', ['gratang', 'gratin']],
+  ['ugn', ['ugn', 'paj', 'pudding', 'fars']],
   ['frukost', ['frukost', 'grot', 'omelett', 'yoghurt', 'overnight', 'smoothie', 'pannkak']],
 ]
 
-/** Symbolen för en vald kategori. Gratäng ritas som ugnsrätt tills designrunda 4. */
+/** Symbolen för en vald kategori. Gratäng har en egen illustration sedan designrunda 4. */
 const KATEGORISYMBOL: Record<Receptkategori, Receptsymbol> = {
   pasta: 'pasta',
   gryta: 'gryta',
-  gratang: 'ugn',
+  gratang: 'gratang',
   ugnsratt: 'ugn',
   soppa: 'soppa',
   sallad: 'sallad',
@@ -51,9 +53,30 @@ export const SYMBOLNAMN: Record<Receptsymbol, string> = {
   soppa: 'Soppa',
   sallad: 'Sallad',
   gryta: 'Gryta',
+  gratang: 'Gratäng',
   ugn: 'Ugnsrätt',
   frukost: 'Frukost',
   ovrigt: 'Recept',
+}
+
+/** Symbolen som ritas för en kategori. */
+export function symbolForKategori(kategori: Receptkategori): Receptsymbol {
+  return KATEGORISYMBOL[kategori] ?? 'ovrigt'
+}
+
+/** Varje kategori har en av tre dämpade bakgrunder, som en bordsyta (designrunda 4). */
+export type Illustrationsbakgrund = 'sand' | 'salvia' | 'aprikos'
+export const SYMBOLBAKGRUND: Record<Receptsymbol, Illustrationsbakgrund> = {
+  gryta: 'aprikos',
+  gratang: 'aprikos',
+  ugn: 'sand',
+  pasta: 'salvia',
+  tacos: 'sand',
+  pizza: 'aprikos',
+  soppa: 'salvia',
+  sallad: 'salvia',
+  frukost: 'aprikos',
+  ovrigt: 'sand',
 }
 
 /** Kategorierna i den ordning de visas. Värdet är det som står i importfilen. */
@@ -105,7 +128,23 @@ export function visadKategori(recept: Pick<Recept, 'namn' | 'taggar' | 'tillagni
   return symbol === 'ugn' ? 'ugnsratt' : symbol
 }
 
-/** Taggraden i receptet: kategorin först, sedan taggarna utan den tagg som bara upprepar kategorin. */
+/**
+ * Kategorierna som har minst ett recept, i den fasta ordningen, med antal. Arkiverade räknas inte.
+ * Används av kategorirutnätet och filterarket: en kategori utan recept visas inte.
+ */
+export function kategorierMedRecept(
+  recept: readonly Pick<Recept, 'namn' | 'taggar' | 'tillagningssatt' | 'kategori' | 'arkiverad'>[],
+): { kategori: Receptkategori; antal: number }[] {
+  const antal = new Map<Receptkategori, number>()
+  for (const r of recept) {
+    if (r.arkiverad) continue
+    const k = visadKategori(r)
+    antal.set(k, (antal.get(k) ?? 0) + 1)
+  }
+  return KATEGORIER.filter((k) => antal.has(k)).map((kategori) => ({ kategori, antal: antal.get(kategori) ?? 0 }))
+}
+
+/** Taggraden i receptet: kategorin först, sedan taggarna (med stor första bokstav) utan den tagg som bara upprepar kategorin. */
 export function kategoriOchTaggar(recept: Pick<Recept, 'namn' | 'taggar' | 'tillagningssatt' | 'kategori'>): string[] {
   const kategori = visadKategori(recept)
   const namn = KATEGORINAMN[kategori]
@@ -113,5 +152,5 @@ export function kategoriOchTaggar(recept: Pick<Recept, 'namn' | 'taggar' | 'till
     const t = tagg.trim().toLocaleLowerCase('sv')
     return t === namn.toLocaleLowerCase('sv') || tolkaKategori(t) === kategori
   }
-  return [namn, ...recept.taggar.filter((t) => !upprepar(t))]
+  return [namn, ...recept.taggar.filter((t) => !upprepar(t)).map(taggnamn)]
 }

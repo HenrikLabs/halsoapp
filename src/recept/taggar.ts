@@ -1,25 +1,34 @@
 /**
- * Taggar för recept. Förslagslistan är densamma som i docs/IMPORTFORMAT.md och docs/AI-INSTRUKTION.md.
- * Egna taggar är tillåtna överallt – listan är bara förslag. Rena funktioner.
+ * Taggar för recept. Den fasta listan är densamma som i docs/IMPORTFORMAT.md och docs/AI-INSTRUKTION.md
+ * (designrunda 4). Taggar sparas med gemener och visas med listans stavning och stor första bokstav.
+ * Egna taggar tas emot, men importen varnar för dem. Rena funktioner.
  */
 import { normaliseraNamn } from './sok'
 
-export const FORESLAGNA_TAGGAR: readonly string[] = [
-  'vardag',
-  'helg',
-  'gratäng',
-  'ugnsrätt',
-  'meal prep',
-  'gryta',
-  'soppa',
-  'sallad',
-  'pasta',
-  'proteinrikt',
-  'lågkolhydrat',
-  'keto',
-  'snabbt',
-  'frysvänligt',
-]
+/** Den fasta listan, med exakt stavning. Frysvänligt behövs: receptets ”Frysvänlig” räknas fram ur taggen. */
+export const TAGGLISTA: readonly string[] = ['Vardag', 'Helg', 'Meal prep', 'Frysvänligt']
+
+/** Listan i sparad form (gemener). */
+export const FORESLAGNA_TAGGAR: readonly string[] = TAGGLISTA.map(normaliseraNamn)
+
+/** Taggen som den visas: listans stavning, annars med stor första bokstav. ”meal prep” → ”Meal prep”. */
+export function taggnamn(tagg: string): string {
+  const n = normaliseraNamn(tagg)
+  const iListan = TAGGLISTA.find((t) => normaliseraNamn(t) === n)
+  if (iListan) return iListan
+  return n.charAt(0).toLocaleUpperCase('sv') + n.slice(1)
+}
+
+/** Taggarna som inte står i den fasta listan, i den form de skrevs. Dubbletter tas bort. */
+export function taggarUtanforListan(taggar: readonly string[]): string[] {
+  const sett = new Set<string>()
+  return taggar.filter((t) => {
+    const n = normaliseraNamn(t)
+    if (n === '' || FORESLAGNA_TAGGAR.includes(n) || sett.has(n)) return false
+    sett.add(n)
+    return true
+  })
+}
 
 /** Delar taggfältets text på kommatecken. Gemener, utan tomma och dubbletter. */
 export function tolkaTaggtext(text: string): string[] {

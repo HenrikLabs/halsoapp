@@ -245,7 +245,7 @@ Redovisa kort för- och nackdelar för varje riktning och rekommendera en.
 
 ## 11. Byggstenar och regler (designrunda 2, uppdaterade i runda 4)
 
-Designrunda 4 (`docs/design/runda4/`) ändrade typskalan, la till Rutnät och Rundmätare, gav ytorna 28 px rundning och en mjuk skugga, och tog in Bricolage Grotesque. Ändringarna står i 11.10 och 11.13–11.17.
+Designrunda 4 (`docs/design/runda4/`) ändrade typskalan, la till Rutnät och Rundmätare, gav ytorna 28 px rundning och en mjuk skugga, och tog in Bricolage Grotesque. Ändringarna står i 11.10 och 11.13–11.17. Matvyerna (del 2) står i 11.18–11.20.
 
 Varje vy byggs av samma få delar. Komponenterna ligger i `src/komponenter/Byggstenar.tsx`, stilen i `src/stil/stil.css` (avsnittet *Byggstenar*) och alla värden i `src/stil/tokens.css`. Skisser och skärmdumpar: `docs/design/runda2/` (`byggt/` visar hur det blev).
 
@@ -377,3 +377,26 @@ Hierarki skapas med vikt (400, 500, 600, 700, 800) och dämpad färg, inte fler 
 - **Nedre menyn och flytknappar göms medan tangentbordet är uppe** (`data-tangentbord="oppet"` på `<html>`, `src/app/tangentbord.ts`). Regeln: ett fält som öppnar tangentbordet har fokus och den synliga höjden har krympt minst 150 px (`src/lib/tangentbord.ts`, ren funktion med tester).
 - Kontrolleras med `docs/design/runda4/skisskod/kontroll.mjs`.
 
+### 11.18 Receptbilder och illustrationer (`Receptbild`, `Illustration`)
+
+- **Ett recept utan foto visar alltid kategorins illustration** på kategorins bakgrund (sand, salvia eller aprikos), aldrig en tom ruta eller en ikon. Det gäller i listan, på favoritkorten, i kategoricirklarna, i filterarket, på receptet, i kokläget och på Laga-raden i Vecka.
+- Illustrationerna har tre toner (`--ill-1` till `--ill-3`) och linjer i `--ill-linje`, 2,4 i tjocklek på 64 × 64. En ny kategori får en ny illustration i samma stil (som Gratäng).
+- **Format:** 4:3 i listor och kort. På receptet är fotot 4:3 i full bredd, och utan foto är sidhuvudet 8:3.
+- **Mörkt läge:** foton får en lätt dämpning (`--bild-filter`, `brightness(0.94)`), illustrationerna ingen. Startvärdet justeras efter test med riktiga foton.
+- Bara egna foton. Utan egna foton används illustrationerna, även i skisser och skärmdumpar.
+
+### 11.19 Receptbläddringen och filterarket
+
+- **Genvägar** är en rad med fyra chips som delar bredden, och de slår bara på befintliga filter. En vald genväg har accentnyans, kant i accentfärg och fetare text, men ingen bock, så att raden inte blir bredare. Med stor text radbryts raden.
+- **Valda filter** visas alltid som chips med × (48 dp träffyta) och **Rensa**, i samma ordning som i filterarket.
+- **Kategorier** är cirklar (64 px) i fyra kolumner på ett varmt kort. Bara kategorier som har recept visas. Namnen radbryts med stor text, och kolumnerna blir aldrig färre.
+- **Receptfakta** skrivs alltid `≈ kcal · ≈ protein · tid` (+ `· ★ betyg` i raderna). Ett saknat värde blir `– kcal`, och en del bryts aldrig på mitten.
+- **Filterarket:** grupper med chips som radbryts. Mindre använda filter ligger i det hopfällda **Mer**, som visar hur många val som är gjorda där inne. Taggarna har ett eget ark, och bara ett ark är öppet åt gången. Den enda fyllda knappen är **Visa N recept**.
+
+### 11.20 Receptet och kokläget
+
+- **Knappar på bild** ligger i runda plattor (`--pa-bild-yta`) med 48 dp träffyta.
+- **Under namnet** står bara det man väljer recept efter: källa, betyg, Frysvänlig och tid. Resten ligger i **Bra att veta**.
+- **Fast knapprad** längst ner (Planera tonad, Börja laga fylld) över menyn. Sidan har plats under sista innehållet, så att raden aldrig täcker något.
+- **Kokläget:** en liten bild och namnet överst, steget i stor text och stegets ingredienser i ett varmt kort. **Nästa** är den enda fyllda knappen.
+- Kontrolleras med `docs/design/runda4/skisskod/kontroll-mat.mjs`: inget svep i sidled, 48 dp träffytor, högst en fylld knapp, att knappraden inte täcker något, ”–” för saknade värden och *Ta bort animationer*. Kontrollerna körs med normal och 130 % text.

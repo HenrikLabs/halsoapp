@@ -36,9 +36,9 @@ type Aterstallning =
   | { steg: 'fel'; fel: string }
 
 export function Installningar({ db }: { db: StadigDatabas }) {
-  const [sida] = undervagFranHash(useHash())
+  const [sida, undersida] = undervagFranHash(useHash())
   if (sida === 'mat') return <MatInstallning db={db} />
-  if (sida === 'mal') return <MalInstallning db={db} />
+  if (sida === 'mal') return <MalInstallning db={db} oppna={undersida} />
   if (sida === 'inkop') return <InkopInstallning db={db} />
   if (sida === 'kopia') return <Kopiasida db={db} />
   if (sida === 'morgon')

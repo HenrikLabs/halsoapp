@@ -91,7 +91,7 @@ Kolumnen **null** säger om fältet får vara `null`. Ett frivilligt fält som u
 | `bildkalla` | nej | text | ja | Var bilden kommer ifrån, t.ex. `"Eget foto"`. |
 | `beskrivning`, `tillagningssatt`, `forvaring`, `infrysning`, `uppvarmning`, `alternativ` | nej | text | ja | |
 | `aktivTidMin`, `totalTidMin` | nej | tal ≥ 0 | ja | Minuter |
-| `taggar` | nej | lista med text | – | Sparas med gemener, dubbletter tas bort. En text med kommatecken delas upp. |
+| `taggar` | nej | lista med text | – | Från den fasta listan nedan. Sparas med gemener, dubbletter tas bort. En text med kommatecken delas upp. En tagg utanför listan ger en varning. |
 | `betyg` | nej | heltal 1–5 | ja | Annat värde hoppas över med en varning. |
 | `favorit` | nej | sant/falskt | – | Förval `false`. |
 | `anteckningar` | nej | text | ja | Egna anteckningar |
@@ -163,7 +163,7 @@ Inköpslistan summerar ingredienser med samma namn (gemener, utan extra mellansl
 
 **Butikens avdelningar** (förslag – användaren kan byta namn och ordning i appen): Frukt och grönt, Kött och chark, Mejeri och ägg, Bröd, Skafferi, Fryst, Kryddor, Övrigt.
 
-**Taggar** (förslag): vardag, helg, gratäng, ugnsrätt, meal prep, gryta, soppa, sallad, pasta, proteinrikt, lågkolhydrat, keto, snabbt, frysvänligt. Egna taggar är tillåtna. I appen går det att filtrera på alla taggar.
+**Taggar** (fast lista, exakt stavning): Vardag, Helg, Meal prep, Frysvänligt. Taggarna sparas med gemener och visas med stor första bokstav. En tagg som inte står i listan tas emot, men förhandsgranskningen varnar för den. Rättens sort skrivs i `kategori`, inte som tagg. Genvägarna *Snabbt* (högst 30 minuter total tid) och *Proteinrikt* (minst 40 g protein per portion) räknas fram ur receptet och behöver inga taggar; *Meal prep* och *Helgmat* använder taggarna Meal prep och Helg. ”Frysvänlig” på receptet visas när taggen Frysvänligt finns. I appen går det att filtrera på alla taggar.
 
 **Exempel** (påhittad källa och upphovsperson; näringen är uppskattad):
 
@@ -201,7 +201,7 @@ Inköpslistan summerar ingredienser med samma namn (gemener, utan extra mellansl
       "naringsstatus": "uppskattat",
       "naringskalla": null,
       "tillagningssatt": "ugn",
-      "taggar": ["vardag", "gratäng", "meal prep", "proteinrikt", "frysvänligt"],
+      "taggar": ["Vardag", "Meal prep", "Frysvänligt"],
       "forvaring": "Kyl i upp till 3 dagar.",
       "infrysning": "Frys i portionslådor.",
       "uppvarmning": "Mikro 3–4 minuter eller ugn 150 °C i 15 minuter.",

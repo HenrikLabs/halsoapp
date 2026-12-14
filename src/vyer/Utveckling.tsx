@@ -13,7 +13,7 @@ import { malviktVid } from '../insikter/band'
 import { Avsnitt, Huvudbudskap, Nyckeltal, Status, Statusrad } from '../komponenter/Byggstenar'
 import { Ikon } from '../komponenter/Ikoner'
 import { Matt } from './Matt'
-import { ersattMed, undervagFranHash, useHash } from '../app/navigering'
+import { ersattMed, hashForVy, undervagFranHash, useHash } from '../app/navigering'
 import { Aktivitetsflik } from './traning/Aktivitetsflik'
 import { Vanflik } from './traning/Vanflik'
 import { Insiktsflik } from './insikter/Insiktsflik'
@@ -157,7 +157,7 @@ function Viktflik({ db }: { db: StadigDatabas }) {
         celler={[
           { ikon: 'datumintervall', rubrik: '7-dagarsmedel', varde: sju.medel === null ? null : formateraVikt(sju.medel), enhet: 'kg', etikett: `${sju.antal} vägningar` },
           { ikon: 'morgon', rubrik: 'I morse', varde: imorse === null ? null : formateraVikt(imorse), enhet: 'kg', etikett: imorse === null ? 'ingen vägning i dag' : 'vägning' },
-          { ikon: 'mal', rubrik: 'Målvikt', varde: malvikt === null ? null : formateraVikt(malvikt), enhet: 'kg', etikett: malvikt === null ? 'inget mål satt' : 'ditt mål', bred: true },
+          { ikon: 'mal', rubrik: 'Målvikt', varde: malvikt === null ? null : formateraVikt(malvikt), enhet: 'kg', etikett: malvikt === null ? 'inget mål satt' : 'ditt mål', bred: true, href: hashForVy('installningar', 'mal', 'malvikt') },
         ]}
       />
 

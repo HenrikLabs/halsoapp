@@ -21,6 +21,7 @@ import { passmarkor, usePassutlaggning } from '../traning/stod'
 import { Blad } from '../../komponenter/Blad'
 import { Ikonruta, Nyckeltal, Pill, Radlank, Status, Statusrad } from '../../komponenter/Byggstenar'
 import { Ikon, IkonPil, IkonPlus, IkonVanster } from '../../komponenter/Ikoner'
+import { Receptbild } from '../../komponenter/Illustration'
 import { Litentopp } from '../../komponenter/Litentopp'
 import { Markor, type Markorstatus } from '../../komponenter/Markor'
 import { formateraDatum, isoVecka, laggTillDagar, veckansMandag, type Datum } from '../../lib/datum'
@@ -557,9 +558,15 @@ function PlaneraKnapp({ onTryck }: { onTryck: () => void }) {
   )
 }
 
-/** Laga-raden visar receptets eget foto i 4:3 när det finns, annars ikonrutan (designrunda 4). */
+/** Laga-raden visar receptets eget foto i 4:3, annars kategorins illustration (designrunda 4). */
 function LagaBild({ db, receptId }: { db: StadigDatabas; receptId: string }) {
-  const miniatyr = useFraga(useCallback(() => db.receptminiatyr.get(receptId).then((m) => m ?? null), [db, receptId]))
-  if (!miniatyr) return <Ikonruta namn="laga" handling />
-  return <img className="laga-bild" src={miniatyr.bild} alt="" loading="lazy" decoding="async" />
+  const data = useFraga(
+    useCallback(
+      () => Promise.all([db.recept.get(receptId), db.receptminiatyr.get(receptId)]).then(([recept, miniatyr]) => ({ recept: recept ?? null, bild: miniatyr?.bild ?? null })),
+      [db, receptId],
+    ),
+  )
+  if (!data) return <span className="laga-bild" aria-hidden="true" />
+  if (!data.recept) return <Ikonruta namn="laga" handling />
+  return <Receptbild recept={data.recept} bild={data.bild} className="laga-bild" />
 }

@@ -64,7 +64,7 @@ export const EXEMPELRECEPT: Ny[] = [
     infrysning: 'Frys i portionslådor, håller cirka 3 månader.',
     uppvarmning: 'Mikro 3–4 minuter eller ugn 150 °C i 15 minuter.',
     alternativ: 'Byt broccoli mot blomkål.',
-    taggar: ['vardag', 'gratäng', 'ugnsrätt', 'meal prep', 'proteinrikt', 'frysvänligt'],
+    taggar: ['vardag', 'meal prep', 'frysvänligt'],
   },
   {
     ...GEMENSAMT,
@@ -102,7 +102,7 @@ export const EXEMPELRECEPT: Ny[] = [
     infrysning: 'Frys chilin och riset i portionslådor, håller cirka 3 månader.',
     uppvarmning: 'Mikro 3–4 minuter, rör om halvvägs.',
     alternativ: 'Byt hälften av färsen mot fler bönor eller linser.',
-    taggar: ['vardag', 'gryta', 'meal prep', 'proteinrikt', 'frysvänligt'],
+    taggar: ['vardag', 'meal prep', 'frysvänligt'],
   },
   {
     ...GEMENSAMT,
@@ -138,6 +138,6 @@ export const EXEMPELRECEPT: Ny[] = [
     infrysning: 'Fyllningen kan frysas.',
     uppvarmning: 'Ugn 200 °C i 10–15 minuter.',
     alternativ: 'Byt kycklingen mot nötfärs.',
-    taggar: ['vardag', 'ugnsrätt', 'proteinrikt'],
+    taggar: ['vardag'],
   },
 ]

@@ -433,7 +433,7 @@ Grunden och datavyerna är byggda i appen. Bilderna i `byggt/` är tagna i den r
 | ![aktivitet-tom-ljust](byggt/aktivitet-tom-ljust.png) |  | ![handla-stor-ljust](byggt/handla-stor-ljust.png) |
 |  |  | ![registrering-stor-ljust](byggt/registrering-stor-ljust.png) |
 
-**Matvyerna med den nya grunden** (resten i del 2)
+**Matvyerna med den nya grunden** (före del 2; så här ser de ut nu: avsnitt 12)
 
 | Receptlistan | Receptet | Kokläget |
 |---|---|---|
@@ -471,3 +471,91 @@ python3 docs/design/runda4/skisskod/komprimera.py byggt
 
 `byggt.mjs` tar alla vyer i fem scenarier (vanlig, före registreringen, saknade värden, tom data, 130 % text). Bara ett urval ligger i repot. `fixtur.mjs` har den påhittade datan som båda skripten använder.
 
+---
+
+## 12. Byggt: del 2 (version 0.11.0)
+
+Matvyerna är byggda i appen. Bilderna i `byggt-mat/` är tagna i den riktiga appen med påhittade recept, onsdag 9 december 2026 kl. 08.12, på en 412 px bred skärm. *Foton* är tallrikar som ritas i webbläsaren, aldrig bilder från nätet eller från receptsidor. Utan foto visas kategorins illustration.
+
+**Användarens ändringar mot skisserna**
+1. Genvägarna är en kompakt rad med fyra knappar: Snabbt (högst 30 min), Proteinrikt (minst 40 g protein), Meal prep (taggen Meal prep) och Helgmat (taggen Helg). De slår bara på befintliga filter, som sedan syns som chips.
+2. Favoriter är högst två bildkort, sedan **Visa alla favoriter**. Avsnittet döljs utan favoriter.
+3. Kategorierna är cirklar i fyra kolumner, bara de som har recept. Inget behöver svepas.
+4. Taggarna är en fast lista: Vardag, Helg, Meal prep och Frysvänligt. Importen varnar för andra taggar.
+5. I filterarket ligger näringsstatus, bild, arkiverade och kolhydrater under **Mer**, som är hopfällt från början.
+6. Gratäng har en egen illustration. Laga-raden i Vecka och alla andra ställen visar kategorins illustration när fotot saknas.
+7. Receptet utan foto har ett sidhuvud som är ungefär hälften så högt. Under namnet står bara källa, betyg, Frysvänlig och tid. Resten ligger i Bra att veta. Planera och Börja laga ligger i en knapprad som alltid syns.
+8. Foton dämpas bara lätt i mörkt läge.
+9. Målvikt under Vikt står kvar utan mål och leder till inställningen.
+
+**Receptbläddringen**
+
+| Vy | Ljust | Mörkt |
+|---|---|---|
+| 14 recept med foton | ![receptlista-14-ljust](byggt-mat/receptlista-14-ljust.png) | ![receptlista-14-morkt](byggt-mat/receptlista-14-morkt.png) |
+| 14 recept utan foton | ![receptlista-14-utan-foton-ljust](byggt-mat/receptlista-14-utan-foton-ljust.png) | ![receptlista-14-utan-foton-morkt](byggt-mat/receptlista-14-utan-foton-morkt.png) |
+| 60 recept | ![receptlista-60-ljust](byggt-mat/receptlista-60-ljust.png) | ![receptlista-60-utan-foton-morkt](byggt-mat/receptlista-60-utan-foton-morkt.png) |
+| 0 recept | ![receptlista-0-ljust](byggt-mat/receptlista-0-ljust.png) | ![receptlista-0-morkt](byggt-mat/receptlista-0-morkt.png) |
+| Kategorin Gryta och genvägen Meal prep | ![receptlista-filtrerad-ljust](byggt-mat/receptlista-filtrerad-ljust.png) | ![receptlista-filtrerad-morkt](byggt-mat/receptlista-filtrerad-morkt.png) |
+
+**Filterarket**
+
+| Vy | Ljust | Mörkt |
+|---|---|---|
+| Filterarket | ![filterark-ljust](byggt-mat/filterark-ljust.png) | ![filterark-morkt](byggt-mat/filterark-morkt.png) |
+| Mer utfällt | ![filterark-mer-ljust](byggt-mat/filterark-mer-ljust.png) | ![filterark-mer-morkt](byggt-mat/filterark-mer-morkt.png) |
+| Taggarket | ![taggark-ljust](byggt-mat/taggark-ljust.png) | ![taggark-morkt](byggt-mat/taggark-morkt.png) |
+
+**Receptet och kokläget**
+
+| Vy | Ljust | Mörkt |
+|---|---|---|
+| Receptet med foto | ![recept-ljust](byggt-mat/recept-ljust.png) | ![recept-morkt](byggt-mat/recept-morkt.png) |
+| Receptet utan foto | ![recept-utan-foto-ljust](byggt-mat/recept-utan-foto-ljust.png) | ![recept-utan-foto-morkt](byggt-mat/recept-utan-foto-morkt.png) |
+| Som på skärmen (knappraden längst ner) | ![recept-skarm-ljust](byggt-mat/recept-skarm-ljust.png) | ![recept-utan-foto-skarm-ljust](byggt-mat/recept-utan-foto-skarm-ljust.png) |
+| Bra att veta utfällt | ![recept-bra-att-veta-ljust](byggt-mat/recept-bra-att-veta-ljust.png) |  |
+| Kokläget, ett steg | ![koklage-ljust](byggt-mat/koklage-ljust.png) | ![koklage-morkt](byggt-mat/koklage-morkt.png) |
+| Kokläget, ingredienserna | ![koklage-ingredienser-ljust](byggt-mat/koklage-ingredienser-ljust.png) | ![koklage-ingredienser-morkt](byggt-mat/koklage-ingredienser-morkt.png) |
+
+**Vecka och Vikt**
+
+| Vy | Ljust | Mörkt |
+|---|---|---|
+| Laga-raden med foto och utan foto | ![vecka-laga-ljust](byggt-mat/vecka-laga-ljust.png) | ![vecka-laga-utan-foto-morkt](byggt-mat/vecka-laga-utan-foto-morkt.png) |
+| Målvikt utan mål | ![vikt-malvikt-ljust](byggt-mat/vikt-malvikt-ljust.png) | ![vikt-malvikt-morkt](byggt-mat/vikt-malvikt-morkt.png) |
+
+**130 % text**
+
+| Receptlistan | 60 recept | Filterarket | Receptet | Kokläget |
+|---|---|---|---|---|
+| ![receptlista-14-stor-ljust](byggt-mat/receptlista-14-stor-ljust.png) | ![receptlista-60-utan-foton-stor-ljust](byggt-mat/receptlista-60-utan-foton-stor-ljust.png) | ![filterark-stor-ljust](byggt-mat/filterark-stor-ljust.png) | ![recept-stor-ljust](byggt-mat/recept-stor-ljust.png) | ![koklage-stor-ljust](byggt-mat/koklage-stor-ljust.png) |
+
+**Kontroller** (`skisskod/kontroll-mat.mjs`, med normal och 130 % text)
+
+| Kontroll | Resultat |
+|---|---|
+| Receptlistan, filterarket (med Mer utfällt), receptet med och utan foto och kokläget: inget svep i sidled | OK |
+| Samma vyer: alla knappar och länkar har minst 48 × 48 px träffyta | OK |
+| Samma vyer: högst en fylld knapp | OK |
+| Receptlistan: kategorierna står i fyra kolumner, även med 130 % text | OK |
+| Receptet: knappraden täcker aldrig sista innehållet | OK |
+| Saknad näring och tid visas som –, aldrig 0, i listan och på receptet | OK |
+| Ta bort animationer: rörelsetiden är 0 och genvägarna har ingen övergång | OK |
+
+Kontrasten för de nya paren (vald genväg och filter, vald favorit på knapp över bild) kontrolleras i `src/stil/tokens.test.ts`.
+
+**Skapa om bilderna** (utvecklingsservern måste vara igång: `npm run dev`)
+
+```bash
+node docs/design/runda4/skisskod/byggt-mat.mjs docs/design/runda4/byggt-mat
+```
+
+```bash
+node docs/design/runda4/skisskod/kontroll-mat.mjs
+```
+
+```bash
+python3 docs/design/runda4/skisskod/komprimera.py byggt-mat
+```
+
+`byggt-mat.mjs` tar fler bilder än de som ligger i repot. `fixtur-mat.mjs` har de påhittade recepten (0, 14 eller 60, med eller utan ritade foton).

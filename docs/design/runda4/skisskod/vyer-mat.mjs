@@ -34,7 +34,7 @@ const STIL = `<style>
 </style>`
 
 const hjarta = (stil) => `<span class="pabild hjarta" style="${stil}">${ik('favorite', { storlek: 20, fylld: true })}</span>`
-const sokrad = (antal = 0) => `<div class="flex" style="gap:10px;margin-top:8px"><div class="sok">${ik('search')}<span>Sök recept eller ingrediens</span></div><span class="knapp sekundar" style="padding:0 18px 0 14px;height:56px">${ik('tune')}Filter${antal ? ` <span class="tal">${antal}</span>` : ''}</span></div>`
+const sokrad = (antal = 0) => `<div class="flex" style="gap:10px;margin-top:8px"><div class="sok">${ik('search')}<span>Sök recept</span></div><span class="knapp sekundar" style="padding:0 18px 0 14px;height:56px">${ik('tune')}Filter${antal ? ` <span class="tal">${antal}</span>` : ''}</span></div>`
 const meta = (x) => `≈ ${x.kcal} kcal · ${x.tid}${x.betyg ? ` · ★ ${x.betyg}` : ''}`
 const receptrad = (x, foto) => rad({
   klass: 'rrad',

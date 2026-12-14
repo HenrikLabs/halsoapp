@@ -11,6 +11,20 @@ export interface Nyhet {
 
 export const NYHETER: readonly Nyhet[] = [
   {
+    version: '0.11.0',
+    datum: '2026-12-14',
+    punkter: [
+      'Recept: överst finns sök och Filter, och en rad med Snabbt, Proteinrikt, Meal prep och Helgmat. Valda filter visas som små knappar med ×.',
+      'Favoriterna visas som två bildkort och kategorierna som runda bilder i fyra kolumner. Ett tryck på en kategori visar dess recept.',
+      'Varje recept visar ≈ kcal, ≈ protein, tid och betyg. Saknas ett värde står det –.',
+      'Filter har de vanligaste valen överst. Taggar har ett eget ark, och resten ligger under Mer.',
+      'Taggarna är nu Vardag, Helg, Meal prep och Frysvänligt. Importen varnar för andra taggar men tar ändå in receptet.',
+      'Recept utan foto visar en teckning för sin kategori, även på Laga-raden i Vecka. Gratäng har fått en egen.',
+      'Receptet: Planera och Börja laga ligger alltid längst ner. Kategori, taggar, provlagat och anpassat finns under Bra att veta.',
+      'Foton är bara lite dämpade i mörkt läge. Målvikt under Vikt leder till inställningen om inget mål är satt.',
+    ],
+  },
+  {
     version: '0.10.0',
     datum: '2026-12-14',
     punkter: [

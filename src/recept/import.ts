@@ -12,6 +12,7 @@ import { KATEGORIER, KATEGORINAMN, tolkaKategori } from './kategori'
 import { tolkaIngrediensrad } from './ingrediensrad'
 import { rimlighetskontroll, rimlighetstext } from './naring'
 import { normaliseraNamn } from './sok'
+import { TAGGLISTA, taggarUtanforListan } from './taggar'
 
 export const IMPORTFORMAT = 'halsoapp'
 export const IMPORTVERSION = 1
@@ -404,6 +405,13 @@ export function valideraRecept(radata: unknown, nummer: number, nu: string, nytt
   else if (typeof radata.taggar === 'string') taggar = radata.taggar.split(',').map((t) => t.trim()).filter(Boolean)
   const settaTaggar = new Set<string>()
   taggar = taggar.map((t) => t.toLocaleLowerCase('sv')).filter((t) => !settaTaggar.has(t) && settaTaggar.add(t))
+  const utanfor = taggarUtanforListan(taggar)
+  if (utanfor.length > 0) {
+    const lista = utanfor.map((t) => `”${t}”`).join(', ')
+    varningar.push(
+      `${utanfor.length === 1 ? `Taggen ${lista} står` : `Taggarna ${lista} står`} inte i listan över taggar (${TAGGLISTA.join(', ')}). Receptet importeras ändå.`,
+    )
+  }
 
   let betyg: Skala | null = null
   const betygTal = tal(radata.betyg)
