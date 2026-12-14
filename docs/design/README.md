@@ -1,6 +1,7 @@
 # Designfasen
 
 > **Designrunda 2** (struktur och hierarki) finns i [`runda2/README.md`](runda2/README.md).
+> **Designrunda 3** (visuell identitet, tre riktningar att välja mellan) finns i [`runda3/README.md`](runda3/README.md).
 
 ## Resultat: riktning A med Inter
 
