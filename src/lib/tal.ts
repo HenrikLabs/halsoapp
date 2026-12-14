@@ -53,6 +53,16 @@ export function formateraKcal(kcal: number | null | undefined): string {
   return formateraDecimal(Math.round(kcal / 10) * 10, 0)
 }
 
+/** Förbränningen avrundad till närmaste 50 kcal: en uppskattning, inte ett exakt tal (designrunda 4). */
+export function avrundaKcal50(kcal: number): number {
+  return Math.round(kcal / 50) * 50
+}
+
+export function formateraForbranning(kcal: number | null | undefined): string {
+  if (kcal === null || kcal === undefined || !Number.isFinite(kcal)) return SAKNAS
+  return formateraDecimal(avrundaKcal50(kcal), 0)
+}
+
 /** Protein i hela gram. */
 export function formateraProtein(gram: number | null | undefined): string {
   return formateraDecimal(gram, 0)

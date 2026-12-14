@@ -1,6 +1,7 @@
 /**
- * Byggstenarna från designrunda 2 (docs/DESIGNPRINCIPER.md avsnitt 10): huvudbudskap, status, nyckeltalsrad,
- * mätare, avsnitt, rad med pil, ikonruta, piller och förklaring. Samma sorts innehåll ska se likadant ut i alla vyer.
+ * Byggstenarna (docs/DESIGNPRINCIPER.md avsnitt 11): huvudbudskap, status, nyckeltalsrad, rutor och rutnät
+ * (designrunda 4), mätare, avsnitt, rad med pil, ikonruta, piller och förklaring. Samma sorts innehåll ska se
+ * likadant ut i alla vyer.
  */
 import type { ReactNode } from 'react'
 import { matarlage, type Matarvarden } from '../lib/matare'
@@ -12,6 +13,8 @@ import type { Ikonnamn } from './ikondata'
 /** Huvudbudskap överst i vyn. Stort tal bara när det finns ett verkligt nyckeltal (annars rubrik). */
 export function Huvudbudskap({
   etikett,
+  ikon,
+  storlek = 'jatte',
   href,
   tal,
   enhet,
@@ -22,6 +25,10 @@ export function Huvudbudskap({
   ariaLabel,
 }: {
   etikett: string
+  /** Fylld ikon före etiketten (designrunda 4). */
+  ikon?: Ikonnamn
+  /** Jättetalet: 80 px, eller 60 px på Idag. */
+  storlek?: 'jatte' | 'idag'
   /** Gör etiketten till en länk med pil. */
   href?: string
   tal?: string
@@ -37,17 +44,23 @@ export function Huvudbudskap({
     <section className={`huvudbudskap ${className}`} aria-label={ariaLabel ?? etikett}>
       {href ? (
         <a className="hb-etikett" href={href}>
-          <span>{etikett}</span>
+          <span className="hb-etikett-text">
+            {ikon && <Ikon namn={ikon} fylld />}
+            {etikett}
+          </span>
           <IkonPil />
         </a>
       ) : (
         <div className="hb-etikett">
-          <span>{etikett}</span>
+          <span className="hb-etikett-text">
+            {ikon && <Ikon namn={ikon} fylld />}
+            {etikett}
+          </span>
           {etikettHoger}
         </div>
       )}
       {tal !== undefined && (
-        <p className="stortal">
+        <p className={`stortal${storlek === 'idag' ? ' stortal-idag' : ''}`}>
           {tal}
           {enhet && <span className="stortal-enhet">{enhet}</span>}
         </p>
@@ -83,6 +96,13 @@ export type Nyckeltalscell = {
   varde: string | null
   enhet?: string
   etikett: string
+  /** Som rutor (designrunda 4): fylld ikon och rubrik överst, talet i 36 px och etiketten under. */
+  ikon?: Ikonnamn
+  rubrik?: string
+  /** Kort text bredvid talet, till exempel ”troligen vecka 2–4”. */
+  bredvid?: ReactNode
+  /** Rutan tar hela bredden. */
+  bred?: boolean
 }
 
 /** 2–4 tal i en rad med korta etiketter. Ingen löptext. */
@@ -97,6 +117,7 @@ export function Nyckeltal({
   centrerad?: boolean
   className?: string
 }) {
+  if (celler.some((c) => c.ikon || c.rubrik)) return <Nyckeltalsrutor celler={celler} className={className} />
   return (
     <div className={`nyckeltal${rutnat ? ' nyckeltal-rutnat' : ''}${centrerad ? ' nyckeltal-centrerad' : ''} ${className}`}>
       {celler.map((c) => (
@@ -109,6 +130,105 @@ export function Nyckeltal({
         </div>
       ))}
     </div>
+  )
+}
+
+/* ---------- Rutor och rutnät (designrunda 4) ---------- */
+
+/**
+ * Nyckeltal som rutor i ett rutnät. Med rubrik: ikon och rubrik överst, talet i 36 px och etiketten under.
+ * Utan rubrik (små rutor, Vecka): bara ikonen överst, talet i 20 px och etiketten under.
+ */
+function Nyckeltalsrutor({ celler, className = '' }: { celler: Nyckeltalscell[]; className?: string }) {
+  const sma = celler.every((c) => !c.rubrik)
+  return (
+    <div className={`rutnat${sma ? ' rutnat-sma' : ''} ${className}`}>
+      {celler.map((c) => (
+        <section key={c.etikett} className={`dataruta${c.bred ? ' ruta-bred' : ''}`} aria-label={c.rubrik ?? c.etikett}>
+          <div className="ruta-etikett">
+            <span className="ruta-etikett-text">
+              {c.ikon && <Ikon namn={c.ikon} fylld />}
+              {c.rubrik}
+            </span>
+          </div>
+          <div className="ruta-talrad">
+            <p className={`rutatal${c.varde === null ? ' rutatal-okant' : ''}`}>
+              {c.varde ?? '–'}
+              {c.varde !== null && c.enhet && <small>{c.enhet}</small>}
+            </p>
+            {c.bredvid && <span className="ruta-bredvid">{c.bredvid}</span>}
+          </div>
+          <p className="ruta-under">{c.etikett}</p>
+        </section>
+      ))}
+    </div>
+  )
+}
+
+/** Rutnät: rutor två i bredd. En ruta blir aldrig smalare än 10,5 rem, så med stor text blir det en kolumn. */
+export function Rutnat({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`rutnat ${className}`}>{children}</div>
+}
+
+/**
+ * Ruta: neutral yta med 28 px rundning. Överst en etikett med fylld ikon. Med href eller onClick blir
+ * etiketten en länk med pil (48 px träffyta). `hoger` ersätter pilen, till exempel med en ikonknapp.
+ */
+export function Ruta({
+  ikon,
+  etikett,
+  href,
+  onClick,
+  hoger,
+  bred = false,
+  className = '',
+  children,
+}: {
+  ikon?: Ikonnamn
+  etikett: string
+  href?: string
+  onClick?: () => void
+  hoger?: ReactNode
+  bred?: boolean
+  className?: string
+  children?: ReactNode
+}) {
+  const text = (
+    <span className="ruta-etikett-text">
+      {ikon && <Ikon namn={ikon} fylld />}
+      {etikett}
+    </span>
+  )
+  return (
+    <section className={`dataruta${bred ? ' ruta-bred' : ''} ${className}`} aria-label={etikett}>
+      {href ? (
+        <a className="ruta-etikett ruta-etikett-lank" href={href}>
+          {text}
+          <IkonPil />
+        </a>
+      ) : onClick ? (
+        <button type="button" className="ruta-etikett ruta-etikett-lank" onClick={onClick}>
+          {text}
+          <IkonPil />
+        </button>
+      ) : (
+        <div className="ruta-etikett">
+          {text}
+          {hoger}
+        </div>
+      )}
+      {children}
+    </section>
+  )
+}
+
+/** Tal i en ruta: 36 px Bricolage med liten enhet. Okänt visas som –, aldrig 0. */
+export function Rutatal({ varde, enhet, children }: { varde: string | null; enhet?: string; children?: ReactNode }) {
+  return (
+    <p className={`rutatal${varde === null ? ' rutatal-okant' : ''}`}>
+      {children ?? varde ?? '–'}
+      {varde !== null && enhet && <small>{enhet}</small>}
+    </p>
   )
 }
 
@@ -254,6 +374,7 @@ export function Ikonruta({ namn, handling = false }: { namn: Ikonnamn; handling?
 /** Rad med pil: leder ett steg in. Knapp eller länk. */
 export function Radlank({
   ikon,
+  vanster,
   handling = false,
   titel,
   sub,
@@ -263,6 +384,8 @@ export function Radlank({
   pil = 'hogre',
 }: {
   ikon?: Ikonnamn
+  /** I stället för ikonrutan, till exempel en bild (Laga-raden i Vecka). */
+  vanster?: ReactNode
   handling?: boolean
   titel: ReactNode
   sub?: ReactNode
@@ -273,7 +396,7 @@ export function Radlank({
 }) {
   const innehall = (
     <>
-      {ikon && <Ikonruta namn={ikon} handling={handling} />}
+      {vanster ?? (ikon && <Ikonruta namn={ikon} handling={handling} />)}
       <span className="radlank-text">
         {titel}
         {sub && <small>{sub}</small>}

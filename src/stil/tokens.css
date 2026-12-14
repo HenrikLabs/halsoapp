@@ -1,5 +1,6 @@
 /*
- * Stadigs designsystem – riktning A, Nordiskt lugn, med Inter.
+ * Stadigs designsystem – designrunda 4: en gemensam neutral grund, Bricolage Grotesque för rubriker och stora tal,
+ * Inter för allt annat. Färgerna kommer från docs/design/runda4/skisskod/palett.mjs.
  * Alla färger, storlekar, avstånd, rundningar och rörelser kommer härifrån.
  * Hitta aldrig på nya värden i en vy. Se docs/design/README.md och docs/DESIGNPRINCIPER.md.
  * Kontrasten kontrolleras av src/stil/tokens.test.ts.
@@ -11,6 +12,15 @@
   font-weight: 100 900;
   font-display: swap;
   src: url('./typsnitt/inter-latin.woff2') format('woff2');
+}
+
+/* Bricolage Grotesque (SIL OFL 1.1): sidrubriker, avsnittsrubriker och stora tal. Följer med appen. */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('./typsnitt/bricolage-grotesque-latin.woff2') format('woff2');
 }
 
 :root {
@@ -50,17 +60,18 @@
   --gran-mork-yta: #1f3b34;
   --gran-mork-pa-yta: #cdebe0;
 
-  /* Ytor och text. Bakgrunden är ett steg mörkare än korten, så att listor och kort syns tydligt (designrunda 2). */
-  --bakgrund: var(--gra-200);
-  --yta: var(--gra-25);
-  --yta-hog: var(--gra-150);
-  --yta-hogst: var(--gra-300);
-  --linje: var(--gra-300);
-  --avdelare: var(--gra-150);
-  --spar: var(--gra-200);
+  /* Ytor och text (designrunda 4): neutral bakgrund, vita rutor med mjuk skugga i ljust läge. */
+  --bakgrund: #efeee9;
+  --yta: #ffffff;
+  --yta-hog: #f3f2ee;
+  --yta-hogst: #dcd9d1;
+  --linje: #dcd9d1;
+  --avdelare: #efede8;
+  --spar: #eae8e2;
   --kontur: #7c7f77;
-  --text: var(--gra-900);
+  --text: #161815;
   --text-svag: #4d5049;
+  --skugga: 0 1px 2px rgb(40 38 30 / 0.06), 0 6px 16px rgb(40 38 30 / 0.07);
   /* Snackbar: omvänd yta */
   --invers-yta: var(--gra-800);
   --invers-text: var(--gra-50);
@@ -88,19 +99,43 @@
   /* Statusfältet följer bakgrunden (se index.html) */
   --tryck: rgb(27 29 26 / 0.08);
 
-  /* Typografi: en familj, sex steg. rem så att telefonens textstorlek följs. */
+  /* Matläget (används i designrunda 4 del 2): varmare kort, illustrationernas toner och bakgrunder. */
+  --varm-yta: #fffaf3;
+  --varm-yta-hog: #f6eee3;
+  --varm-avdelare: #f1e8dc;
+  --ill-linje: #2b241d;
+  --ill-1: #e39a73;
+  --ill-2: #f7e6d2;
+  --ill-3: #9cc27a;
+  --ill-bg-sand: #efe3cf;
+  --ill-bg-salvia: #dfe6d3;
+  --ill-bg-aprikos: #f6ddcc;
+  --bild-filter: none;
+  /* Knappar som ligger på en bild */
+  --pa-bild-yta: #ffffff;
+  --pa-bild-text: #161815;
+
+  /* Typografi: sju steg (designrunda 4). Bricolage för rubriker och stora tal, Inter för allt annat.
+     rem, så att telefonens textstorlek följs. */
   --typsnitt: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --t-display: 3.25rem; /* 52 px – trendvikt och andra nyckeltal */
-  --t-rubrik: 1.75rem; /* 28 px – sidans rubrik */
-  --t-underrubrik: 1.25rem; /* 20 px – receptnamn i listor, bladrubriker */
-  --t-brod: 1rem; /* 16 px */
-  --t-etikett: 0.875rem; /* 14 px – sekundär text */
-  --t-liten: 0.8125rem; /* 13 px – fotnoter, etiketter under nyckeltal. Ingen text är mindre. */
-  --t-avsnitt: var(--t-brod); /* 16 px – avsnittsrubriker, halvfet */
+  --rubrik: 'Bricolage Grotesque', var(--typsnitt);
+  --t-jatte: 5rem; /* 80 px – trendvikt (Vikt) och takt (Insikter) */
+  --t-jatte-idag: 3.75rem; /* 60 px – trendvikten på Idag (undantag) */
+  --t-tal: 2.25rem; /* 36 px – tal i rutor och i morgonregistreringens fält */
+  --t-sidrubrik: 2rem; /* 32 px – sidrubrik */
+  --t-avsnitt: 1.25rem; /* 20 px – avsnittsrubrik, bladrubrik, namn i rutor, nyckeltal */
+  --t-brod: 1rem; /* 16 px – brödtext, radtitlar */
+  --t-etikett: 0.875rem; /* 14 px – etiketter och sekundär text */
+  --t-liten: 0.8125rem; /* 13 px – fotnoter. Ingen text är mindre. */
+  /* Äldre namn, samma steg */
+  --t-display: var(--t-jatte);
+  --t-rubrik: var(--t-sidrubrik);
+  --t-underrubrik: var(--t-avsnitt);
   --v-normal: 400;
   --v-medel: 500;
   --v-halvfet: 600;
   --v-fet: 700;
+  --v-extrafet: 800;
 
   /* Avstånd: bas 4 */
   --s-1: 4px;
@@ -111,10 +146,14 @@
   --s-6: 32px;
   --s-7: 48px;
 
-  /* Rundning */
+  /* Rundning (designrunda 4): 28 px på rutor och kort, 20 px på fält och bilder, helt runda knappar och chips. */
   --r-liten: 8px;
-  --r-falt: 12px;
-  --r-grupp: 20px;
+  --r-ikonruta: 14px;
+  --r-val: 18px;
+  --r-falt: 20px;
+  --r-bild: 20px;
+  --r-ruta: 28px;
+  --r-grupp: var(--r-ruta);
   --r-ark: 28px;
   --r-rund: 999px;
 
@@ -122,13 +161,14 @@
   --tryckyta: 48px;
   --meny-hojd: 80px;
   --sidmarginal: 20px;
-  --ikonruta: 40px;
+  --ikonruta: 44px;
   --ikon: 24px;
 
   /* Rörelse */
   --rorelse-kort: 150ms;
   --rorelse: 220ms;
   --rorelse-ark: 320ms;
+  --rorelse-tal: 240ms;
   --easing: cubic-bezier(0.2, 0, 0, 1);
   --easing-fjader: cubic-bezier(0.3, 1.25, 0.5, 1);
 
@@ -137,16 +177,18 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bakgrund: #0e100e;
-    --yta: #1e211e;
-    --yta-hog: var(--morkgra-300);
-    --yta-hogst: var(--morkgra-400);
-    --linje: var(--morkgra-400);
-    --avdelare: var(--morkgra-300);
-    --spar: var(--morkgra-300);
-    --kontur: var(--morkgra-500);
-    --text: var(--morkgra-900);
+    /* Inga skuggor i mörkt läge: högre ytor är ljusare i stället. */
+    --bakgrund: #0c0e0c;
+    --yta: #1c1f1c;
+    --yta-hog: #272a27;
+    --yta-hogst: #323631;
+    --linje: #323631;
+    --avdelare: #2b2f2b;
+    --spar: #2b2f2b;
+    --kontur: #8b8f88;
+    --text: #ecece7;
     --text-svag: #b4b7b0;
+    --skugga: none;
     --invers-yta: var(--morkgra-900);
     --invers-text: var(--gra-900);
     --invers-accent: var(--gran-600);
@@ -169,6 +211,20 @@
     --pa-fel: #601410;
 
     --tryck: rgb(229 229 224 / 0.1);
+
+    --varm-yta: #211d18;
+    --varm-yta-hog: #2d2721;
+    --varm-avdelare: #332c25;
+    --ill-linje: #efe6da;
+    --ill-1: #b8694a;
+    --ill-2: #3e3227;
+    --ill-3: #6b9150;
+    --ill-bg-sand: #2f2820;
+    --ill-bg-salvia: #252c22;
+    --ill-bg-aprikos: #35261f;
+    --bild-filter: brightness(0.86) saturate(0.9);
+    --pa-bild-yta: #1c1f1c;
+    --pa-bild-text: #ecece7;
   }
 }
 
@@ -177,5 +233,6 @@
     --rorelse-kort: 0ms;
     --rorelse: 0ms;
     --rorelse-ark: 0ms;
+    --rorelse-tal: 0ms;
   }
 }

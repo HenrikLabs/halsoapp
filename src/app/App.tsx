@@ -15,6 +15,7 @@ import { Nyheter } from '../vyer/Nyheter'
 import { Bottenmeny } from './Bottenmeny'
 import { useDatabas } from './hooks'
 import { useVy } from './navigering'
+import { useTangentbord } from './tangentbord'
 import { Uppdateringsbanner } from './Uppdateringsbanner'
 
 export function App() {
@@ -48,6 +49,7 @@ function Start({ db }: { db: StadigDatabas }) {
 
 function Skal({ db }: { db: StadigDatabas }) {
   const vy = useVy()
+  useTangentbord()
 
   useEffect(() => {
     window.scrollTo(0, 0)
