@@ -4,7 +4,7 @@
  */
 import { useCallback, useState } from 'react'
 import { useFraga, useIdag } from '../../app/hooks'
-import { gaTill } from '../../app/navigering'
+import { ersattMed, gaTill, undervagFranHash, useHash } from '../../app/navigering'
 import type { StadigDatabas } from '../../db/databas'
 import { skapaHuvudprogram, sparaNaringsmal } from '../../db/mal'
 import { aktivtHuvudprogram, kommandeMal, maltext, malVid, naringsmal, tolkaMalfalt, type Malintervall, type Naringsmaltyp } from '../../db/program'
@@ -26,13 +26,19 @@ export function MalInstallning({ db }: { db: StadigDatabas }) {
   const program = useFraga(useCallback(() => db.program.toArray(), [db]))
   const insikt = useFraga(useCallback(() => lasInsiktsinstallningar(db), [db]))
   const profil = useFraga(useCallback(() => db.profil.get('profil').then((p) => p ?? null), [db]))
-  const [blad, setBlad] = useState<Bladval | null>(null)
+  // #/installningar/mal/malvikt (från Målvikt-rutan i Vikt och Insikter) öppnar arket för program och målvikt direkt.
+  const direkt = undervagFranHash(useHash())[1] === 'malvikt'
+  const [blad, setBlad] = useState<Bladval | null>(direkt ? 'program' : null)
   if (!program || !insikt || profil === undefined) return null
   const aktivt = aktivtHuvudprogram(program, datum)
   const nu = aktivt ? naringsmal(aktivt, datum) : null
   const steg = aktivt ? stegmalVid(aktivt, datum) : null
   const malvikt = aktivt ? (malVid(aktivt, 'vikt', datum)?.varde ?? null) : null
-  const stang = () => setBlad(null)
+  const stang = () => {
+    setBlad(null)
+    // Ersätt adressen, så att bakåt fortfarande leder dit man kom ifrån.
+    if (direkt) ersattMed('installningar', 'mal')
+  }
   const kort = (t: string) => t.replace(' kcal/dag', ' kcal').replace(' g protein/dag', ' g')
   const kropp = [profil?.kon === 'man' ? 'Man' : profil?.kon === 'kvinna' ? 'Kvinna' : null, profil?.fodelsear ?? null, profil?.langdCm ? `${profil.langdCm} cm` : null].filter(Boolean)
 

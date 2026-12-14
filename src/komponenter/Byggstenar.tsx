@@ -103,6 +103,8 @@ export type Nyckeltalscell = {
   bredvid?: ReactNode
   /** Rutan tar hela bredden. */
   bred?: boolean
+  /** Rutan är en länk: pil i etiketten, och hela rutan går att trycka på. */
+  href?: string
 }
 
 /** 2–4 tal i en rad med korta etiketter. Ingen löptext. */
@@ -145,12 +147,22 @@ function Nyckeltalsrutor({ celler, className = '' }: { celler: Nyckeltalscell[];
     <div className={`rutnat${sma ? ' rutnat-sma' : ''} ${className}`}>
       {celler.map((c) => (
         <section key={c.etikett} className={`dataruta${c.bred ? ' ruta-bred' : ''}`} aria-label={c.rubrik ?? c.etikett}>
-          <div className="ruta-etikett">
-            <span className="ruta-etikett-text">
-              {c.ikon && <Ikon namn={c.ikon} fylld />}
-              {c.rubrik}
-            </span>
-          </div>
+          {c.href ? (
+            <a className="ruta-etikett ruta-etikett-lank ruta-hel-lank" href={c.href}>
+              <span className="ruta-etikett-text">
+                {c.ikon && <Ikon namn={c.ikon} fylld />}
+                {c.rubrik}
+              </span>
+              <IkonPil />
+            </a>
+          ) : (
+            <div className="ruta-etikett">
+              <span className="ruta-etikett-text">
+                {c.ikon && <Ikon namn={c.ikon} fylld />}
+                {c.rubrik}
+              </span>
+            </div>
+          )}
           <div className="ruta-talrad">
             <p className={`rutatal${c.varde === null ? ' rutatal-okant' : ''}`}>
               {c.varde ?? '–'}

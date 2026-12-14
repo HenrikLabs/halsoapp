@@ -348,6 +348,7 @@ Hierarki skapas med vikt (400, 500, 600, 700, 800) och dämpad färg, inte fler 
 
 - **Rutnät:** `repeat(auto-fit, minmax(10.5rem, 1fr))`. Två rutor i bredd på en telefon; med 130 % text blir det en kolumn av sig självt. `bred` ger en ruta hela bredden.
 - **Ruta:** `--yta`, rundning 28 px, `--skugga`. Överst en etikett med **fylld ikon** och kort rubrik (”Energi”, ”Steg i går”), sedan talet (`--t-tal`, 36 px) med liten enhet, och en etikett under. Hela etiketten kan vara en länk med pil.
+- **Ruta som länk:** med `href` får etiketten en pil och hela rutan går att trycka på (Målvikt i Vikt och Insikter öppnar arket för målvikt, `#/installningar/mal/malvikt`). Bara för rutor utan egna knappar.
 - **Nyckeltal som rutor:** `Nyckeltal` med `ikon` och `rubrik` på cellerna ger rutor i stället för en rad. Utan rubrik blir det små rutor, tre i bredd (Vecka: kcal, protein, pass).
 - Används på Idag (Energi, Steg i går, Nästa måltid, Pass i dag), Vecka, Insikter (Förbränning, Följsamhet, Prognos), Vikt (7-dagarsmedel, I morse, Målvikt) och Aktivitet (Pass, Tid, Simning).
 - Saknat värde visas som ”–” med en etikett som säger varför (”saknas”, ”inget ätet”, ”samlas in”), aldrig 0.

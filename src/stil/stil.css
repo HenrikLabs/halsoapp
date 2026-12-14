@@ -5242,3 +5242,34 @@ html[data-tangentbord='oppet'] .skal {
 .lista > li.jamforelse {
   padding: var(--s-3) var(--s-4);
 }
+
+/* En ruta som är en länk: hela rutan går att trycka på, pilen i etiketten visar det */
+.ruta-hel-lank {
+  text-decoration: none;
+}
+
+.ruta-hel-lank::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-ruta);
+}
+
+.ruta-hel-lank:focus-visible {
+  outline: none;
+}
+
+.ruta-hel-lank:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.dataruta:has(> .ruta-hel-lank:active) {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dataruta:has(> .ruta-hel-lank:active) {
+    transform: none;
+  }
+}

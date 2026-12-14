@@ -525,5 +525,6 @@ Sex ändringar mot skisserna, enligt användaren:
 4. Veckoremsan visar kcal bara för dagar som har varit och för i dag.
 5. Handla är tätare än skissen, och Lägg till vara täcker aldrig sista raden.
 6. Förbränningen avrundas till närmaste 50 kcal överallt där den visas (bara visningen, inte beräkningen).
+Målvikt-rutan i Vikt finns kvar även utan målvikt (”–”, ”inget mål satt”), och ett tryck på den öppnar arket för program och målvikt i Inställningar → Mål.
 Stegförslagets **Höj** är sekundär på Idag, så att vyn har högst en fylld knapp. Avsnittet *Aktivitet* och det nedre trendkortet på Idag tas bort, eftersom rutnätet visar samma sak.
 **Varför:** Konceptet godkändes i designrunda 4. Ändringarna kommer från användarens granskning av skisserna. Avrundningen till 50 kcal visar att förbränningen är en uppskattning och inte ett exakt tal.

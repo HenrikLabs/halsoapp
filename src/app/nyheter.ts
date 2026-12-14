@@ -20,6 +20,7 @@ export const NYHETER: readonly Nyhet[] = [
       'Morgonregistreringen: Spara syns även när tangentbordet är uppe. Menyn längst ner göms medan du skriver.',
       'Vecka: remsan visar kcal bara för dagar som har varit och för i dag. Handla är tätare, och Lägg till vara täcker aldrig sista raden.',
       'Förbränningen avrundas till närmaste 50 kcal, eftersom den är en uppskattning.',
+      'Tryck på Målvikt i Vikt för att ställa in eller ändra målvikten.',
       'Telefonen vibrerar kort när du bockar av eller sparar morgonen. Med Ta bort animationer påslaget vibrerar den inte och talen glider inte.',
     ],
   },

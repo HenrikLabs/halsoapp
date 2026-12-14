@@ -6,6 +6,7 @@
  */
 import { useState } from 'react'
 import { useIdag } from '../../app/hooks'
+import { hashForVy } from '../../app/navigering'
 import type { StadigDatabas } from '../../db/databas'
 import type { Forslag } from '../../db/typer'
 import { Blad } from '../../komponenter/Blad'
@@ -142,7 +143,7 @@ export function Insiktsflik({ db }: { db: StadigDatabas }) {
     nyckeltal.push({ ikon: 'kalender', rubrik: 'Prognos', varde: formateraVikt(i.prognos.delmal), enhet: 'kg', bredvid: `troligen ${i.prognos.period}`, etikett: 'med samma takt som nu', bred: true })
   else if (i.programtyp === 'viktnedgang')
     nyckeltal.push({ ikon: 'kalender', rubrik: 'Prognos', varde: null, etikett: prognosRad?.nar ? `visas ${prognosRad.nar.replace(/^visas /, '')}` : 'väntar på data', bred: true })
-  else if (i.malvikt !== null) nyckeltal.push({ ikon: 'mal', rubrik: 'Målvikt', varde: formateraVikt(i.malvikt), enhet: 'kg', etikett: 'målvikt', bred: true })
+  else if (i.malvikt !== null) nyckeltal.push({ ikon: 'mal', rubrik: 'Målvikt', varde: formateraVikt(i.malvikt), enhet: 'kg', etikett: 'ditt mål', bred: true, href: hashForVy('installningar', 'mal', 'malvikt') })
 
   return (
     <>
