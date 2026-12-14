@@ -25,7 +25,7 @@ import { Stjarnor } from '../../komponenter/Stjarnor'
 import { Kvitto } from '../../komponenter/Kvitto'
 import { formateraBytes, formateraKcal, formateraProtein, formateraDecimal, SAKNAS } from '../../lib/tal'
 import { komprimeraBild } from '../../recept/bildkomprimering'
-import { KATEGORINAMN, receptsymbol, SYMBOLNAMN, visadKategori } from '../../recept/kategori'
+import { kategoriOchTaggar, receptsymbol, SYMBOLNAMN } from '../../recept/kategori'
 import { NARINGSSTATUSTEXT, provlagatText } from '../../recept/status'
 import { rimlighetskontroll, rimlighetstext } from '../../recept/naring'
 import { formateraMangd, skalaIngredienser } from '../../recept/skalning'
@@ -220,7 +220,7 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
       </Statusrad>
       <Statusrad>
         <Status ikon="tagg" ton="svag">
-          {[KATEGORINAMN[visadKategori(r)], ...r.taggar].join(', ')}
+          {kategoriOchTaggar(r).join(', ')}
         </Status>
       </Statusrad>
       {r.beskrivning && <p className="brodtext receptbeskrivning">{r.beskrivning}</p>}

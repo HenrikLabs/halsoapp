@@ -17,7 +17,7 @@ import {
   type Receptpost,
 } from './import'
 import { arNaringsdatabas, delaKalla } from './kalla'
-import { KATEGORIER, receptsymbol, tolkaKategori, visadKategori } from './kategori'
+import { KATEGORIER, kategoriOchTaggar, receptsymbol, tolkaKategori, visadKategori } from './kategori'
 import { antalFilter, filtreraRecept, TOMT_FILTER } from './lista'
 import { provlagat, provlagatText } from './status'
 
@@ -91,6 +91,12 @@ describe('kategori', () => {
     expect(visadKategori({ ...r, kategori: null })).toBe('pasta')
     expect(visadKategori({ ...r, namn: 'Testgratäng', kategori: null })).toBe('ugnsratt')
     expect(visadKategori({ ...r, kategori: 'gratang' })).toBe('gratang')
+  })
+
+  it('taggraden upprepar inte kategorin', () => {
+    const r = { namn: 'Testgratäng', tillagningssatt: null, kategori: 'gratang' as const }
+    expect(kategoriOchTaggar({ ...r, taggar: ['vardag', 'gratäng', 'Gratänger', 'meal prep'] })).toEqual(['Gratäng', 'vardag', 'meal prep'])
+    expect(kategoriOchTaggar({ ...r, kategori: null, taggar: ['soppa', 'vardag'] })).toEqual(['Ugnsrätt', 'soppa', 'vardag'])
   })
 })
 

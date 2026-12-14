@@ -104,3 +104,14 @@ export function visadKategori(recept: Pick<Recept, 'namn' | 'taggar' | 'tillagni
   const symbol = receptsymbol({ ...recept, kategori: null })
   return symbol === 'ugn' ? 'ugnsratt' : symbol
 }
+
+/** Taggraden i receptet: kategorin först, sedan taggarna utan den tagg som bara upprepar kategorin. */
+export function kategoriOchTaggar(recept: Pick<Recept, 'namn' | 'taggar' | 'tillagningssatt' | 'kategori'>): string[] {
+  const kategori = visadKategori(recept)
+  const namn = KATEGORINAMN[kategori]
+  const upprepar = (tagg: string): boolean => {
+    const t = tagg.trim().toLocaleLowerCase('sv')
+    return t === namn.toLocaleLowerCase('sv') || tolkaKategori(t) === kategori
+  }
+  return [namn, ...recept.taggar.filter((t) => !upprepar(t))]
+}
