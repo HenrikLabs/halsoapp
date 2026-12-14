@@ -208,7 +208,7 @@ Ingen fylld knapp. Recept utan foto (Halloumisallad, Linssoppa, Pizza med skinka
 - **De nya fälten från fas 7d**, diskret och i dämpad text:
   - *Källa och upphovsperson* under namnet: ”Efter Kim Exempel · Påhittade köket” och textknappen **Originalet ↗**, som öppnar originalreceptet i webbläsaren.
   - *Provlagat 3 gånger* och *Anpassat efter originalet* som status med ikon, under betyg, frysvänlig och tid.
-  - *Näringsstatus* i fotnoten under nyckeltalen: ”Per portion · näringen är beräknad från ingredienserna”.
+  - *Näringsstatus* i fotnoten under nyckeltalen: ”Per portion · näringen är beräknad från ingredienserna”. All näring i recept har ≈, oavsett status (se avsnitt 9). Statusen säger hur säker uppskattningen är.
   - Detaljerna (vad som är anpassat, hela källan) ligger i **Bra att veta**.
 - Strukturen från runda 2: inga flikar, *Ingredienser* och *Gör så här* med rubriker som stannar kvar, *Bra att veta* hopfällt, **Planera** (sekundär) och **Börja laga** (fylld) längst ner.
 
@@ -295,7 +295,7 @@ Alla par klarar kravet i båda lägena. Det svagaste är `kontur` på sidan i lj
 
 - **En grund under båda lägena.** Samma bakgrund, gran bara på handlingar, blågrå data, Bricolage och Inter, rundning 28 px, samma ikoner, meny, knappar och rörelse. Byter man flik byter man innehåll, inte app.
 - **Bricolage i båda lägena.** Receptnamnet och ”Favoriter” har samma rubriktypsnitt som ”90,0” och ”Att göra”. Värmen i matläget kommer från bilderna, inte från ett eget typsnitt. Det var skälet att välja bort Fraunces.
-- **Samma regler för status överallt.** ≈ för uppskattat, ring för planerat, ”–” för okänt, fylld båge och rand i båda mätarna.
+- **Samma regler för status överallt.** ≈ för uppskattat (och för all näring i recept), ring för planerat, ”–” för okänt, fylld båge och rand i båda mätarna.
 - **Knapphierarkin.** Högst en fylld knapp per vy, kontrollerat vy för vy:
 
 | Vy | Fylld knapp |
@@ -336,11 +336,18 @@ Inget dokument är ändrat. När konceptet byggs behöver `DESIGNPRINCIPER.md` a
 
 ## 9. Öppna frågor
 
-1. **Kategorirutnätet: A (rutor) eller B (cirklar)?** Rekommendationen är A (avsnitt 5).
-2. **≈ vid beräknad näring.** I skisserna har både *uppskattat* och *beräknat* ≈ framför talen, och bara *kontrollerat* står utan. Vill du ha det så, eller ska även *beräknat* stå utan ≈?
-3. **Kategorin räknas fram ur namn och taggar** (Fläskfilé med rotfrukter blir *Övrigt*, Tortillapizza blir *Tacos och wraps*). Räcker det för rutnätet, eller vill du senare kunna välja kategori själv? Det vore en ny funktion och ingår inte här.
-4. **Egna foton.** Mappen `bilder/` fanns inte. Om du lägger fem till tio egna foton där (helst tagna ovanifrån, liggande) kan jag göra om receptbilderna med dem och se hur 4:3-beskärningen fungerar på riktiga bilder.
-5. **Den varma kortytan i matläget.** Är skillnaden mot de vita korten lagom, för svag eller onödig? Utan den blir matläget bara bilder och illustrationer på samma vita kort.
+**Besvarade**
+
+| Fråga | Svar |
+|---|---|
+| 2. ≈ vid beräknad näring | **≈ på all näring i recept, även kontrollerad.** Även ett noggrant beräknat värde är en uppskattning, eftersom portioner och råvaror varierar. Statusen (uppskattat, beräknat, kontrollerat) säger hur säker uppskattningen är. Skisserna visar redan ≈ på receptets nyckeltal. |
+| 4. Egna foton | **Bara egna bilder i repot, aldrig bilder från receptsidor.** Foton behövs inte för att bedöma konceptet. Skisserna behåller de ritade platshållarna. |
+
+**Öppna**
+
+1. **Kategorirutnätet: A (rutor) eller B (cirklar)?** Rekommendationen är A (avsnitt 5). Besvaras efter PDF:en.
+2. **Kategorin räknas fram ur namn och taggar** (Fläskfilé med rotfrukter blir *Övrigt*, Tortillapizza blir *Tacos och wraps*). Räcker det för rutnätet, eller vill du senare kunna välja kategori själv? Det vore en ny funktion och ingår inte här.
+3. **Den varma kortytan i matläget.** Är skillnaden mot de vita korten lagom, för svag eller onödig? Utan den blir matläget bara bilder och illustrationer på samma vita kort. Besvaras efter PDF:en.
 
 ---
 
