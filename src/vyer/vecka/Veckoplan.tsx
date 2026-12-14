@@ -19,7 +19,7 @@ import { ExtraLista } from './Extra'
 import { Passblad } from '../traning/Passblad'
 import { passmarkor, usePassutlaggning } from '../traning/stod'
 import { Blad } from '../../komponenter/Blad'
-import { Nyckeltal, Pill, Radlank, Status, Statusrad } from '../../komponenter/Byggstenar'
+import { Ikonruta, Nyckeltal, Pill, Radlank, Status, Statusrad } from '../../komponenter/Byggstenar'
 import { Ikon, IkonPil, IkonPlus, IkonVanster } from '../../komponenter/Ikoner'
 import { Litentopp } from '../../komponenter/Litentopp'
 import { Markor, type Markorstatus } from '../../komponenter/Markor'
@@ -192,7 +192,7 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
               onClick={() => hoppaTill(r.datum)}
               aria-label={`${formateraDatum(r.datum, 'lang')}${r.kcal !== null ? `, ${r.ungefar ? 'ungefär ' : ''}${formateraKcal(r.kcal)} kcal` : ''}. Gå till dagen.`}
             >
-              <span className="remsdag-namn">{KORT_DAG[i]}</span>
+              <span className="remsdag-namn">{r.datum === idag ? "I dag" : KORT_DAG[i]}</span>
               <span className="remsdag-datum siffror">{Number(r.datum.slice(8))}</span>
               <span className="remsdag-markorer" aria-hidden="true">
                 {r.markorer.map((m, n) => (
@@ -224,24 +224,24 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
           </span>
           <span>≈ planerade kcal</span>
         </div>
-        {mandag <= idag &&
-          (snitt.antal >= 2 ? (
-            <Nyckeltal
-              className="nyckeltal-i-kort"
-              celler={[
-                { varde: snitt.kcal === null ? null : `≈ ${formateraKcal(snitt.kcal)}`, etikett: 'kcal per dag' },
-                { varde: snitt.protein === null ? null : `≈ ${formateraProtein(snitt.protein)} g`, etikett: 'protein per dag' },
-                { varde: `${allaPass.filter((p) => p.status === 'genomford').length} av ${allaPass.length}`, etikett: 'pass klara' },
-              ]}
-            />
-          ) : (
-            <Statusrad>
-              <Status ikon="info" ton="svag">
-                Snitt per dag visas när fler dagar är kompletta
-              </Status>
-            </Statusrad>
-          ))}
+        {mandag <= idag && snitt.antal < 2 && (
+          <Statusrad>
+            <Status ikon="info" ton="svag">
+              Snitt per dag visas när fler dagar är kompletta
+            </Status>
+          </Statusrad>
+        )}
       </section>
+      {mandag <= idag && snitt.antal >= 2 && (
+        <Nyckeltal
+          className="sektion-nara"
+          celler={[
+            { ikon: 'forbranning', varde: snitt.kcal === null ? null : `≈ ${formateraKcal(snitt.kcal)}`, etikett: 'kcal per dag' },
+            { ikon: 'protein', varde: snitt.protein === null ? null : `≈ ${formateraProtein(snitt.protein)} g`, etikett: 'protein per dag' },
+            { ikon: 'promenad', varde: `${allaPass.filter((p) => p.status === 'genomford').length} av ${allaPass.length}`, etikett: 'pass klara' },
+          ]}
+        />
+      )}
 
       <div className="pillrad">
         <Pill ikon="frys" antal={iKylFrys.kyl + iKylFrys.frys} href={hashForVy('vecka', 'kyl')}>
@@ -447,7 +447,7 @@ function Dag({
       {tillagningar.map((t) => (
         <div key={t.id} className="laga-rad">
           <Radlank
-            ikon="laga"
+            vanster={<LagaBild db={db} receptId={t.receptId} />}
             handling
             titel={<b>Laga: {t.receptNamn}</b>}
             sub={`${t.portioner} portioner${t.status === 'lagad' ? ' · lagad' : ''}`}
@@ -553,4 +553,11 @@ function PlaneraKnapp({ onTryck }: { onTryck: () => void }) {
       <IkonPlus /> Planera
     </button>
   )
+}
+
+/** Laga-raden visar receptets eget foto i 4:3 när det finns, annars ikonrutan (designrunda 4). */
+function LagaBild({ db, receptId }: { db: StadigDatabas; receptId: string }) {
+  const miniatyr = useFraga(useCallback(() => db.receptminiatyr.get(receptId).then((m) => m ?? null), [db, receptId]))
+  if (!miniatyr) return <Ikonruta namn="laga" handling />
+  return <img className="laga-bild" src={miniatyr.bild} alt="" loading="lazy" decoding="async" />
 }

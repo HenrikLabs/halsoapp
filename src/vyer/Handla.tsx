@@ -10,6 +10,8 @@ import type { StadigDatabas } from '../db/databas'
 import { andraVarustatus, borjaOm, flyttaVara, laggTillEgenVara, laggTillInkopsstartdata, lasInkopsindata, sattPeriod } from '../db/inkop'
 import { Blad } from '../komponenter/Blad'
 import { Ikon, IkonPlus } from '../komponenter/Ikoner'
+import { GlidandeTal } from '../komponenter/GlidandeTal'
+import { vibrera } from '../lib/vibration'
 import { Matare, Radlank } from '../komponenter/Byggstenar'
 import { Tomt } from '../komponenter/Tomt'
 import { arGiltigtDatum, formateraDatum } from '../lib/datum'
@@ -67,6 +69,7 @@ export function Handla({ db }: { db: StadigDatabas }) {
     else {
       // Bocken syns först, sedan glider raden ner till I korgen (avsnitt 5 i designrunda 2).
       if (glider.has(r.nyckel)) return
+      vibrera()
       setGlider((g) => new Set(g).add(r.nyckel))
       const lugn = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
       await new Promise((klar) => setTimeout(klar, lugn ? 0 : 450))
@@ -148,12 +151,17 @@ export function Handla({ db }: { db: StadigDatabas }) {
       </header>
 
       {forlopp.av > 0 && (
-        <div className="handla-forlopp siffror">
-          <span>
-            <b>{forlopp.kvar}</b> av {forlopp.av} kvar
-          </span>
-          <Matare tunn paBakgrund fyll={forlopp.iKorgen} max={forlopp.av} etikett={`${forlopp.iKorgen} av ${forlopp.av} i korgen`} />
-          <span className="svag">{forlopp.iKorgen} i korgen</span>
+        <div className="handla-forlopp kort siffror">
+          <div className="matare-text">
+            <span>
+              <b>
+                <GlidandeTal text={`${forlopp.kvar} av ${forlopp.av}`} />
+              </b>{' '}
+              kvar
+            </span>
+            <span className="svag">{forlopp.iKorgen} i korgen</span>
+          </div>
+          <Matare tunn fyll={forlopp.iKorgen} max={forlopp.av} etikett={`${forlopp.iKorgen} av ${forlopp.av} i korgen`} />
         </div>
       )}
 
