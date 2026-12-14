@@ -37,6 +37,7 @@ export async function fyll(scenario) {
   await db.program.put({
     ...spara, id: 'exempelprogram', sort: 'huvud', namn: 'Exempelprogram', beskrivning: null, startdatum: '2026-11-02', slutdatum: null,
     mal: [
+      { id: 'mal-vikt', typ: 'vikt', varde: 82, min: null, max: null, fran: null, enhet: 'kg', text: null },
       { id: 'mal-steg', typ: 'steg', varde: 8000, min: null, max: null, fran: null, enhet: 'steg per dag', text: null },
       { id: 'mal-kcal', typ: 'kcal', varde: null, min: 1850, max: 2050, fran: null, enhet: 'kcal per dag', text: null },
       { id: 'mal-protein', typ: 'protein', varde: null, min: 140, max: 170, fran: null, enhet: 'g per dag', text: null },

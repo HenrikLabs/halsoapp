@@ -134,6 +134,31 @@ async function sistaRadenFri(p) {
   await ctx.close()
 }
 
+// 5. Målvikt-rutan i Vikt öppnar arket för program och målvikt, med och utan målvikt. Bakåt leder till Vikt.
+for (const scenario of ['vanlig', 'tom']) {
+  const { ctx, p } = await sida(browser, { scenario })
+  await ga(p, '#/utveckling/vikt')
+  const ruta = p.locator('section.dataruta', { has: p.locator('a.ruta-hel-lank') }).last()
+  await ruta.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  await p.waitForTimeout(300)
+  const text = (await ruta.innerText()).replace(/\s+/g, ' ')
+  const box = await ruta.boundingBox()
+  // Mitt i rutan, inte på etiketten: hela rutan ska gå att trycka på.
+  await p.mouse.click(box.x + box.width / 2, box.y + box.height * 0.7)
+  await p.waitForTimeout(600)
+  const hash = await p.evaluate(() => location.hash)
+  const ark = await p.getByRole('dialog', { name: 'Program och målvikt' }).isVisible().catch(() => false)
+  kontroll(`Vikt (${scenario}): Målvikt-rutan öppnar arket`, hash === '#/installningar/mal/malvikt' && ark, `rutan: ”${text}”, adress ${hash}`)
+  if (scenario === 'tom') await p.screenshot({ path: join(UT, 'kontroll-malvikt-ark.png') })
+  await p.getByRole('button', { name: 'Stäng' }).first().click()
+  await p.waitForTimeout(500)
+  kontroll(`Vikt (${scenario}): adressen blir Mål när arket stängs`, (await p.evaluate(() => location.hash)) === '#/installningar/mal')
+  await p.goBack()
+  await p.waitForTimeout(500)
+  kontroll(`Vikt (${scenario}): bakåt leder till Vikt`, (await p.evaluate(() => location.hash)) === '#/utveckling/vikt')
+  await ctx.close()
+}
+
 await browser.close()
 console.log(fel === 0 ? 'Alla kontroller gick igenom.' : `${fel} kontroller gick inte igenom.`)
 process.exit(fel === 0 ? 0 : 1)

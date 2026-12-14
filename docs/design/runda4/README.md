@@ -449,11 +449,16 @@ Tangentbordet efterliknas genom att fönstret görs lägre medan ett fält har f
 | Recept: menyn syns utan fokus och med fokus utan tangentbord, göms med tangentbordet uppe, kommer tillbaka när det stängs | OK |
 | Handla: sista raden är fri från Lägg till vara, även med Ångra-raden | OK |
 | Handla: avbockning vibrerar en gång | OK |
+| Vikt: Målvikt-rutan öppnar arket för målvikt (med och utan målvikt), stängt ark ger Mål, bakåt ger Vikt | OK |
 | Ta bort animationer: ingen vibration, inga glidande tal, rörelsetiden 0 | OK |
 
 | Registreringen, tangentbordet uppe | Recept, söket med tangentbordet uppe | Handla, rullad till botten |
 |---|---|---|
 | ![kontroll-registrering-tangentbord](byggt/kontroll-registrering-tangentbord.png) | ![kontroll-recept-tangentbord](byggt/kontroll-recept-tangentbord.png) | ![kontroll-handla-botten](byggt/kontroll-handla-botten.png) |
+
+Tryck på Målvikt-rutan i Vikt (utan målvikt):
+
+![kontroll-malvikt-ark](byggt/kontroll-malvikt-ark.png)
 
 **Skapa om bilderna** (utvecklingsservern måste vara igång: `npm run dev`)
 
