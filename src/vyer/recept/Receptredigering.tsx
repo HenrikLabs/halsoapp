@@ -13,7 +13,7 @@ import { tolkaIngredienstext } from '../../recept/ingrediensrad'
 import { rimlighetskontroll, rimlighetstext } from '../../recept/naring'
 import { taggarIBiblioteket } from '../../recept/lista'
 import { formateraMangd } from '../../recept/skalning'
-import { allaTaggar, tolkaTaggtext, vaxlaTaggIText } from '../../recept/taggar'
+import { allaTaggar, taggnamn, tolkaTaggtext, vaxlaTaggIText } from '../../recept/taggar'
 import { bildfilVarning } from '../../recept/bildfil'
 import { NARINGSSTATUSAR } from '../../recept/import'
 import { KATEGORIER, KATEGORINAMN, visadKategori } from '../../recept/kategori'
@@ -177,7 +177,7 @@ function Formular({ db, bas, nytt }: { db: StadigDatabas; bas: Recept; nytt: boo
         <div className="chips chips-radbrytning" role="group" aria-label="Föreslagna taggar">
           {taggval.map((t) => (
             <button key={t} type="button" className="chip" aria-pressed={valdaTaggar.includes(t)} onClick={() => satt('taggar', vaxlaTaggIText(f.taggar, t))}>
-              {t}
+              {taggnamn(t)}
             </button>
           ))}
         </div>

@@ -99,7 +99,8 @@
   /* Statusfältet följer bakgrunden (se index.html) */
   --tryck: rgb(27 29 26 / 0.08);
 
-  /* Matläget (används i designrunda 4 del 2): varmare kort, illustrationernas toner och bakgrunder. */
+  /* Matläget (designrunda 4 del 2): varmare kort, illustrationernas toner och bakgrunder.
+     --bild-filter dämpar bara foton, och bara i mörkt läge. Illustrationerna har egna mörka toner. */
   --varm-yta: #fffaf3;
   --varm-yta-hog: #f6eee3;
   --varm-avdelare: #f1e8dc;
@@ -222,7 +223,7 @@
     --ill-bg-sand: #2f2820;
     --ill-bg-salvia: #252c22;
     --ill-bg-aprikos: #35261f;
-    --bild-filter: brightness(0.86) saturate(0.9);
+    --bild-filter: brightness(0.94); /* lätt, så att maten ser god ut; justeras efter test med riktiga foton */
     --pa-bild-yta: #1c1f1c;
     --pa-bild-text: #ecece7;
   }

@@ -21,12 +21,13 @@ import { Forslagsinstallning, Kroppsinstallning, Programinstallning } from './In
 
 type Bladval = Naringsmaltyp | 'steg' | 'program' | 'forslag' | 'kropp'
 
-export function MalInstallning({ db }: { db: StadigDatabas }) {
+/** oppna: 'malvikt' öppnar arket med programtyp och målvikt direkt (från rutan Målvikt under Vikt). */
+export function MalInstallning({ db, oppna }: { db: StadigDatabas; oppna?: string }) {
   const datum = useIdag()
   const program = useFraga(useCallback(() => db.program.toArray(), [db]))
   const insikt = useFraga(useCallback(() => lasInsiktsinstallningar(db), [db]))
   const profil = useFraga(useCallback(() => db.profil.get('profil').then((p) => p ?? null), [db]))
-  const [blad, setBlad] = useState<Bladval | null>(null)
+  const [blad, setBlad] = useState<Bladval | null>(oppna === 'malvikt' ? 'program' : null)
   if (!program || !insikt || profil === undefined) return null
   const aktivt = aktivtHuvudprogram(program, datum)
   const nu = aktivt ? naringsmal(aktivt, datum) : null

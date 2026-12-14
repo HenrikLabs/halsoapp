@@ -1,4 +1,7 @@
-/** Kokläget: stor text, ett steg i taget med stegets ingredienser under, och skärmen tänd. Byggstenar från designrunda 2. */
+/**
+ * Kokläget (designrunda 4): en liten bild och receptets namn överst, steget i stor text, stegets ingredienser
+ * i ett varmt kort och stora knappar längst ner. Skärmen hålls tänd. Inget annat tar plats.
+ */
 import { useCallback, useEffect, useState } from 'react'
 import { useFraga } from '../../app/hooks'
 import { gaTill, tillbaka } from '../../app/navigering'
@@ -6,6 +9,7 @@ import { useHallSkarmenTand } from '../../app/skarmlas'
 import type { StadigDatabas } from '../../db/databas'
 import type { Recept } from '../../db/typer'
 import { Ikon, IkonStang } from '../../komponenter/Ikoner'
+import { Receptbild } from '../../komponenter/Illustration'
 import { Status } from '../../komponenter/Byggstenar'
 import { formateraDecimal } from '../../lib/tal'
 import { formateraMangd, skalaIngredienser } from '../../recept/skalning'
@@ -19,9 +23,10 @@ import { BetygBlad } from './BetygBlad'
 
 export function Koklage({ db, id, portioner, tillagningId }: { db: StadigDatabas; id: string; portioner: number | null; tillagningId: string | null }) {
   const recept = useFraga(useCallback(() => db.recept.get(id).then((r) => r ?? null), [db, id]))
+  const miniatyr = useFraga(useCallback(() => db.receptminiatyr.get(id).then((m) => m?.bild ?? null), [db, id]))
   const tillagning = useFraga(useCallback(() => (tillagningId ? db.tillagning.get(tillagningId).then((t) => t ?? null) : Promise.resolve(null)), [db, tillagningId]))
   const idag = useIdag()
-  if (recept === undefined || tillagning === undefined) return null
+  if (recept === undefined || tillagning === undefined || miniatyr === undefined) return null
   if (recept === null) {
     return (
       <main className="sida">
@@ -43,18 +48,20 @@ export function Koklage({ db, id, portioner, tillagningId }: { db: StadigDatabas
           await korPlanandring(db, tidpunkt(), (k) => markeraLagad(k, tillagning.id, idag, recept))
         }
       : null
-  return <Steg db={db} recept={recept} portioner={tillagning ? tillagning.portioner : giltiga} tillagning={tillagning} onLagad={lagad} />
+  return <Steg db={db} recept={recept} bild={miniatyr} portioner={tillagning ? tillagning.portioner : giltiga} tillagning={tillagning} onLagad={lagad} />
 }
 
 function Steg({
   db,
   recept: r,
+  bild,
   portioner,
   tillagning,
   onLagad,
 }: {
   db: StadigDatabas
   recept: Recept
+  bild: string | null
   portioner: number
   tillagning: Tillagning | null
   onLagad: (() => Promise<void>) | null
@@ -102,12 +109,16 @@ function Steg({
         ))}
       </div>
 
+      <div className="koklage-recept">
+        <Receptbild recept={r} bild={bild} className="koklage-bild" />
+        <h1 className="koklage-namn">{r.namn}</h1>
+      </div>
+
       <div className="koklage-innehall" onClick={(e) => (e.clientX > window.innerWidth / 2 ? steg < antal && nasta() : forra())}>
-        {steg === 0 && <h1 className="koklage-namn">{r.namn}</h1>}
         {steg > 0 && <p className="koklage-steg">{r.instruktioner[steg - 1]}</p>}
         {visade.length > 0 && (
           <>
-            <h2 className="sektionsrubrik">
+            <h2 className="koklage-rubrik">
               {steg === 0 ? 'Ingredienser' : 'I det här steget'}
               <span className="antal">{visade.length}</span>
             </h2>
