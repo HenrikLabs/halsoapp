@@ -5198,3 +5198,16 @@ html[data-tangentbord='oppet'] .skal {
 .sida-med-flyt:has(> .banner) {
   padding-bottom: calc(56px + var(--s-4) + var(--s-5) + 64px);
 }
+
+/* Listor i kort (designrunda 4): ett indrag, inga avdelare i korta listor, luft i radlistor */
+.radlista-kort {
+  padding: var(--s-1) 0;
+}
+
+.radlista-kort > li + li {
+  border-top: 0;
+}
+
+.lista > li.listrad {
+  padding: var(--s-2) var(--s-4);
+}

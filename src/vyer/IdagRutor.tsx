@@ -119,7 +119,7 @@ export function Idagrutor({ db, idag, loggar }: { db: StadigDatabas; idag: Datum
             />
           )}
           <p className="ruta-under ruta-under-luft">Snitt 7 dagar</p>
-          <p className={`ruta-namn siffror${snitt.medel === null ? ' rutatal-okant' : ''}`}>{snitt.medel === null ? '–' : formateraHeltal(snitt.medel)}</p>
+          <p className={`ruta-namn siffror${snitt.medel === null ? ' rutatal-okant' : ''}`}>{snitt.medel === null ? '–' : formateraHeltal(Math.round(snitt.medel / 10) * 10)}</p>
         </Ruta>
 
         <Ruta ikon="mat" etikett="Nästa måltid" onClick={nasta ? () => setPlats({ datum: idag, typ: nasta.typ }) : undefined}>
