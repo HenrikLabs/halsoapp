@@ -2,6 +2,7 @@
  * Migreringar som rena funktioner på vanliga objekt.
  * Samma funktioner används när databasen uppgraderas och när en äldre säkerhetskopia återställs.
  */
+import { delaKalla } from '../recept/kalla'
 
 /** Hela databasens innehåll: tabellnamn → poster. */
 export type Tabelldata = Record<string, unknown[]>
@@ -126,6 +127,36 @@ export const MIGRERING_6_TILL_7: Migrering = {
   }),
 }
 
+/**
+ * Version 7 → 8: receptdata. Den gamla källtexten delas i receptets källa och näringens källa
+ * (”AI-coach, näring från Livsmedelsverket” → ”AI-coach” och ”Livsmedelsverket”, se delaKalla).
+ * Övriga nya fält blir null och näringsstatus uppskattat. Andra befintliga värden skrivs aldrig över.
+ */
+export const MIGRERING_7_TILL_8: Migrering = {
+  fran: 7,
+  till: 8,
+  beskrivning: 'Delar receptets källa och näringskälla och lägger till kategori, bildfil och näringsstatus',
+  migrera: (data) => ({
+    ...data,
+    recept: (data.recept ?? []).map((r) => {
+      const recept = r as { kalla?: unknown; naringskalla?: unknown }
+      const harDelning = 'naringskalla' in recept
+      const delning = harDelning ? null : delaKalla(typeof recept.kalla === 'string' ? recept.kalla : null)
+      return {
+        upphovsperson: null,
+        receptUrl: null,
+        anpassning: null,
+        kategori: null,
+        bildfil: null,
+        bildkalla: null,
+        naringsstatus: 'uppskattat',
+        ...(r as object),
+        ...(delning ?? {}),
+      }
+    }),
+  }),
+}
+
 /** Alla migreringar i ordning. */
 export const MIGRERINGAR: Migrering[] = [
   MIGRERING_1_TILL_2,
@@ -134,6 +165,7 @@ export const MIGRERINGAR: Migrering[] = [
   MIGRERING_4_TILL_5,
   MIGRERING_5_TILL_6,
   MIGRERING_6_TILL_7,
+  MIGRERING_7_TILL_8,
 ]
 
 /**

@@ -1,6 +1,7 @@
 /** Receptredigeraren: formulär ↔ recept. Rena funktioner, testade. */
-import type { Naring, Recept } from '../db/typer'
+import type { Naring, Naringsstatus, Recept, Receptkategori } from '../db/typer'
 import { formateraDecimal, tolkaDecimal } from '../lib/tal'
+import { tolkaReceptUrl } from './import'
 import { ingrediensTillRad, tolkaIngredienstext } from './ingrediensrad'
 import { tolkaTaggtext } from './taggar'
 
@@ -23,9 +24,18 @@ export interface Receptformular {
   alternativ: string
   anteckningar: string
   kalla: string
+  upphovsperson: string
+  receptUrl: string
+  naringskalla: string
+  anpassning: string
+  /** '' = räknas fram. */
+  kategori: Receptkategori | ''
+  bildfil: string
+  bildkalla: string
+  naringsstatus: Naringsstatus
 }
 
-export type Receptformularfel = Partial<Record<'namn' | 'portioner' | 'aktivTid' | 'totalTid' | 'ingredienser' | 'naring', string>>
+export type Receptformularfel = Partial<Record<'namn' | 'portioner' | 'aktivTid' | 'totalTid' | 'ingredienser' | 'naring' | 'receptUrl', string>>
 
 const talText = (v: number | null) => (v === null ? '' : formateraDecimal(v, v % 1 === 0 ? 0 : 1).replace(/\s/g, ''))
 
@@ -53,6 +63,14 @@ export function formularFranRecept(r: Recept): Receptformular {
     alternativ: r.alternativ ?? '',
     anteckningar: r.anteckningar ?? '',
     kalla: r.kalla ?? '',
+    upphovsperson: r.upphovsperson ?? '',
+    receptUrl: r.receptUrl ?? '',
+    naringskalla: r.naringskalla ?? '',
+    anpassning: r.anpassning ?? '',
+    kategori: r.kategori ?? '',
+    bildfil: r.bildfil ?? '',
+    bildkalla: r.bildkalla ?? '',
+    naringsstatus: r.naringsstatus,
   }
 }
 
@@ -96,6 +114,9 @@ export function receptFranFormular(
     else naring[n] = t.varde
   }
 
+  const receptUrl = tolkaReceptUrl(textEllerNull(f.receptUrl))
+  if (receptUrl.varning) fel.receptUrl = 'Skriv en webbadress som börjar med https:// eller lämna fältet tomt.'
+
   if (Object.keys(fel).length > 0 || !portioner.ok || portioner.varde === null) return { ok: false, fel }
 
   const taggar = tolkaTaggtext(f.taggar)
@@ -120,6 +141,14 @@ export function receptFranFormular(
       alternativ: textEllerNull(f.alternativ),
       anteckningar: textEllerNull(f.anteckningar),
       kalla: textEllerNull(f.kalla),
+      upphovsperson: textEllerNull(f.upphovsperson),
+      receptUrl: receptUrl.url,
+      naringskalla: textEllerNull(f.naringskalla),
+      anpassning: textEllerNull(f.anpassning),
+      kategori: f.kategori === '' ? null : f.kategori,
+      bildfil: textEllerNull(f.bildfil),
+      bildkalla: textEllerNull(f.bildkalla),
+      naringsstatus: f.naringsstatus,
       arExempel: false,
       andrad: nu,
     },

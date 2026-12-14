@@ -10,6 +10,7 @@ import { sparaReceptbild } from '../../db/recept'
 import { IkonTillbaka } from '../../komponenter/Ikoner'
 import { formateraBytes } from '../../lib/tal'
 import { komprimeraBild } from '../../recept/bildkomprimering'
+import { bildvarningar } from '../../recept/bildfil'
 import { matchaBilder, type Bildmatchning } from '../../recept/bildmatchning'
 
 interface Rad {
@@ -129,8 +130,8 @@ export function Bilder({ db }: { db: StadigDatabas }) {
       {sparning.steg !== 'arbetar' && rader.length === 0 && (
         <>
           <p className="brodtext">
-            Välj bilder från telefonens galleri eller filer, till exempel bilder du har sparat från nätet. Appen matchar dem mot
-            recepten via filnamnet – <span className="siffror">kycklinggratang.jpg</span> hamnar på Kycklinggratäng. Du ser
+            Välj bilder från telefonens galleri eller filer. Appen matchar dem mot recepten via filnamnet: först mot receptets
+            bildfil, sedan mot namnet – <span className="siffror">kycklinggratang.jpg</span> hamnar på Kycklinggratäng. Du ser
             matchningen innan något sparas.
           </p>
           <p className="brodtext">Bilderna komprimeras kraftigt (cirka 50 kB styck), sparas bara i telefonen och följer med i säkerhetskopian.</p>
@@ -248,11 +249,21 @@ function Bildrad({
           </optgroup>
         </select>
         <span className={m.status === 'saker' && !andratt ? 'svag' : 'varning'} style={{ display: 'block', marginTop: 2 }}>
-          {andratt ? 'Valt av dig' : STATUSTEXT[m.status]}
+          {andratt ? 'Valt av dig' : m.via === 'bildfil' && m.status === 'saker' ? 'Samma bildfil' : STATUSTEXT[m.status]}
           {m.sammaReceptSom !== null && !andratt ? ' · samma recept som en annan bild' : ''}
           {harBild && rad.vald ? ' · ersätter nuvarande bild' : ''}
           {krock ? ' · två bilder till samma recept' : ''}
         </span>
+        {m.notis && !andratt && (
+          <span className="svag" style={{ display: 'block' }}>
+            {m.notis}
+          </span>
+        )}
+        {bildvarningar(rad.fil.name, rad.fil.type).map((v) => (
+          <span key={v} className="varning" style={{ display: 'block' }}>
+            {v}
+          </span>
+        ))}
       </span>
     </li>
   )

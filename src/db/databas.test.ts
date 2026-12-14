@@ -2,9 +2,9 @@ import { Dexie } from 'dexie'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FIKTIVT_RECEPT, fiktivDagslogg, uniktNamn } from '../test/fiktivdata'
 import { lasAllaTabeller, oppnaDatabas, type StadigDatabas } from './databas'
-import { MIGRERINGAR, MIGRERING_1_TILL_2, MIGRERING_2_TILL_3, MIGRERING_3_TILL_4, MIGRERING_4_TILL_5, MIGRERING_5_TILL_6, MIGRERING_6_TILL_7, type Migrering } from './migreringar'
+import { MIGRERINGAR, MIGRERING_1_TILL_2, MIGRERING_2_TILL_3, MIGRERING_3_TILL_4, MIGRERING_4_TILL_5, MIGRERING_5_TILL_6, MIGRERING_6_TILL_7, MIGRERING_7_TILL_8, type Migrering } from './migreringar'
 import { BEHALL_ANTAL, listaOgonblicksbilder, sparaOgonblicksbild } from './ogonblicksbild'
-import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMAVERSIONER, type Schemaversion } from './schema'
+import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMAVERSIONER, type Schemaversion } from './schema'
 
 /** Låtsad version 2 som bara finns i testerna: ny tabell och nytt fält i dagsloggen. */
 const TEST_V2: Schemaversion = {
@@ -333,7 +333,7 @@ describe('databasen', () => {
     const fore = await lasAllaTabeller(v6)
     v6.close()
 
-    const v7 = await oppnaDatabas(namn, SCHEMAVERSIONER, MIGRERINGAR)
+    const v7 = await oppnaDatabas(namn, SCHEMAVERSIONER.slice(0, 7), MIGRERINGAR.slice(0, 6))
     oppna.push(v7)
     expect(v7.verno).toBe(7)
     const efter = await lasAllaTabeller(v7)
@@ -369,5 +369,50 @@ describe('databasen', () => {
 
   it('en ny databas finns inte förrän den öppnats', async () => {
     expect(await Dexie.exists(uniktNamn())).toBe(false)
+  })
+
+  it('riktiga version 8: delar receptens källa och lägger till de nya fälten utan att något annat ändras', async () => {
+    const namn = uniktNamn()
+    const v7 = await oppnaDatabas(namn, SCHEMAVERSIONER.slice(0, 7), MIGRERINGAR.slice(0, 6))
+    const nu = '2027-01-10T18:00:00+01:00'
+    const nyaFalt = ['upphovsperson', 'receptUrl', 'naringskalla', 'anpassning', 'kategori', 'bildfil', 'bildkalla', 'naringsstatus']
+    const gammalt = Object.fromEntries(Object.entries(FIKTIVT_RECEPT).filter(([f]) => !nyaFalt.includes(f)))
+    const recept = [
+      { ...gammalt, id: 'r1', kalla: 'AI-coach, näring från Livsmedelsverket' },
+      { ...gammalt, id: 'r2', namn: 'Testsoppa', kalla: 'AI-coach' },
+      { ...gammalt, id: 'r3', namn: 'Testpaj', kalla: 'Matvaretabellen' },
+      { ...gammalt, id: 'r4', namn: 'Testsallad', kalla: null },
+    ]
+    await v7.recept.bulkPut(recept as never)
+    await v7.dagslogg.put(fiktivDagslogg('2027-01-11', 80, 6500))
+    await v7.tillagning.put({ id: 't1', receptId: 'r1', receptNamn: 'Testgratäng', naringPerPortion: FIKTIVT_RECEPT.naringPerPortion, datum: '2027-01-10', portioner: 4, status: 'lagad', lagadDatum: '2027-01-10', betyg: null, betygAnteckning: null, skapad: nu, andrad: nu })
+    const fore = await lasAllaTabeller(v7)
+    v7.close()
+
+    const v8 = await oppnaDatabas(namn, SCHEMAVERSIONER, MIGRERINGAR)
+    oppna.push(v8)
+    expect(v8.verno).toBe(8)
+    const efter = await lasAllaTabeller(v8)
+    for (const tabell of Object.keys(SCHEMA_V7.tabeller).filter((t) => t !== 'recept')) {
+      expect(efter[tabell], tabell).toEqual(fore[tabell])
+    }
+    const nya = { upphovsperson: null, receptUrl: null, anpassning: null, kategori: null, bildfil: null, bildkalla: null, naringsstatus: 'uppskattat' }
+    expect(await v8.recept.get('r1')).toEqual({ ...recept[0], ...nya, kalla: 'AI-coach', naringskalla: 'Livsmedelsverket' })
+    expect(await v8.recept.get('r2')).toEqual({ ...recept[1], ...nya, kalla: 'AI-coach', naringskalla: null })
+    expect(await v8.recept.get('r3')).toEqual({ ...recept[2], ...nya, kalla: null, naringskalla: 'Matvaretabellen' })
+    expect(await v8.recept.get('r4')).toEqual({ ...recept[3], ...nya, kalla: null, naringskalla: null })
+    expect(Object.keys(efter).sort()).toEqual(Object.keys(SCHEMA_V8.tabeller).sort())
+
+    const bilder = await listaOgonblicksbilder(namn)
+    expect(bilder[0]?.schemaversion).toBe(7)
+  })
+
+  it('migreringen 7 → 8 är en ren funktion som inte skriver över befintliga värden', () => {
+    const redan = { id: 'a', kalla: 'Påhittade köket', naringskalla: 'Matvaretabellen', kategori: 'gryta', naringsstatus: 'kontrollerat', bildfil: 'a.jpg' }
+    const data = { recept: [redan, { id: 'b', kalla: 'Egen' }], dagslogg: [{ datum: '2027-01-11' }] }
+    const ut = MIGRERING_7_TILL_8.migrera(structuredClone(data))
+    expect(ut.recept?.[0]).toMatchObject(redan)
+    expect(ut.recept?.[1]).toMatchObject({ kalla: 'Egen', naringskalla: null, naringsstatus: 'uppskattat', kategori: null })
+    expect(ut.dagslogg).toEqual(data.dagslogg)
   })
 })

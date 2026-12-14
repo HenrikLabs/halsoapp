@@ -135,10 +135,32 @@ export interface Recept extends Spara {
   anteckningar: string | null
   betyg: Skala | null
   favorit: boolean
+  /** Receptets källa, t.ex. ”RecipeTin Eats”, ”AI-coach” eller ”Egen”. (Före schemaversion 8 även näringens källa.) */
   kalla: string | null
+  /** Den som skrev originalreceptet. (Schemaversion 8.) */
+  upphovsperson: string | null
+  /** Länk till originalet, bara http eller https. Öppnas när användaren trycker – appen hämtar aldrig något. (Schemaversion 8.) */
+  receptUrl: string | null
+  /** Var näringsvärdena kommer ifrån, t.ex. ”Matvaretabellen”. (Schemaversion 8.) */
+  naringskalla: string | null
+  /** Vad som ändrats från originalet. (Schemaversion 8.) */
+  anpassning: string | null
+  /** Vald kategori. null = räknas fram ur namn och taggar. (Schemaversion 8.) */
+  kategori: Receptkategori | null
+  /** Exakt filnamn på receptets bild, t.ex. ”kycklinggratang.jpg”. Se docs/BILDER.md. (Schemaversion 8.) */
+  bildfil: string | null
+  /** Var bilden kommer ifrån, t.ex. ”Eget foto”. (Schemaversion 8.) */
+  bildkalla: string | null
+  /** Hur säker näringsuppskattningen är. Värdena är alltid uppskattade (≈). (Schemaversion 8.) */
+  naringsstatus: Naringsstatus
   arExempel: boolean
   arkiverad: boolean
 }
+
+export type Receptkategori = 'pasta' | 'gryta' | 'gratang' | 'ugnsratt' | 'soppa' | 'sallad' | 'tacos' | 'pizza' | 'frukost' | 'ovrigt'
+
+/** uppskattat: helheten uppskattad. beraknat: alla ingredienser näringsberäknade. kontrollerat: beräkning och recept granskade. */
+export type Naringsstatus = 'uppskattat' | 'beraknat' | 'kontrollerat'
 
 /**
  * Receptets bild, komprimerad i telefonen. Sparas som data-URL-text så att den

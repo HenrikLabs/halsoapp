@@ -25,7 +25,8 @@ import { Stjarnor } from '../../komponenter/Stjarnor'
 import { Kvitto } from '../../komponenter/Kvitto'
 import { formateraBytes, formateraKcal, formateraProtein, formateraDecimal, SAKNAS } from '../../lib/tal'
 import { komprimeraBild } from '../../recept/bildkomprimering'
-import { receptsymbol, SYMBOLNAMN } from '../../recept/kategori'
+import { KATEGORINAMN, receptsymbol, SYMBOLNAMN, visadKategori } from '../../recept/kategori'
+import { NARINGSSTATUSTEXT, provlagatText } from '../../recept/status'
 import { rimlighetskontroll, rimlighetstext } from '../../recept/naring'
 import { formateraMangd, skalaIngredienser } from '../../recept/skalning'
 import { Tillagningsblad } from '../vecka/Tillagningsblad'
@@ -67,6 +68,7 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
   const [somEgen, setSomEgen] = useState(false)
   const [menyOppen, setMenyOppen] = useState(false)
   const [betyg, setBetyg] = useState(false)
+  const lagade = useFraga(useCallback(() => db.tillagning.where('receptId').equals(r.id).filter((t) => t.status === 'lagad').count(), [db, r.id]))
   const huvud = useRef<HTMLElement>(null)
   const idag = useIdag()
   const lage = usePlanlage(db)
@@ -129,6 +131,7 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
       ['Infrysning', r.infrysning],
       ['Uppvärmning', r.uppvarmning],
       ['Alternativ', r.alternativ],
+      ['Anpassat efter originalet', r.anpassning],
       ['Egna anteckningar', r.anteckningar],
     ] as const
   ).filter(([, t]) => t)
@@ -191,6 +194,19 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
           {r.arkiverad && <span className="markering">Arkiverat</span>}
         </h1>
       </header>
+      {(r.upphovsperson || r.kalla || r.receptUrl) && (
+        <p className="fotnot receptkalla">
+          {[r.upphovsperson ? `Efter ${r.upphovsperson}` : null, r.kalla].filter(Boolean).join(' · ')}
+          {r.receptUrl && (
+            <>
+              {(r.upphovsperson || r.kalla) && ' · '}
+              <a href={r.receptUrl} target="_blank" rel="noopener noreferrer">
+                Originalet ↗
+              </a>
+            </>
+          )}
+        </p>
+      )}
 
       <Statusrad>
         <button type="button" className="status status-knapp" onClick={() => setBetyg(true)} aria-label={r.betyg ? `Betyg ${r.betyg} av 5. Ändra.` : 'Sätt betyg'}>
@@ -199,14 +215,14 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
         </button>
         {r.taggar.includes('frysvänligt') && <Status ikon="frys">Frysvänlig</Status>}
         {tid && <Status ikon="tid">{tid}</Status>}
+        {provlagatText(lagade ?? 0) && <Status ikon="laga">{provlagatText(lagade ?? 0)}</Status>}
+        {r.anpassning && <Status ikon="redigera">Anpassat efter originalet</Status>}
       </Statusrad>
-      {r.taggar.length > 0 && (
-        <Statusrad>
-          <Status ikon="tagg" ton="svag">
-            {r.taggar.join(', ')}
-          </Status>
-        </Statusrad>
-      )}
+      <Statusrad>
+        <Status ikon="tagg" ton="svag">
+          {[KATEGORINAMN[visadKategori(r)], ...r.taggar].join(', ')}
+        </Status>
+      </Statusrad>
       {r.beskrivning && <p className="brodtext receptbeskrivning">{r.beskrivning}</p>}
 
       <Nyckeltal
@@ -219,7 +235,7 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
           { varde: formateraDecimal(r.portioner, r.portioner % 1 === 0 ? 0 : 1), etikett: 'portioner' },
         ]}
       />
-      <p className="fotnot">Per portion · uppskattat</p>
+      <p className="fotnot">Per portion · {NARINGSSTATUSTEXT[r.naringsstatus] ?? NARINGSSTATUSTEXT.uppskattat}</p>
       {rimlighet.status === 'avviker' && (
         <p className="ruta" style={{ marginTop: 12 }}>
           Näringen ser inte ut att gå ihop. {rimlighetstext(rimlighet)} Kontrollera gärna med din AI-coach.
@@ -302,7 +318,20 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
               <p>{text}</p>
             </div>
           ))}
-          {r.kalla && <p className="fotnot">Källa: {r.kalla}</p>}
+          {(
+            [
+              ['Källa', [r.kalla, r.upphovsperson ? `efter ${r.upphovsperson}` : null].filter(Boolean).join(', ')],
+              ['Näringskälla', r.naringskalla],
+              ['Bildkälla', r.bildkalla],
+              ['Bildfil', r.bildfil],
+            ] as const
+          )
+            .filter(([, t]) => t)
+            .map(([etikett, t]) => (
+              <p key={etikett} className="fotnot">
+                {etikett}: {t}
+              </p>
+            ))}
         </div>
       </details>
 

@@ -15,14 +15,17 @@ const nyttId = () => crypto.randomUUID()
  * Planerade tillagningar följer receptets namn och näring; lagade är låsta (DATAMODELL.md, Tillagning).
  * Körs inne i en transaktion som omfattar tillagning.
  */
-async function uppdateraPlaneradeTillagningar(db: StadigDatabas, recept: readonly Recept[], nu: string): Promise<void> {
+async function uppdateraPlaneradeTillagningar(db: StadigDatabas, recept: readonly Recept[], nu: string): Promise<Map<string, number>> {
+  const antal = new Map<string, number>()
   for (const r of recept) {
     const planerade = await db.tillagning.where('receptId').equals(r.id).filter((t) => t.status === 'planerad').toArray()
     for (const t of planerade) {
       if (t.receptNamn === r.namn && JSON.stringify(t.naringPerPortion) === JSON.stringify(r.naringPerPortion)) continue
       await db.tillagning.put({ ...t, receptNamn: r.namn, naringPerPortion: { ...r.naringPerPortion }, andrad: nu })
+      antal.set(r.id, (antal.get(r.id) ?? 0) + 1)
     }
   }
+  return antal
 }
 
 export async function sparaRecept(db: StadigDatabas, recept: Recept): Promise<void> {
@@ -105,7 +108,11 @@ export async function bildstatistik(db: StadigDatabas): Promise<{ antal: number;
   return { antal: miniatyrer.length, bytes: miniatyrer.reduce((s, m) => s + (m.bytes ?? 0), 0) }
 }
 
-/** Skriver en granskad import i en transaktion och loggar en händelse. */
+/**
+ * Skriver en granskad import i en transaktion och loggar händelser: en för importen och en per
+ * ersatt recept. Ersatta recept behåller id, och därmed bilden. Planerade tillagningar får de nya
+ * värdena; lagade tillagningar, måltider och dagsloggar rörs aldrig (DATAMODELL.md, Historik).
+ */
 export async function importeraRecept(db: StadigDatabas, skrivning: Receptskrivning, nu: Date = new Date()): Promise<number> {
   const antal = skrivning.nya.length + skrivning.ersatta.length
   if (antal === 0) return 0
@@ -113,7 +120,19 @@ export async function importeraRecept(db: StadigDatabas, skrivning: Receptskrivn
     if (skrivning.nya.length > 0) await db.recept.bulkAdd(skrivning.nya)
     if (skrivning.ersatta.length > 0) {
       await db.recept.bulkPut(skrivning.ersatta)
-      await uppdateraPlaneradeTillagningar(db, skrivning.ersatta, tidpunkt(nu))
+      const uppdaterade = await uppdateraPlaneradeTillagningar(db, skrivning.ersatta, tidpunkt(nu))
+      for (const r of skrivning.ersatta) {
+        const falt = skrivning.andringar?.[r.id] ?? []
+        const n = uppdaterade.get(r.id) ?? 0
+        const planerat = n === 0 ? '' : n === 1 ? ' 1 planerad tillagning fick nya värden.' : ` ${n} planerade tillagningar fick nya värden.`
+        await db.handelse.add({
+          id: nyttId(),
+          tidpunkt: tidpunkt(nu),
+          datum: tillDatum(nu),
+          typ: 'recept',
+          text: `Ersatt vid import: ${r.namn}${falt.length > 0 ? ` (ändrat: ${falt.join(', ')})` : ''}.${planerat}`,
+        })
+      }
     }
     const delar = [
       skrivning.nya.length > 0 ? `${skrivning.nya.length} nya` : null,
@@ -185,6 +204,14 @@ export function nyttRecept(nu: string = tidpunkt()): Recept {
     betyg: null,
     favorit: false,
     kalla: 'Egen',
+    upphovsperson: null,
+    receptUrl: null,
+    naringskalla: null,
+    anpassning: null,
+    kategori: null,
+    bildfil: null,
+    bildkalla: null,
+    naringsstatus: 'uppskattat',
     arExempel: false,
     arkiverad: false,
     skapad: nu,

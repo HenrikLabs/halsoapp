@@ -3,7 +3,7 @@
  * Hundratals recept ryms gott i minnet och filtreras på några millisekunder.
  * Ett okänt värde (null) uppfyller aldrig ett filter och sorteras alltid sist – det räknas aldrig som 0.
  */
-import type { Recept } from '../db/typer'
+import type { Naringsstatus, Recept } from '../db/typer'
 import { proteintathet } from './naring'
 import { matcharSok, normaliseraNamn, sokform } from './sok'
 
@@ -33,6 +33,10 @@ export interface Receptfilter {
   maxKolhydrater: number | null
   minBetyg: number | null
   bild: 'alla' | 'med' | 'utan'
+  /** null = alla. */
+  naringsstatus: Naringsstatus | null
+  /** Bara recept som har lagats minst en gång. */
+  provlagade: boolean
   arkiverade: boolean
 }
 
@@ -47,12 +51,20 @@ export const TOMT_FILTER: Receptfilter = {
   maxKolhydrater: null,
   minBetyg: null,
   bild: 'alla',
+  naringsstatus: null,
+  provlagade: false,
   arkiverade: false,
 }
 
 /** Antal valda filter utöver sökning och snabbfilter – visas på knappen ”Filter”. Taggar räknas också. */
 export function antalFilter(f: Receptfilter): number {
-  return [f.maxTid, f.minProtein, f.maxKcal, f.maxKolhydrater, f.minBetyg].filter((v) => v !== null).length + (f.bild !== 'alla' ? 1 : 0) + (f.arkiverade ? 1 : 0) + f.taggar.length
+  return (
+    [f.maxTid, f.minProtein, f.maxKcal, f.maxKolhydrater, f.minBetyg, f.naringsstatus].filter((v) => v !== null).length +
+    (f.bild !== 'alla' ? 1 : 0) +
+    (f.provlagade ? 1 : 0) +
+    (f.arkiverade ? 1 : 0) +
+    f.taggar.length
+  )
 }
 
 /** Tid för sortering och filter: total tid, annars aktiv tid. null = okänd. */
@@ -77,7 +89,12 @@ export function sokbarText(r: Recept): string {
   return text
 }
 
-export function filtreraRecept(recept: readonly Recept[], f: Receptfilter, medBild: ReadonlySet<string> = new Set()): Recept[] {
+export function filtreraRecept(
+  recept: readonly Recept[],
+  f: Receptfilter,
+  medBild: ReadonlySet<string> = new Set(),
+  lagade: ReadonlyMap<string, number> = new Map(),
+): Recept[] {
   const taggar = f.taggar.map(normaliseraNamn)
   return recept.filter((r) => {
     if (r.arkiverad !== f.arkiverade) return false
@@ -96,6 +113,8 @@ export function filtreraRecept(recept: readonly Recept[], f: Receptfilter, medBi
     if (f.minBetyg !== null && (r.betyg === null || r.betyg < f.minBetyg)) return false
     if (f.bild === 'med' && !medBild.has(r.id)) return false
     if (f.bild === 'utan' && medBild.has(r.id)) return false
+    if (f.naringsstatus !== null && r.naringsstatus !== f.naringsstatus) return false
+    if (f.provlagade && !((lagade.get(r.id) ?? 0) > 0)) return false
     if (f.sok.trim() !== '' && !matcharSok(sokbarText(r), f.sok)) return false
     return true
   })

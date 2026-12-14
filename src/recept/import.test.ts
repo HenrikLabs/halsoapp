@@ -229,7 +229,7 @@ describe('dubbletter', () => {
 
   it('hoppa över är förval: inget skrivs', () => {
     const plan = planeraReceptimport([befintlig], validera(kuvert([receptJson('Kycklinggratäng', { portioner: 6 })])))
-    expect(tillampaReceptval(plan, () => 'hoppaOver', [befintlig])).toEqual({ nya: [], ersatta: [] })
+    expect(tillampaReceptval(plan, () => 'hoppaOver', [befintlig])).toEqual({ nya: [], ersatta: [], andringar: {} })
   })
 
   it('ersätt behåller id (och därmed bilden), betyg, favorit och egna anteckningar', () => {

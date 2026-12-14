@@ -1,8 +1,17 @@
 /**
- * Matchning av bildfiler mot recept via filnamnet: ”kycklinggratang.jpg” → ”Kycklinggratäng”.
- * Ren funktion. Resultatet visas alltid för användaren innan något sparas.
+ * Matchning av bildfiler mot recept via filnamnet. Först mot receptets bildfil
+ * (”kycklinggratang.jpg”), sedan mot receptets namn som reserv (”Kycklinggratäng”).
+ * Ren funktion. Resultatet visas alltid för användaren innan något sparas. Se docs/BILDER.md.
  */
+import { andelse, stam, utanMapp } from './bildfil'
 import { kompakt, sokform } from './sok'
+
+/** Det som matchningen behöver veta om ett recept. */
+export interface Matchningsrecept {
+  id: string
+  namn: string
+  bildfil?: string | null
+}
 
 export type Matchningsstatus = 'saker' | 'forslag' | 'flera' | 'ingen'
 
@@ -15,6 +24,10 @@ export interface Bildmatchning {
   kandidater: string[]
   /** Om ett tidigare filnamn redan matchar samma recept: dess index. */
   sammaReceptSom: number | null
+  /** Hur receptet hittades: via bildfil eller via receptets namn. null = ingen träff. */
+  via: 'bildfil' | 'namn' | null
+  /** Notis när bildfilen nästan stämde, t.ex. annan filändelse. */
+  notis: string | null
 }
 
 /** Filnamnet utan ändelse och brus som ”IMG_”, ”(1)” och ”kopia”, i sökform. */
@@ -69,21 +82,57 @@ function poangsatt(fil: string, recept: readonly { id: string; namn: string }[])
   return resultat.sort((a, b) => b.poang - a.poang)
 }
 
-/** Matchar ett filnamn mot recepten. */
-export function matchaFilnamn(filnamn: string, recept: readonly { id: string; namn: string }[]): Omit<Bildmatchning, 'sammaReceptSom'> {
+/** Filnamnets stam för jämförelse med bildfil: gemener, utan mapp, ändelse och ”(1)”/” 1” från dubbletter i telefonen. */
+function bildfilsstam(filnamn: string): string {
+  return stam(filnamn)
+    .toLowerCase()
+    .replace(/\s*\(\d+\)$/, '')
+    .trim()
+}
+
+/**
+ * Steg 1: bildfil. Exakt samma filnamn (versaler spelar ingen roll) → säker träff.
+ * Samma namn med annan ändelse (”.jpeg”, ”.png”) eller med ”(1)” efter → också säker, med en notis.
+ */
+function matchaBildfil(filnamn: string, recept: readonly Matchningsrecept[]): { id: string; notis: string | null }[] {
+  const fil = utanMapp(filnamn).toLowerCase()
+  const exakta = recept.filter((r) => r.bildfil && r.bildfil.trim().toLowerCase() === fil)
+  if (exakta.length > 0) return exakta.map((r) => ({ id: r.id, notis: null }))
+  const filStam = bildfilsstam(filnamn)
+  if (filStam === '') return []
+  return recept
+    .filter((r) => r.bildfil && bildfilsstam(r.bildfil.trim()) === filStam)
+    .map((r) => {
+      const vantad = andelse(r.bildfil as string)
+      const faktisk = andelse(filnamn)
+      const notis = vantad !== faktisk ? `Receptets bildfil är ${r.bildfil} – filen heter ${utanMapp(filnamn)}.` : `Receptets bildfil är ${r.bildfil}.`
+      return { id: r.id, notis }
+    })
+}
+
+/** Matchar ett filnamn mot recepten: först bildfil, sedan receptets namn. */
+export function matchaFilnamn(filnamn: string, recept: readonly Matchningsrecept[]): Omit<Bildmatchning, 'sammaReceptSom'> {
+  const ingen = { filnamn, status: 'ingen' as const, receptId: null, kandidater: [], via: null, notis: null }
+  const viaBildfil = matchaBildfil(filnamn, recept)
+  if (viaBildfil.length === 1) {
+    const [t] = viaBildfil as [{ id: string; notis: string | null }]
+    return { filnamn, status: 'saker', receptId: t.id, kandidater: [t.id], via: 'bildfil', notis: t.notis }
+  }
+  if (viaBildfil.length > 1) {
+    return { filnamn, status: 'flera', receptId: null, kandidater: viaBildfil.map((t) => t.id).slice(0, 5), via: 'bildfil', notis: 'Flera recept har samma bildfil.' }
+  }
   const fil = rensaFilnamn(filnamn)
-  const ingen = { filnamn, status: 'ingen' as const, receptId: null, kandidater: [] }
   if (fil === '') return ingen
   const poang = poangsatt(fil, recept)
   const [forsta, andra] = poang
   if (!forsta) return ingen
   const kandidater = poang.slice(0, 5).map((p) => p.id)
-  if (andra && andra.poang >= forsta.poang - 0.05) return { filnamn, status: 'flera', receptId: null, kandidater }
-  return { filnamn, status: forsta.poang === 1 ? 'saker' : 'forslag', receptId: forsta.id, kandidater }
+  if (andra && andra.poang >= forsta.poang - 0.05) return { filnamn, status: 'flera', receptId: null, kandidater, via: 'namn', notis: null }
+  return { filnamn, status: forsta.poang === 1 ? 'saker' : 'forslag', receptId: forsta.id, kandidater, via: 'namn', notis: null }
 }
 
 /** Matchar alla filnamn. Två bilder till samma recept markeras – bara den första väljs. */
-export function matchaBilder(filnamn: readonly string[], recept: readonly { id: string; namn: string }[]): Bildmatchning[] {
+export function matchaBilder(filnamn: readonly string[], recept: readonly Matchningsrecept[]): Bildmatchning[] {
   const forstaFor = new Map<string, number>()
   return filnamn.map((f, index) => {
     const m = matchaFilnamn(f, recept)

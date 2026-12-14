@@ -19,6 +19,8 @@ import {
   type Receptfilter,
   type Sortering,
 } from '../../recept/lista'
+import { NARINGSSTATUSAR } from '../../recept/import'
+import { NARINGSSTATUSNAMN, provlagat } from '../../recept/status'
 import { allaTaggar } from '../../recept/taggar'
 import { Exempelmarkering, Miniatyr, faktatext } from './delar'
 import { KopieraInstruktion } from './KopieraInstruktion'
@@ -32,6 +34,7 @@ let sparadScroll = 0
 export function Receptlista({ db }: { db: StadigDatabas }) {
   const recept = useFraga(useCallback(() => db.recept.toArray(), [db]))
   const miniatyrer = useFraga(useCallback(() => db.receptminiatyr.toArray(), [db]))
+  const lagadeTillagningar = useFraga(useCallback(() => db.tillagning.where('status').equals('lagad').toArray(), [db]))
   const [filter, setFilterState] = useState<Receptfilter>(sparatFilter)
   const [sortering, setSortering] = useState<Sortering>('namn')
   const [visaFilter, setVisaFilter] = useState(false)
@@ -62,9 +65,10 @@ export function Receptlista({ db }: { db: StadigDatabas }) {
   const medBild = useMemo(() => new Set(bilder.keys()), [bilder])
   const ibiblioteket = useMemo(() => taggarIBiblioteket(recept ?? []), [recept])
   const taggar = ibiblioteket.slice(0, 15)
+  const lagade = useMemo(() => provlagat(lagadeTillagningar ?? []), [lagadeTillagningar])
   const visade = useMemo(
-    () => sorteraRecept(filtreraRecept(recept ?? [], { ...filter, sok }, medBild), sortering),
-    [recept, filter, sok, medBild, sortering],
+    () => sorteraRecept(filtreraRecept(recept ?? [], { ...filter, sok }, medBild, lagade), sortering),
+    [recept, filter, sok, medBild, lagade, sortering],
   )
 
   if (!laddat) return null
@@ -303,6 +307,26 @@ function Filterblad({
       <Filterval etikett="Energi högst, per portion" varden={KCAL} text={(v) => `${v} kcal`} varde={filter.maxKcal} onAndra={(v) => onFilter({ ...filter, maxKcal: v })} />
       <Filterval etikett="Kolhydrater högst, per portion" varden={KOLHYDRATER} text={(v) => `${v} g`} varde={filter.maxKolhydrater} onAndra={(v) => onFilter({ ...filter, maxKolhydrater: v })} />
       <Filterval etikett="Betyg minst" varden={BETYG} text={(v) => `${v} ★`} varde={filter.minBetyg} onAndra={(v) => onFilter({ ...filter, minBetyg: v })} />
+      <fieldset className="val">
+        <legend className="falt-etikett">Näringsstatus</legend>
+        <div className="val-knappar">
+          {NARINGSSTATUSAR.map((v) => (
+            <button
+              key={v}
+              type="button"
+              className="val-knapp"
+              aria-pressed={filter.naringsstatus === v}
+              onClick={() => onFilter({ ...filter, naringsstatus: filter.naringsstatus === v ? null : v })}
+            >
+              {NARINGSSTATUSNAMN[v]}
+            </button>
+          ))}
+          <button type="button" className="val-knapp" aria-pressed={filter.provlagade} onClick={() => onFilter({ ...filter, provlagade: !filter.provlagade })}>
+            Provlagade
+          </button>
+        </div>
+        <span className="falt-hjalp">All näring i recept är en uppskattning (≈). Statusen säger hur säker den är.</span>
+      </fieldset>
       <fieldset className="val">
         <legend className="falt-etikett">Taggar</legend>
         <div className="val-knappar">

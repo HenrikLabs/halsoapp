@@ -186,7 +186,7 @@ describe('säkerhetskopia: version 2 med receptbilder', () => {
 
     const tolkad = tolkaSakerhetskopia(text)
     if (!tolkad.ok) throw new Error(tolkad.fel)
-    expect(tolkad.kopia.schemaversion).toBe(7)
+    expect(tolkad.kopia.schemaversion).toBe(8)
 
     const mal = await nyV2()
     await aterstallSakerhetskopia(mal, tolkad.kopia)
@@ -206,7 +206,7 @@ describe('säkerhetskopia: version 2 till 3', () => {
     })
     const tolkad = tolkaSakerhetskopia(text)
     if (!tolkad.ok) throw new Error(tolkad.fel)
-    expect(tolkad.kopia.schemaversion).toBe(7)
+    expect(tolkad.kopia.schemaversion).toBe(8)
     expect(tolkad.kopia.data.portion?.[0]).toMatchObject({ id: 'p1', tinadDatum: null })
     expect(tolkad.kopia.data.maltid?.[0]).toMatchObject({ id: 'm1', planerat: null })
   })
@@ -220,7 +220,7 @@ describe('säkerhetskopia: version 3 till 4', () => {
     })
     const tolkad = tolkaSakerhetskopia(text)
     if (!tolkad.ok) throw new Error(tolkad.fel)
-    expect(tolkad.kopia.schemaversion).toBe(7)
+    expect(tolkad.kopia.schemaversion).toBe(8)
     expect(tolkad.kopia.data.program?.[0]).toMatchObject({ mal: [{ id: 'm', varde: 1900, min: null, max: null, fran: null }] })
   })
 })
@@ -236,7 +236,7 @@ describe('säkerhetskopia: version 4 till 5', () => {
     })
     const tolkad = tolkaSakerhetskopia(text)
     if (!tolkad.ok) throw new Error(tolkad.fel)
-    expect(tolkad.kopia.schemaversion).toBe(7)
+    expect(tolkad.kopia.schemaversion).toBe(8)
     expect(tolkad.kopia.data.pass?.[0]).toMatchObject({ id: 'p1', simning: null, kalla: 'eget' })
     expect(tolkad.kopia.data.fysisktTest?.[0]).toMatchObject({ id: 't1', typ: 'annat' })
   })
@@ -254,7 +254,7 @@ describe('säkerhetskopia: version 5 till 6', () => {
     })
     const tolkad = tolkaSakerhetskopia(text)
     if (!tolkad.ok) throw new Error(tolkad.fel)
-    expect(tolkad.kopia.schemaversion).toBe(7)
+    expect(tolkad.kopia.schemaversion).toBe(8)
     expect(tolkad.kopia.data.maltid?.[0]).toMatchObject({ portionsstorlek: 1, innehall: { sort: 'standard', standardmaltidId: 's1', naring: null } })
     expect(tolkad.kopia.data.tillagning?.[0]).toMatchObject({ betyg: null, betygAnteckning: null })
     expect(tolkad.kopia.data.vana?.[0]).toMatchObject({ koppling: null })
@@ -274,11 +274,28 @@ describe('säkerhetskopia: version 6 till 7', () => {
     })
     const tolkad = tolkaSakerhetskopia(text)
     if (!tolkad.ok) throw new Error(tolkad.fel)
-    expect(tolkad.kopia.schemaversion).toBe(7)
+    expect(tolkad.kopia.schemaversion).toBe(8)
     expect(tolkad.kopia.data.profil?.[0]).toMatchObject({ kon: null })
     expect(tolkad.kopia.data.program?.[0]).toMatchObject({ typ: 'viktnedgang', stabiliseringsbandKg: null })
     expect(tolkad.kopia.data.program?.[1]).toMatchObject({ typ: null, stabiliseringsbandKg: null })
     expect(tolkad.kopia.data.forslag).toEqual([])
+  })
+})
+
+describe('säkerhetskopia: version 7 till 8', () => {
+  it('en kopia från version 7 får receptens källa delad och de nya receptfälten', () => {
+    const text = JSON.stringify({
+      format: 'halsoapp-sakerhetskopia', version: 1, schemaversion: 7, exporterad: '',
+      data: {
+        recept: [{ id: 'r1', namn: 'Testgratäng', kalla: 'AI-coach, näring från Matvaretabellen' }],
+        receptbild: [{ receptId: 'r1', bild: 'data:image/webp;base64,VGVzdA==' }],
+      },
+    })
+    const tolkad = tolkaSakerhetskopia(text)
+    if (!tolkad.ok) throw new Error(tolkad.fel)
+    expect(tolkad.kopia.schemaversion).toBe(8)
+    expect(tolkad.kopia.data.recept?.[0]).toMatchObject({ kalla: 'AI-coach', naringskalla: 'Matvaretabellen', naringsstatus: 'uppskattat', bildfil: null, kategori: null })
+    expect(tolkad.kopia.data.receptbild).toEqual([{ receptId: 'r1', bild: 'data:image/webp;base64,VGVzdA==' }])
   })
 })
 
