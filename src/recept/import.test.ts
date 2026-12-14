@@ -53,10 +53,18 @@ describe('tolerant tolkning', () => {
     const [v] = validera(avsnitt)
     expect(v?.fel).toEqual([])
     expect(v?.varningar).toEqual([])
-    expect(v?.recept).toMatchObject({ namn: 'Kycklinggratäng med potatis', portioner: 4, kalla: 'AI-coach' })
-    expect(v?.recept?.ingredienser).toHaveLength(8)
-    expect(v?.recept?.ingredienser[6]).toMatchObject({ namn: 'salt', basvara: true })
-    expect(v?.recept?.ingredienser[7]).toMatchObject({ mangd: null, enhet: null, anteckning: 'efter smak' })
+    expect(v?.recept).toMatchObject({
+      namn: 'Kycklinggratäng med potatis',
+      portioner: 4,
+      kalla: 'Påhittade köket',
+      naringskalla: null,
+      naringsstatus: 'uppskattat',
+      kategori: 'gratang',
+    })
+    expect(v?.recept?.ingredienser).toHaveLength(9)
+    expect(v?.recept?.ingredienser[6]).toMatchObject({ namn: 'smör', basvara: true, anteckning: 'till formen' })
+    expect(v?.recept?.ingredienser[7]).toMatchObject({ namn: 'salt', basvara: true })
+    expect(v?.recept?.ingredienser[8]).toMatchObject({ mangd: null, enhet: null, anteckning: 'efter smak' })
   })
 
   it('läser text från en AI-chatt med förklaring och kodstaket', () => {

@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:stadig:importformat:1",
+  "title": "Stadig – importformat version 1",
+  "description": "Kontrollera en importfil innan den klistras in i appen. Schemat är striktare än appen: appen ignorerar okända fält och tolkar t.ex. tal skrivna som text, men en fil som följer schemat importeras utan varningar om format. Se docs/IMPORTFORMAT.md.",
+  "oneOf": [
+    { "$ref": "#/$defs/kuvert" },
+    { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/kuvert" } }
+  ],
+  "$defs": {
+    "kuvert": {
+      "type": "object",
+      "required": ["format", "version", "typ", "data"],
+      "additionalProperties": false,
+      "properties": {
+        "format": { "const": "halsoapp" },
+        "version": { "const": 1 },
+        "typ": { "enum": ["recept", "veckomeny", "program", "traningsprogram", "dagslogg"] },
+        "data": { "type": "array", "minItems": 1 }
+      },
+      "allOf": [
+        { "if": { "properties": { "typ": { "const": "recept" } } }, "then": { "properties": { "data": { "type": "array", "items": { "$ref": "#/$defs/recept" } } } } },
+        { "if": { "properties": { "typ": { "const": "veckomeny" } } }, "then": { "properties": { "data": { "type": "array", "items": { "$ref": "#/$defs/veckomeny" } } } } },
+        { "if": { "properties": { "typ": { "const": "program" } } }, "then": { "properties": { "data": { "type": "array", "items": { "$ref": "#/$defs/program" } } } } },
+        { "if": { "properties": { "typ": { "const": "traningsprogram" } } }, "then": { "properties": { "data": { "type": "array", "items": { "$ref": "#/$defs/traningsprogram" } } } } },
+        { "if": { "properties": { "typ": { "const": "dagslogg" } } }, "then": { "properties": { "data": { "type": "array", "items": { "$ref": "#/$defs/dagslogg" } } } } }
+      ]
+    },
+
+    "datum": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$", "description": "YYYY-MM-DD" },
+    "text": { "type": ["string", "null"] },
+    "ickeTomText": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "gram": { "type": ["number", "null"], "minimum": 0 },
+    "skala": { "type": ["integer", "null"], "minimum": 1, "maximum": 5 },
+    "enhet": { "enum": ["g", "kg", "ml", "dl", "l", "msk", "tsk", "krm", "st", null] },
+    "maltidstyp": { "enum": ["frukost", "lunch", "middag", "mellanmal"] },
+
+    "naring": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "description": "Per portion (recept) eller per gång (standardmåltid). Gram, utom kcal. null = okänt.",
+      "properties": {
+        "kcal": { "$ref": "#/$defs/gram" },
+        "protein": { "$ref": "#/$defs/gram" },
+        "kolhydrater": { "$ref": "#/$defs/gram" },
+        "fett": { "$ref": "#/$defs/gram" },
+        "fiber": { "$ref": "#/$defs/gram" }
+      }
+    },
+
+    "ingrediens": {
+      "type": "object",
+      "required": ["namn"],
+      "additionalProperties": false,
+      "properties": {
+        "namn": { "$ref": "#/$defs/ickeTomText", "description": "Råvaran i grundform, utan mängd och förberedelse. Samma vara = samma namn i alla recept." },
+        "mangd": { "type": ["number", "null"], "minimum": 0, "description": "För hela receptet. null = efter smak." },
+        "enhet": { "$ref": "#/$defs/enhet" },
+        "kategori": { "$ref": "#/$defs/text", "description": "Butikens avdelning: Frukt och grönt, Kött och chark, Mejeri och ägg, Bröd, Skafferi, Fryst, Kryddor, Övrigt." },
+        "basvara": { "type": "boolean" },
+        "anteckning": { "$ref": "#/$defs/text" }
+      }
+    },
+
+    "recept": {
+      "type": "object",
+      "required": ["namn", "portioner", "ingredienser", "instruktioner"],
+      "additionalProperties": false,
+      "properties": {
+        "namn": { "$ref": "#/$defs/ickeTomText" },
+        "beskrivning": { "$ref": "#/$defs/text" },
+        "portioner": { "type": "number", "exclusiveMinimum": 0, "maximum": 50 },
+        "ingredienser": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ingrediens" } },
+        "instruktioner": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ickeTomText" } },
+        "aktivTidMin": { "type": ["number", "null"], "minimum": 0 },
+        "totalTidMin": { "type": ["number", "null"], "minimum": 0 },
+        "naringPerPortion": { "$ref": "#/$defs/naring" },
+        "naringsstatus": { "enum": ["uppskattat", "beraknat", "kontrollerat", null], "description": "kontrollerat bara när användaren har granskat receptet och sagt det." },
+        "naringskalla": { "$ref": "#/$defs/text", "description": "Var näringsvärdena kommer ifrån, t.ex. Matvaretabellen. null när näringen är uppskattad." },
+        "kategori": { "enum": ["pasta", "gryta", "gratang", "ugnsratt", "soppa", "sallad", "tacos", "pizza", "frukost", "ovrigt", null] },
+        "tillagningssatt": { "$ref": "#/$defs/text" },
+        "forvaring": { "$ref": "#/$defs/text" },
+        "infrysning": { "$ref": "#/$defs/text" },
+        "uppvarmning": { "$ref": "#/$defs/text" },
+        "alternativ": { "$ref": "#/$defs/text" },
+        "taggar": { "type": "array", "items": { "type": "string" } },
+        "kalla": { "$ref": "#/$defs/text", "description": "Receptets källa, t.ex. en webbplats, en bok eller AI-coach." },
+        "upphovsperson": { "$ref": "#/$defs/text" },
+        "receptUrl": { "type": ["string", "null"], "pattern": "^https?://\\S+$" },
+        "anpassning": { "$ref": "#/$defs/text", "description": "Vad som ändrats från originalet." },
+        "bildfil": { "type": ["string", "null"], "pattern": "^[a-z0-9]+(-[a-z0-9]+)*\\.(jpg|png|webp)$", "description": "Se docs/BILDER.md." },
+        "bildkalla": { "$ref": "#/$defs/text" },
+        "anteckningar": { "$ref": "#/$defs/text" },
+        "betyg": { "$ref": "#/$defs/skala" },
+        "favorit": { "type": "boolean" }
+      }
+    },
+
+    "veckomeny": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "namn": { "$ref": "#/$defs/text" },
+        "recept": { "type": "array", "items": { "$ref": "#/$defs/recept" } },
+        "standardmaltider": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["namn"],
+            "additionalProperties": false,
+            "properties": {
+              "namn": { "$ref": "#/$defs/ickeTomText" },
+              "typ": { "enum": ["frukost", "lunch", "middag", "mellanmal", null] },
+              "beskrivning": { "$ref": "#/$defs/text" },
+              "naring": { "$ref": "#/$defs/naring" }
+            }
+          }
+        },
+        "tillagningar": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["ref", "recept", "datum", "portioner"],
+            "additionalProperties": false,
+            "properties": {
+              "ref": { "$ref": "#/$defs/ickeTomText" },
+              "recept": { "$ref": "#/$defs/ickeTomText" },
+              "datum": { "$ref": "#/$defs/datum" },
+              "portioner": { "type": "integer", "minimum": 1, "maximum": 50 },
+              "frys": { "type": ["integer", "null"], "minimum": 0 }
+            }
+          }
+        },
+        "maltider": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["datum", "typ", "sort"],
+            "additionalProperties": false,
+            "properties": {
+              "datum": { "$ref": "#/$defs/datum" },
+              "typ": { "$ref": "#/$defs/maltidstyp" },
+              "sort": { "enum": ["portion", "standard", "matsal", "ute", "okant"] },
+              "tillagning": { "type": "string" },
+              "standard": { "type": "string" },
+              "storlek": { "enum": ["latt", "normal", "stor"] },
+              "beskrivning": { "$ref": "#/$defs/text" },
+              "kcal": { "type": ["number", "null"], "minimum": 0 }
+            },
+            "allOf": [
+              { "if": { "properties": { "sort": { "const": "portion" } } }, "then": { "required": ["tillagning"] } },
+              { "if": { "properties": { "sort": { "const": "standard" } } }, "then": { "required": ["standard"] } }
+            ]
+          }
+        }
+      }
+    },
+
+    "mal": {
+      "type": "object",
+      "required": ["typ"],
+      "additionalProperties": false,
+      "properties": {
+        "typ": { "enum": ["vikt", "steg", "kcal", "protein", "pass", "vana", "annat"] },
+        "varde": { "type": ["number", "null"] },
+        "min": { "type": ["number", "null"] },
+        "max": { "type": ["number", "null"] },
+        "enhet": { "$ref": "#/$defs/text" },
+        "text": { "$ref": "#/$defs/text" }
+      }
+    },
+
+    "program": {
+      "type": "object",
+      "required": ["namn"],
+      "additionalProperties": false,
+      "properties": {
+        "namn": { "$ref": "#/$defs/ickeTomText" },
+        "sort": { "enum": ["huvud", "utmaning"] },
+        "startdatum": { "oneOf": [{ "$ref": "#/$defs/datum" }, { "type": "null" }] },
+        "slutdatum": { "oneOf": [{ "$ref": "#/$defs/datum" }, { "type": "null" }] },
+        "beskrivning": { "$ref": "#/$defs/text" },
+        "mal": { "type": "array", "items": { "$ref": "#/$defs/mal" } }
+      }
+    },
+
+    "ovning": {
+      "type": "object",
+      "required": ["namn"],
+      "additionalProperties": false,
+      "properties": {
+        "namn": { "$ref": "#/$defs/ickeTomText" },
+        "set": { "type": ["integer", "null"], "minimum": 1, "maximum": 20 },
+        "reps": { "type": ["integer", "null"], "minimum": 1, "maximum": 500 },
+        "sekunder": { "type": ["integer", "null"], "minimum": 1, "maximum": 3600 },
+        "belastningKg": { "type": ["number", "null"], "minimum": 0, "maximum": 500 }
+      }
+    },
+
+    "traningsprogram": {
+      "type": "object",
+      "required": ["namn", "pass"],
+      "additionalProperties": false,
+      "properties": {
+        "namn": { "$ref": "#/$defs/ickeTomText" },
+        "startdatum": { "oneOf": [{ "$ref": "#/$defs/datum" }, { "type": "null" }] },
+        "slutdatum": { "oneOf": [{ "$ref": "#/$defs/datum" }, { "type": "null" }] },
+        "pass": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "namn": { "$ref": "#/$defs/text" },
+              "typ": { "enum": ["promenad", "kroppsvikt", "styrka", "kondition", "simning", "annat"] },
+              "veckodagar": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 7 } },
+              "varaktighetMin": { "type": ["integer", "null"], "minimum": 1, "maximum": 600 },
+              "ovningar": { "type": "array", "items": { "$ref": "#/$defs/ovning" } }
+            }
+          }
+        }
+      }
+    },
+
+    "dagslogg": {
+      "type": "object",
+      "required": ["datum"],
+      "additionalProperties": false,
+      "properties": {
+        "datum": { "$ref": "#/$defs/datum" },
+        "vikt": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "steg": { "type": ["integer", "null"], "minimum": 0 },
+        "sovnTimmar": { "type": ["number", "null"], "minimum": 0, "maximum": 24 },
+        "sovnKvalitet": { "$ref": "#/$defs/skala" },
+        "energi": { "$ref": "#/$defs/skala" },
+        "hunger": { "$ref": "#/$defs/skala" },
+        "mattnad": { "$ref": "#/$defs/skala" },
+        "foljsamhet": { "enum": ["ja", "delvis", "nej", null] },
+        "kommentar": { "$ref": "#/$defs/text" }
+      }
+    }
+  }
+}
