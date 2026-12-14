@@ -514,3 +514,16 @@ Ett tomt värde i inställningarna betyder *saknas*. Värdena kopieras till mål
 
 **Beslut:** Ingen ändring i enheterna. Inköpslistan slår ihop vikt med vikt och volym med volym, men räknar aldrig om mellan styck, vikt och volym. Det dokumenteras i `IMPORTFORMAT.md` och `DATAMODELL.md`.
 **Varför:** Inget saknades för receptimporten. Omräkning kräver värden per vara som appen inte har.
+
+### 2026-12-14 – Designrunda 4, del 1: grunden och datavyerna
+
+**Beslut:** Grunden från designrunda 4 byggs (Bricolage Grotesque och Inter som filer i appen, typskala i sju steg, ny palett, 28 px rundning, mjuk skugga i ljust läge, Rutnät och Rundmätare, tal som glider och kort vibration). Idag, registreringen, Vecka, Handla och Utveckling får det nya utseendet. Matvyerna byggs i del 2. Version 0.10.0.
+Sex ändringar mot skisserna, enligt användaren:
+1. På Idag står uppgifterna med tid (påminnelserna från planen) direkt under översta rutan. Betygsfrågan står under rutnätet.
+2. Trendvikten är 60 px på Idag, 80 px på Vikt och för takten i Insikter. Energi-rutan behåller rundmätaren, och proteinet har lika stort tal som kcal (20 px).
+3. Spara i morgonregistreringen ska gå att nå med tangentbordet uppe: `interactive-widget=resizes-content` för hela appen, och nedre menyn och flytknappar göms medan tangentbordet är uppe.
+4. Veckoremsan visar kcal bara för dagar som har varit och för i dag.
+5. Handla är tätare än skissen, och Lägg till vara täcker aldrig sista raden.
+6. Förbränningen avrundas till närmaste 50 kcal överallt där den visas (bara visningen, inte beräkningen).
+Stegförslagets **Höj** är sekundär på Idag, så att vyn har högst en fylld knapp. Avsnittet *Aktivitet* och det nedre trendkortet på Idag tas bort, eftersom rutnätet visar samma sak.
+**Varför:** Konceptet godkändes i designrunda 4. Ändringarna kommer från användarens granskning av skisserna. Avrundningen till 50 kcal visar att förbränningen är en uppskattning och inte ett exakt tal.

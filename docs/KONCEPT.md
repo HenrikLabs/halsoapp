@@ -12,16 +12,16 @@ Det tekniska namnet i koden och importformatet är `halsoapp` oavsett vilket nam
 
 **Känsla:** lugn, saklig, genomarbetad. Mer som en bra anteckningsbok än som en instrumentpanel.
 
-Vald riktning: **A – Nordiskt lugn med Inter** (se `docs/design/README.md` och `docs/BESLUT.md`). Färger, typskala, avstånd och rörelse finns som variabler i `src/stil/tokens.css`.
+Vald riktning: **A – Nordiskt lugn med Inter** (se `docs/design/README.md` och `docs/BESLUT.md`), vidareutvecklad i **designrunda 4** (`docs/design/runda4/`): samma lugn och färgregler, men Bricolage Grotesque för rubriker och stora tal, rutor i ett rutnät, 28 px rundning och en mjuk skugga i ljust läge. Del 1 (grunden och datavyerna) är byggd i version 0.10.0, del 2 (matvyerna) återstår. Färger, typskala, avstånd och rörelse finns som variabler i `src/stil/tokens.css`.
 
-- **Typografi bär designen.** Inter, som följer med appen (ingen hämtning från nätet). Tydlig hierarki: ett stort tal (t.ex. trendvikten), små rubriker i dämpad grå, brödtext i normalstorlek. Siffror med fast bredd (`tabular-nums`) i listor och grafer.
-- **Tonade grupper i stället för kort.** Rader som hör ihop ligger på en ljusare yta med rundade hörn och smala mellanrum. Högst en grupp per avsnitt, inga skuggor.
+- **Typografi bär designen.** Bricolage Grotesque för sidrubriker, avsnitt och stora tal, Inter för allt annat. Båda följer med appen (ingen hämtning från nätet). Tydlig hierarki: ett stort tal (t.ex. trendvikten), små rubriker i dämpad grå, brödtext i normalstorlek. Siffror med fast bredd (`tabular-nums`) i listor och grafer.
+- **Ytor och rutor.** Rader som hör ihop ligger på en ljus yta med 28 px rundning. Tal som hör ihop står i rutor i ett rutnät, två i bredd (en vid stor text). En mjuk skugga i ljust läge, ingen i mörkt. Högst en yta per avsnitt, inget kort i kort.
 - **En accentfärg.** Gran-grön för knappar, vald flik och länkar. Data (trendlinje, vägningar) i blågrått – aldrig grönt eller rött, så att färgen inte betyder ”bra” eller ”dåligt”. Bärnsten bara för saker som verkligen behöver uppmärksamhet. Rött bara för fel.
 - **Ikoner:** Material Symbols Rounded, följer med appen. Kontur som standard, fylld för vald flik.
 - **Ljust och mörkt läge** följer telefonen. Varm off-white respektive nästan svart bakgrund. Inget eget temaval.
 - **Tumvänligt.** Primära knappar längst ner, träffytor minst 48 × 48 px, inga viktiga knappar i övre hörnen (utom inställningar).
 - **Tonläge:** kort och sakligt. ”5 av 7 dagar”, inte ”Grymt jobbat! 🔥”. Inga utropstecken, inga streaks, inga skuldkänslor.
-- **Samma byggstenar överallt** (designrunda 2): huvudbudskap med ett stort tal där det finns ett verkligt nyckeltal, nyckeltalsrad, mätare, avsnitt, rader med pil och bottenark. Status är text med ikon, pillerform bara för det som går att trycka på, högst en fylld knapp per vy. Reglerna står i `docs/DESIGNPRINCIPER.md`, avsnitt 11.
+- **Samma byggstenar överallt** (designrunda 2 och 4): huvudbudskap med ett stort tal där det finns ett verkligt nyckeltal, rutnät med rutor, mätare (vågrät och rund), avsnitt, rader med pil och bottenark. Status är text med ikon, pillerform bara för det som går att trycka på, högst en fylld knapp per vy. Reglerna står i `docs/DESIGNPRINCIPER.md`, avsnitt 11.
 
 **Värdestatus syns alltid**
 
@@ -87,46 +87,62 @@ Träning och vanor har ingen egen flik. De finns där de behövs i vardagen, och
 
 ## 4. Idag-vyn
 
-En vanlig vardag, före morgonregistreringen:
+En vanlig vardag, efter morgonregistreringen (designrunda 4):
 
 ```
-Måndag 11 januari            ⚙
-Vecka 2 · Exempelprogram v 3
-------------------------------
-[ Registrera morgonen      > ]
-  Vikt –      Steg i går –
-------------------------------
+Onsdag 9 december              ⚙
+Vecka 50 · Exempelprogram, v 6
+--------------------------------
+▪ TRENDVIKT                  >
+84,7 kg            (60 px)
+↘ −0,2 kg senaste veckan
+ · ·· ·  · · ·· ·  ─
+✓ I morse 84,6 kg · steg i går 7 420
+--------------------------------
+[▣ Laga kycklinggratäng i dag  >]
+[❄ Ta fram chili ur frysen     >]
+--------------------------------
+┌ ENERGI ──────┐ ┌ STEG I GÅR ──┐
+│  ( ≈ 410 )   │ │ 7 420        │
+│  kcal ätet   │ │ mål 8 000    │
+│ mål 1 850–   │ │ ▬▬▬▬▬▬▬|▫    │
+│ Protein ≈ 24 g│ │ Snitt 7 dagar│
+│ ▬▬//// |  |  │ │ 6 600        │
+└──────────────┘ └──────────────┘
+┌ NÄSTA MÅLTID ┐ ┌ PASS I DAG + ┐
+│ Lunch        │ │ Kroppsvikt A │
+│ Matsal       │ │ 25 min       │
+│ ○ ≈ 700 kcal │ │ [ ✓ Klar ]   │
+└──────────────┘ └──────────────┘
+--------------------------------
 ATT GÖRA
-○ Ta fram 1 portion chili
-  ur frysen till i morgon
-○ Laga kycklinggratäng i dag
-------------------------------
-MAT I DAG
-Frukost  Standardfrukost
-Lunch    Matsal, normal
-Middag   Kycklinggratäng
-≈ 1 850 kcal · ≈ 110 g protein
-  planerat
-------------------------------
-AKTIVITET
-Promenad 30 min     [ Klar ]
-Stegmål 8 000 per dag
-------------------------------
-VIKT
-80,0 kg trend
-−0,3 kg senaste veckan
- · ·· ·  · · ·· ·  ─ 14 dgr
-------------------------------
+Hur var gårdagens middag? ☆☆☆☆☆
+--------------------------------
+MAT I DAG                 Vecka >
+Frukost ● Standardfrukost   410
+Lunch   ○ Matsal, normal   ≈ 700
+Middag  ○ Kycklinggratäng  ≈ 500
+● ätet ○ planerat    [ + Lägg till ]
+--------------------------------
 Idag Vecka Handla Recept Utv
 ```
 
-- Före registreringen är kortet överst ett huvudbudskap, ”God morgon”, med vyns enda fyllda knapp **Registrera morgonen** och det som saknas som status med ikon (”Vikt i dag saknas”).
-- När morgonen är registrerad flyttar trendvikten upp överst som ett kort: stort tal, förändringen senaste veckan och en liten graf. Längst ner i kortet står morgonens värden med en bock: `✓ Vikt i morse 80,2 · Steg i går 6 500`. Tryck på raden för att ändra.
-- *Mat i dag* har två mätare (energi och protein mot målet) och en tonad **+ Lägg till** som öppnar arket med Extra, Alkohol, Mellanmål, Aktivitet, Laga och Markera dag.
-- *Att göra* visas bara när det finns något. Bockas av med ett tryck.
+Ordningen uppifrån:
+1. Söndagskortet (bara på söndagar): `Söndagsgenomgång · steg 0 av 5 [ Starta ]`.
+2. **Översta rutan i full bredd.** Före registreringen: ”God morgon”, det som saknas som status (”Vikt i dag saknas”), en dämpad rad ”Senaste trendvikt 84,7 kg i går” och vyns enda fyllda knapp **Registrera morgonen**. Efter: trendvikten i 60 px, förändringen senaste veckan, en liten graf och morgonens värden med en bock. Tryck på raden för att ändra.
+3. **Att göra med tid**, direkt under: påminnelserna från planen (ta fram ur frysen, laga, ät eller frys). Ett kort med rader, utan rubrik.
+4. **Rutnätet:** *Energi* (rundmätaren med kcal i mitten och målintervallet; proteinet under med lika stort tal och en tunn mätare), *Steg i går* (mål, mätare, snitt 7 dagar), *Nästa måltid* (första planerade måltiden som inte är äten; tryck öppnar måltiden) och *Pass i dag* (**Klar** som sekundär knapp, plus för att lägga till pass).
+5. **Att göra** utan tid: betygsfrågan.
+6. Stegförslaget, om det finns, som neutral förslagsruta med **Höj** som sekundär knapp.
+7. *Mat i dag*: måltiderna, extra, förklaringen och en tonad **+ Lägg till** som öppnar arket med Extra, Alkohol, Mellanmål, Aktivitet, Laga och Markera dag.
+8. Säkerhetskopiaraden.
+
+- Rutnätet ersätter mätarna i *Mat i dag* och avsnittet *Aktivitet* (designrunda 4), så att inget visas två gånger.
+- Saknat visas som ”–” med ”saknas”, ”inget ätet” eller ”Inget pass i dag”, aldrig 0.
 - Ett tryck på en måltid öppnar receptet (och därifrån kokläget) eller låter dig byta måltid.
-- På söndagar visas överst: `Söndagsgenomgång · steg 0 av 5 [ Starta ]`.
 - Avståndet till viktmålet visas inte här, bara i Utveckling.
+
+**Receptlistan (designrunda 4, byggs i del 2):** en favoritrad med kort överst, ett rutnät med kategorier och ett filterark i stället för filterknapparna. Beslutat men inte byggt än.
 
 ## 5. De fyra huvudflödena
 

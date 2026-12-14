@@ -23,7 +23,7 @@ import { aktivitetsvecka, senasteVeckor, testgrupper, TESTTYPER, type Aktivitets
 import { forslagITur } from '../../traning/forslag'
 import { stegforslag, stegmalVid } from '../../traning/stegmal'
 import { useAngra } from '../vecka/stod'
-import { Stegforslagskort } from './AktivitetIdag'
+import { Stegforslagskort } from './Stegforslag'
 import { ovningstext } from './Passblad'
 
 const ANTAL_VECKOR = 8
@@ -83,6 +83,7 @@ export function Aktivitetsflik({ db }: { db: StadigDatabas }) {
   return (
     <>
       <Huvudbudskap
+        ikon="steg"
         etikett={`Steg per dag, ${visad === nu ? 'den här veckan' : 'förra veckan'}`}
         tal={visadMedel === null ? '–' : formateraHeltal(Math.round(visadMedel / 10) * 10)}
         enhet="steg"
@@ -128,11 +129,11 @@ export function Aktivitetsflik({ db }: { db: StadigDatabas }) {
       <Nyckeltal
         className="sektion-nara"
         celler={[
-          { varde: nu ? (passAv > 0 ? `${nu.genomforda} av ${passAv}` : String(nu.genomforda)) : null, etikett: 'pass den här veckan' },
-          { varde: nu && nu.genomforda > 0 ? formateraHeltal(nu.minuter) : nu ? '0' : null, etikett: 'minuter' },
+          { ikon: 'pass', rubrik: 'Pass', varde: nu ? (passAv > 0 ? `${nu.genomforda} av ${passAv}` : String(nu.genomforda)) : null, etikett: 'den här veckan' },
+          { ikon: 'tid', rubrik: 'Tid', varde: nu && nu.genomforda > 0 ? formateraHeltal(nu.minuter) : nu ? '0' : null, enhet: 'min', etikett: 'träning den här veckan' },
           senasteSim
-            ? { varde: formateraDistans(senasteSim.distansKm!, true), etikett: `simning, ${formateraDatum(senasteSim.datum, 'kort')}` }
-            : { varde: null, etikett: 'simning, senast' },
+            ? { ikon: 'simning', rubrik: 'Simning', varde: formateraDistans(senasteSim.distansKm!, true), etikett: `senast ${formateraDatum(senasteSim.datum, 'kort')}`, bred: true }
+            : { ikon: 'simning', rubrik: 'Simning', varde: null, etikett: 'inget simpass än', bred: true },
         ]}
       />
 

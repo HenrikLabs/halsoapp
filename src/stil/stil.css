@@ -4524,3 +4524,721 @@ button.veckotabell-rad:active {
 .kopiavarning .knapprad {
   margin-top: var(--s-2);
 }
+
+/* ==========================================================================
+ * Designrunda 4: den gemensamma grunden (docs/design/runda4/README.md avsnitt 2).
+ * Bricolage Grotesque för sidrubriker, avsnittsrubriker och stora tal. Inter för allt annat.
+ * Neutrala rutor med 28 px rundning och mjuk skugga i ljust läge. Gran bara för handlingar och val.
+ * ========================================================================== */
+
+/* Typografi */
+.sidhuvud {
+  padding-top: var(--s-4);
+}
+
+.sidhuvud h1 {
+  font-family: var(--rubrik);
+  font-size: var(--t-sidrubrik);
+  font-weight: var(--v-extrafet);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+
+.underrubrik {
+  margin-top: 6px;
+  font-size: var(--t-brod);
+}
+
+.litentopp-titel {
+  font-family: var(--rubrik);
+  font-weight: var(--v-fet);
+  letter-spacing: -0.01em;
+}
+
+.litentopp-titel .svag {
+  font-family: var(--typsnitt);
+}
+
+.sektion {
+  margin-top: 28px;
+}
+
+.sektion-nara {
+  margin-top: var(--s-3);
+}
+
+.sektionsrubrik,
+.blad-huvud .sektionsrubrik,
+.datumrubrik {
+  font-family: var(--rubrik);
+  font-size: var(--t-avsnitt);
+  font-weight: var(--v-fet);
+  letter-spacing: -0.01em;
+}
+
+.sektionsrubrik small,
+.sektionsrubrik .antal {
+  font-family: var(--typsnitt);
+}
+
+.datumrubrik .svag,
+.datumrubrik span {
+  font-family: var(--typsnitt);
+}
+
+/* Ytor: rutor och kort med 28 px rundning och mjuk skugga (ingen skugga i mörkt läge) */
+.kort,
+.huvudbudskap,
+.nyckeltal,
+.dataruta,
+.forslag {
+  border-radius: var(--r-ruta);
+  box-shadow: var(--skugga);
+}
+
+.kort .kort,
+.huvudbudskap .kort,
+.dataruta .kort {
+  box-shadow: none;
+}
+
+/* Huvudbudskap: den breda rutan överst. Jättetalet i Bricolage. */
+.huvudbudskap {
+  padding: 18px 20px 16px;
+}
+
+.hb-etikett {
+  min-height: 24px;
+  font-weight: var(--v-halvfet);
+}
+
+.hb-etikett-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hb-etikett-text .ikon,
+.ruta-etikett-text .ikon {
+  width: 18px;
+  height: 18px;
+  color: var(--text);
+}
+
+.stortal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 10px;
+  font-family: var(--rubrik);
+  font-size: var(--t-jatte);
+  font-weight: var(--v-fet);
+  font-variant-numeric: tabular-nums;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+
+.stortal-idag {
+  font-size: var(--t-jatte-idag);
+  letter-spacing: -0.035em;
+}
+
+.stortal-enhet {
+  margin-left: 0;
+  color: var(--text-svag);
+  font-family: var(--typsnitt);
+  font-size: var(--t-avsnitt);
+  font-weight: var(--v-halvfet);
+  letter-spacing: 0;
+}
+
+.hb-rubrik {
+  margin-top: 6px;
+  font-family: var(--rubrik);
+  font-size: var(--t-avsnitt);
+  font-weight: var(--v-fet);
+  letter-spacing: -0.01em;
+}
+
+.hb-godmorgon .hb-rubrik {
+  font-size: var(--t-sidrubrik);
+  line-height: 1.1;
+}
+
+.hb-godmorgon .statusrad {
+  margin-top: var(--s-3);
+}
+
+.hb-dampad {
+  margin-top: var(--s-3);
+  color: var(--text-svag);
+  font-size: var(--t-etikett);
+}
+
+.hb-fot {
+  width: calc(100% + 40px);
+  margin: 14px -20px -16px;
+  padding: 0 20px;
+  min-height: 56px;
+  font-size: var(--t-brod);
+}
+
+/* Nyckeltalsraden får också Bricolage */
+.nt-tal {
+  font-family: var(--rubrik);
+  font-weight: var(--v-fet);
+  letter-spacing: -0.02em;
+}
+
+.nt-tal small {
+  font-family: var(--typsnitt);
+}
+
+/* Rutnät och rutor (designrunda 4). En ruta blir aldrig smalare än 10,5 rem: med stor text blir det en kolumn. */
+.rutnat {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  gap: var(--s-3);
+}
+
+.dataruta {
+  position: relative;
+  min-width: 0;
+  padding: 18px 18px 16px;
+  background: var(--yta);
+}
+
+.ruta-bred {
+  grid-column: 1 / -1;
+}
+
+.ruta-etikett {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 24px;
+  color: var(--text-svag);
+  font-size: var(--t-etikett);
+  font-weight: var(--v-halvfet);
+}
+
+.ruta-etikett-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ruta-etikett-lank {
+  width: calc(100% + 12px);
+  min-height: var(--tryckyta);
+  margin: -12px -12px -12px 0;
+  padding: 0 12px 0 0;
+  border: 0;
+  border-radius: var(--r-liten);
+  background: transparent;
+  color: var(--text-svag);
+  font: inherit;
+  font-size: var(--t-etikett);
+  font-weight: var(--v-halvfet);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ruta-etikett-lank > .ikon {
+  width: 20px;
+  height: 20px;
+}
+
+.ruta-etikett .ikonknapp {
+  margin: -12px -12px -12px 0;
+  color: var(--accent);
+}
+
+.rutatal {
+  margin-top: 12px;
+  font-family: var(--rubrik);
+  font-size: var(--t-tal);
+  font-weight: var(--v-fet);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.rutatal small {
+  margin-left: 4px;
+  color: var(--text-svag);
+  font-family: var(--typsnitt);
+  font-size: var(--t-etikett);
+  font-weight: var(--v-halvfet);
+  letter-spacing: 0;
+}
+
+.rutatal-okant {
+  color: var(--text-svag);
+}
+
+.ruta-talrad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.ruta-bredvid {
+  font-size: var(--t-etikett);
+}
+
+.ruta-under {
+  margin-top: var(--s-1);
+  color: var(--text-svag);
+  font-size: var(--t-liten);
+}
+
+.ruta-under-luft {
+  margin-top: 20px;
+}
+
+.ruta-centrerad {
+  text-align: center;
+}
+
+/* Namn i rutor (Lunch, Kroppsvikt A) och små nyckeltal: 20 px Bricolage */
+.ruta-namn {
+  margin-top: 2px;
+  font-family: var(--rubrik);
+  font-size: var(--t-avsnitt);
+  font-weight: var(--v-fet);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.ruta-text {
+  margin-top: 2px;
+}
+
+.dataruta .matare {
+  margin-top: var(--s-4);
+}
+
+/* Idag: rutnätet */
+.idagrutor .ruta-namn:first-child,
+.idagrutor .ruta-etikett + .ruta-namn,
+.idagrutor .ruta-etikett + .ruta-pass {
+  margin-top: 12px;
+}
+
+.ruta-energi .matare {
+  margin-top: var(--s-2);
+}
+
+.ruta-proteinrad {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+}
+
+.rutatal-mitt {
+  font-family: var(--rubrik);
+  font-size: var(--t-avsnitt);
+  font-weight: var(--v-fet);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.ruta-markorrad {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--s-2);
+  font-size: var(--t-etikett);
+}
+
+.ruta-pass {
+  display: grid;
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ruta-passknapp {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: var(--tryckyta);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ruta-passknapp .ruta-text {
+  color: var(--text-svag);
+}
+
+.ruta-pass .knapp {
+  margin-top: var(--s-2);
+  padding: 0 18px 0 14px;
+}
+
+/* Rundmätare: samma regler som den vågräta. Fast storlek, bara texten växer. */
+.rundmatare {
+  position: relative;
+  margin: var(--s-1) auto -10px;
+}
+
+.rundmatare svg {
+  display: block;
+}
+
+.rundmatare-spar,
+.rundmatare-plan,
+.rundmatare-fyll {
+  fill: none;
+  stroke-width: 14;
+  stroke-linecap: round;
+}
+
+.rundmatare-spar {
+  stroke: var(--spar);
+}
+
+.rundmatare-fyll {
+  stroke: var(--data);
+}
+
+.rundmatare-streck {
+  stroke: var(--text);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.rundmatare-mitt {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 22px;
+  text-align: center;
+}
+
+.rundmatare-under {
+  color: var(--text-svag);
+  font-size: var(--t-liten);
+  font-weight: var(--v-medel);
+  line-height: 1.2;
+}
+
+/* Tal som glider: bara siffrorna som ändras glider in (240 ms). */
+.glidtal {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.glidtal > span[aria-hidden] {
+  display: inline-block;
+}
+
+.glidtal-siffra {
+  display: inline-block;
+  animation: glid-in var(--rorelse-tal) var(--easing);
+}
+
+@keyframes glid-in {
+  from {
+    transform: translateY(0.45em);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glidtal-siffra {
+    animation: none;
+  }
+}
+
+/* Tryck: mörkare ton och 97 % (designrunda 3 avsnitt 6) */
+.knapp:active:not(:disabled),
+.pill:active,
+.val-knapp:active {
+  transform: scale(0.97);
+}
+
+/* Ikonruta: 44 px med 14 px rundning, fylld ikon */
+.ikonruta,
+.radikon {
+  border-radius: var(--r-ikonruta);
+}
+
+/* Piller: kontur som klarar 3:1, 40 px synligt */
+.pill {
+  height: 40px;
+  margin: 4px 0;
+  padding: 0 16px 0 14px;
+  box-shadow: inset 0 0 0 1px var(--kontur);
+}
+
+.pill .ikon {
+  width: 18px;
+  height: 18px;
+}
+
+/* Fält och val: större rundning. Valt svar har accentnyans och ram, så att valet syns utan färg. */
+.val-knapp {
+  min-height: 52px;
+  border-radius: var(--r-val);
+  font-weight: var(--v-halvfet);
+}
+
+/* Morgonregistreringen: stora tal i Bricolage med enheten liten bredvid */
+.faltrad {
+  grid-template-columns: 1fr 11.5rem;
+}
+
+.faltrad-etikett {
+  font-weight: var(--v-halvfet);
+}
+
+.faltrad-inmatning .inmatning {
+  min-height: 64px;
+  padding-right: 56px;
+  border-width: 1.5px;
+  font-family: var(--rubrik);
+  font-size: var(--t-tal);
+  font-weight: var(--v-fet);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.faltrad-inmatning .inmatning:focus {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+/* Bottenark: följer den synliga ytan, så att foten (Spara) syns ovanför tangentbordet */
+.blad-bakgrund {
+  inset: var(--synlig-topp, 0px) 0 auto 0;
+  height: var(--synlig-hojd, 100dvh);
+}
+
+.blad {
+  max-height: calc(var(--synlig-hojd, 100dvh) - 24px);
+}
+
+/* Medan tangentbordet är öppet: ingen meny eller flytande knapp ovanför det */
+html[data-tangentbord='oppet'] .bottenmeny,
+html[data-tangentbord='oppet'] .flytknapp {
+  display: none;
+}
+
+html[data-tangentbord='oppet'] .skal {
+  padding-bottom: 0;
+}
+
+/* Förslag: neutral ruta med ikonruta. Accentfärgen bara på knappen. */
+.forslag {
+  background: var(--yta);
+}
+
+/* Segmenterad kontroll: vald del lyfts med skugga */
+.segment-knapp[aria-pressed='true'],
+.segment-knapp[aria-selected='true'] {
+  box-shadow: var(--skugga);
+}
+
+/* Morgonregistreringens datumrubriker: rubriken i Bricolage, datumet dämpat i Inter */
+.datumrubrik {
+  font-size: var(--t-brod);
+}
+
+.datumrubrik span {
+  color: var(--text-svag);
+  font-weight: var(--v-medel);
+  letter-spacing: 0;
+}
+
+/* ---------- Vecka (designrunda 4) ---------- */
+
+.remsakort {
+  padding: var(--s-3);
+}
+
+.veckoremsa {
+  gap: 3px;
+}
+
+/* Varje dag en egen avlång ruta. I dag: ram och text i gran i stället för en fylld kolumn. */
+.remsdag {
+  padding: 10px 0;
+  border: 0;
+  border-radius: var(--r-val);
+  background: var(--yta-hog);
+}
+
+.remsdag-idag {
+  background: var(--yta);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.remsdag-datum {
+  font-family: var(--rubrik);
+  font-size: 1.375rem;
+  font-weight: var(--v-fet);
+  line-height: 1.1;
+}
+
+.remsdag-kcal {
+  letter-spacing: -0.04em;
+}
+
+/* Små rutor: tre i bredd (kcal per dag, protein per dag, pass klara) */
+.rutnat-sma {
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+  gap: 10px;
+}
+
+.rutnat-sma .dataruta {
+  padding: 14px 14px 12px;
+}
+
+.rutnat-sma .rutatal {
+  margin-top: var(--s-2);
+  font-size: var(--t-avsnitt);
+  letter-spacing: -0.02em;
+}
+
+/* Dagarna: rubrik i Bricolage, dagens kort med ram i gran */
+.dagrubrik {
+  font-family: var(--rubrik);
+  font-size: var(--t-avsnitt);
+  font-weight: var(--v-fet);
+  letter-spacing: -0.01em;
+}
+
+.dagrubrik .status {
+  font-family: var(--typsnitt);
+}
+
+.dag .grupp {
+  border-radius: var(--r-ruta);
+  box-shadow: var(--skugga);
+}
+
+.dag-idag .grupp {
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    var(--skugga);
+}
+
+/* Laga-raden: receptets eget foto i 4:3 */
+.laga-bild {
+  flex: none;
+  width: 64px;
+  height: 48px;
+  border-radius: var(--r-ikonruta);
+  object-fit: cover;
+  filter: var(--bild-filter);
+}
+
+/* ---------- Handla (designrunda 4): tätare än skissen ---------- */
+
+/* Mätaren ”8 av 8 kvar” i en egen tunn ruta */
+.handla-forlopp {
+  display: block;
+  margin: var(--s-2) 0 0;
+  padding: 14px 18px 16px;
+}
+
+.handla-forlopp .matare {
+  margin-top: var(--s-2);
+}
+
+/* Mindre luft mellan kategorierna */
+.handla-sektion {
+  margin-top: var(--s-3);
+}
+
+.handla-rubrik {
+  padding-top: calc(env(safe-area-inset-top) + var(--s-2));
+  padding-bottom: 6px;
+}
+
+.handla-rubrik .sektionsrubrik {
+  font-size: 1.125rem;
+}
+
+.varurad {
+  min-height: 56px;
+}
+
+.handla-hopfalld {
+  margin-top: var(--s-4);
+}
+
+/*
+ * Lägg till vara får aldrig täcka sista raden: utfyllnaden under listan räknas från knappens höjd (56 px),
+ * avståndet till menyn (16 px) och lite luft. När Ångra-raden visas lyfts knappen 64 px, och utfyllnaden följer med.
+ */
+.sida-med-flyt {
+  padding-bottom: calc(56px + var(--s-4) + var(--s-5));
+}
+
+.sida-med-flyt:has(> .banner) {
+  padding-bottom: calc(56px + var(--s-4) + var(--s-5) + 64px);
+}
+
+/* Listor i kort (designrunda 4): ett indrag, inga avdelare i korta listor, luft i radlistor */
+.radlista-kort {
+  padding: var(--s-1) 0;
+}
+
+.radlista-kort > li + li {
+  border-top: 0;
+}
+
+.lista > li.listrad {
+  padding: var(--s-2) var(--s-4);
+}
+
+/* Vecka med stor text (130 %): inget i remsan eller dagrubriken får flyta in i grannen */
+.remsdag-namn {
+  white-space: nowrap;
+}
+
+.remsdag .remsdag-kcal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  line-height: 1.2;
+}
+
+.dagrubrik-rad .dagrubrik {
+  flex: 1;
+  flex-wrap: wrap;
+  row-gap: 2px;
+  min-width: 0;
+}
+
+.dagrubrik .status,
+.dagrubrik-kcal {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Rader i Samlas in och Förändringar behåller sin luft i listan */
+.lista > li.insamling,
+.lista > li.jamforelse {
+  padding: var(--s-3) var(--s-4);
+}

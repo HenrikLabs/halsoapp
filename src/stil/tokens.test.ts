@@ -72,6 +72,21 @@ describe('designsystemets färger klarar kraven i DESIGNPRINCIPER.md avsnitt 8',
     ['knapp på snackbar', 'invers-accent', 'invers-yta', 4.5],
     ['text på accentyta mot kort', 'pa-accent-yta', 'accent-yta', 4.5],
     ['kontur mot upphöjd yta', 'kontur', 'yta-hog', 3],
+    // Designrunda 4 (docs/design/runda4/README.md avsnitt 7)
+    ['dämpad text på högre yta (fält, segment)', 'text-svag', 'yta-hog', 4.5],
+    ['data: vägningar och planerat (rand)', 'data-svag', 'yta', 3],
+    ['kontur på sidan (chips, sökfält)', 'kontur', 'bakgrund', 3],
+    ['text på varmt kort', 'text', 'varm-yta', 4.5],
+    ['dämpad text på varmt kort', 'text-svag', 'varm-yta', 4.5],
+    ['dämpad text på högre varm yta', 'text-svag', 'varm-yta-hog', 4.5],
+    ['gran på varmt kort', 'accent', 'varm-yta', 4.5],
+    ['kontur på varmt kort', 'kontur', 'varm-yta', 3],
+    ['planerat på varmt kort', 'data-svag', 'varm-yta', 3],
+    ['ikon på knapp över bild', 'pa-bild-text', 'pa-bild-yta', 4.5],
+    ['illustration: linje på sandbakgrund', 'ill-linje', 'ill-bg-sand', 3],
+    ['illustration: linje på salviabakgrund', 'ill-linje', 'ill-bg-salvia', 3],
+    ['illustration: linje på aprikosbakgrund', 'ill-linje', 'ill-bg-aprikos', 3],
+    ['data som text på högre yta', 'data', 'yta-hog', 4.5],
   ]
   for (const lage of ['ljust', 'morkt'] as const) {
     for (const [namn, fg, bg, krav] of PAR) {

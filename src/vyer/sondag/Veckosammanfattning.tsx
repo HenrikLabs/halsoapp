@@ -51,7 +51,7 @@ export function Veckosammanfattning({ rapport: r, lage }: { rapport: Veckorappor
   return (
     <>
       {r.vikt.trend !== null ? (
-        <Huvudbudskap etikett="Trendvikt söndag" tal={formateraVikt(r.vikt.trend)} enhet="kg">
+        <Huvudbudskap etikett="Trendvikt söndag" ikon="vag" tal={formateraVikt(r.vikt.trend)} enhet="kg">
           <Statusrad lodrat>
             {r.vikt.forandring !== null && (
               <Status ikon={r.vikt.forandring < 0 ? 'nedat' : 'uppat'} ton="data">
@@ -67,7 +67,7 @@ export function Veckosammanfattning({ rapport: r, lage }: { rapport: Veckorappor
           {veckansVikter.length > 1 && <Viktgraf matningar={veckansVikter} serie={veckansTrend} fran={r.mandag} till={r.sondag} kompakt />}
         </Huvudbudskap>
       ) : (
-        <Huvudbudskap etikett="Trendvikt söndag" rubrik="Ingen vikt den här veckan" />
+        <Huvudbudskap etikett="Trendvikt söndag" ikon="vag" rubrik="Ingen vikt den här veckan" />
       )}
 
       <Avsnitt id="veckasiffror" titel="Veckan i siffror">

@@ -13,7 +13,7 @@ import { aktivtHuvudprogram, maltext, naringsmal, sattNaringsmal, type Malinterv
 import { nyttProgram } from '../db/standard'
 import type { Energisteg, Forslag, Forslagssort, Handelse, Program, Taktvarde, Utvardering } from '../db/typer'
 import { dagarMellan, formateraDatum, laggTillDagar, type Datum } from '../lib/datum'
-import { formateraHeltal, formateraKcal, formateraVikt } from '../lib/tal'
+import { formateraForbranning, formateraHeltal, formateraKcal, formateraVikt } from '../lib/tal'
 import type { Trendpunkt } from '../lib/vikt'
 import type { Andring } from '../plan/andringar'
 import { energimitt } from './band'
@@ -132,7 +132,7 @@ const taktvarde = (i: Insikter): Taktvarde | null => (i.takt.ok ? { kgPerVecka: 
 const taktrad = (i: Insikter) =>
   i.takt.ok ? `Takt de senaste 21 dagarna: ${medTecken(i.takt.kgPerVecka)} kg/vecka (${medTecken(i.takt.lag)} till ${medTecken(i.takt.hog)}), ${medTecken(i.takt.procentPerVecka, 2)} % av kroppsvikten.` : null
 const forbranningsrad = (i: Insikter) =>
-  i.forbranning ? `Förbränning: ≈ ${formateraKcal(i.forbranning.kcal)} kcal/dag (${formateraKcal(i.forbranning.lag)}–${formateraKcal(i.forbranning.hog)}).` : null
+  i.forbranning ? `Förbränning: ≈ ${formateraForbranning(i.forbranning.kcal)} kcal/dag (${formateraForbranning(i.forbranning.lag)}–${formateraForbranning(i.forbranning.hog)}).` : null
 export const stegtext = (s: readonly Energisteg[]) =>
   s.map((x, n) => `v. ${n + 1}: ${maltext('kcal', x.kcal).replace(' kcal/dag', '')}`).join(' · ') + ' kcal/dag'
 

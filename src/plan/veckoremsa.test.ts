@@ -43,3 +43,11 @@ describe('veckoremsan', () => {
     expect(veckosnitt([])).toEqual({ kcal: null, protein: null, antal: 0 })
   })
 })
+
+describe('veckoremsan visar kcal bara för dagar som varit och i dag', () => {
+  const lage = { ...TOMT_PLANLAGE, maltider: [matsal('a', '2031-03-04', 'lunch', 'planerad', 700), matsal('b', '2031-03-06', 'lunch', 'planerad', 650)] }
+  it('i dag med planerat får ≈ kcal, en kommande dag inga', () => {
+    expect(remsdag(lage, '2031-03-04', '2031-03-04')).toMatchObject({ kcal: 700, ungefar: true })
+    expect(remsdag(lage, '2031-03-06', '2031-03-04').kcal).toBeNull()
+  })
+})

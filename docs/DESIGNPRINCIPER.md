@@ -76,7 +76,8 @@ Bygg systemet först, som tokens/CSS-variabler, och använd det sedan överallt.
 
 ### 4.2 Typografi
 
-- **En typsnittsfamilj.** Antingen systemets (Roboto på Android) eller ett väl valt variabelt typsnitt som **följer med appen** (WOFF2, latinsk delmängd inklusive å, ä och ö). Inget hämtas från nätet.
+- **Från designrunda 4: två typsnitt** som båda följer med appen: Bricolage Grotesque för rubriker och stora tal, Inter för allt annat (se 11.15).
+- **En typsnittsfamilj** (före runda 4). Antingen systemets (Roboto på Android) eller ett väl valt variabelt typsnitt som **följer med appen** (WOFF2, latinsk delmängd inklusive å, ä och ö). Inget hämtas från nätet.
 - **Typskala med cirka sex steg:** display (stora nyckeltal), rubrik, underrubrik, brödtext (16 px), etikett och liten text (minst 12 px).
 - **Stora nyckeltal** (trendvikt, dagens kcal) i displaystorlek med en liten, dämpad etikett. Det är det enskilt effektivaste greppet för en professionell känsla i en datadriven app.
 - **Siffror med fast bredd** (`font-variant-numeric: tabular-nums`) för alla tal i listor, tabeller, grafer och nyckeltal, så att siffrorna linjerar. Proportionella siffror i löptext.
@@ -242,7 +243,9 @@ Redovisa kort för- och nackdelar för varje riktning och rekommendera en.
 
 ---
 
-## 11. Byggstenar och regler (designrunda 2)
+## 11. Byggstenar och regler (designrunda 2, uppdaterade i runda 4)
+
+Designrunda 4 (`docs/design/runda4/`) ändrade typskalan, la till Rutnät och Rundmätare, gav ytorna 28 px rundning och en mjuk skugga, och tog in Bricolage Grotesque. Ändringarna står i 11.10 och 11.13–11.17.
 
 Varje vy byggs av samma få delar. Komponenterna ligger i `src/komponenter/Byggstenar.tsx`, stilen i `src/stil/stil.css` (avsnittet *Byggstenar*) och alla värden i `src/stil/tokens.css`. Skisser och skärmdumpar: `docs/design/runda2/` (`byggt/` visar hur det blev).
 
@@ -309,20 +312,23 @@ Varje vy byggs av samma få delar. Komponenterna ligger i `src/komponenter/Byggs
 - **Ett förslag i taget.** Finns flera förslag visas det första, med en rad om att fler väntar. Nästa visas när det första är besvarat. Då har vyn aldrig mer än en fylld knapp för förslag.
 - Varning (`--varning-yta`) bara för det som verkligen kräver uppmärksamhet, till exempel säkerhetskopian efter 7 dagar.
 
-### 11.10 Textstorlekar
+### 11.10 Textstorlekar (designrunda 4)
 
-Sex steg, inga andra storlekar:
+Sju steg, inga andra storlekar. Alla i rem, så att större systemtext (130 %) följs.
 
-| Token | Storlek | Används till |
-|---|---|---|
-| `--t-display` | 52 px | stora nyckeltal |
-| `--t-rubrik` | 28 px | sidans rubrik |
-| `--t-underrubrik` | 20 px | bladrubriker, stora värden i rader |
-| `--t-brod` / `--t-avsnitt` | 16 px | brödtext, radtitlar, avsnittsrubriker (halvfet) |
-| `--t-etikett` | 14 px | sekundär text, status |
-| `--t-liten` | 13 px | fotnoter, etiketter under nyckeltal. Ingen text är mindre. |
+| Token | Storlek | Typsnitt | Används till |
+|---|---|---|---|
+| `--t-jatte` | 80 px | Bricolage extrafet | huvudbudskapets tal: trendvikt (Vikt, söndagen), takt (Insikter), steg per dag (Aktivitet), midjemått (Mått) |
+| `--t-tal` | 36 px | Bricolage fet | tal i rutor, fältens tal |
+| `--t-sidrubrik` | 32 px | Bricolage extrafet | sidans rubrik |
+| `--t-avsnitt` | 20 px | Bricolage fet | avsnitt, bladrubriker, dagrubriker, kcal och protein i Energi-rutan |
+| `--t-brod` | 16 px | Inter | brödtext, radtitlar |
+| `--t-etikett` | 14 px | Inter | sekundär text, status, rutornas etiketter |
+| `--t-liten` | 13 px | Inter | fotnoter, etiketter under tal. Ingen text är mindre. |
 
-Hierarki skapas med vikt (400, 500, 600) och dämpad färg, inte fler storlekar. Alla tal har `tabular-nums`.
+**Undantag:** trendvikten på Idag är **60 px** (`--t-jatte-idag`), så att rutnätet syns utan att rulla. 80 px gäller på Vikt och för takten i Insikter.
+
+Hierarki skapas med vikt (400, 500, 600, 700, 800) och dämpad färg, inte fler storlekar. Alla tal har `tabular-nums`. De gamla namnen `--t-display`, `--t-rubrik` och `--t-underrubrik` finns kvar som alias.
 
 ### 11.11 Rörelse
 
@@ -337,3 +343,37 @@ Hierarki skapas med vikt (400, 500, 600) och dämpad färg, inte fler storlekar.
 - **Ja, nej och inte registrerat** har olika form (fylld, ring, streckad ring), inte bara färg.
 - **Mörkt läge och nästan ingen data** kontrolleras för varje ny vy. Tomt läge: en rubrik som säger när något kommer, eller en mening och en handling.
 - **Nya sammanfattningar** (tal som räknas fram för en byggsten) skrivs som rena funktioner med tester.
+
+### 11.13 Rutnät och rutor (`Rutnat`, `Ruta`, `Rutatal`)
+
+- **Rutnät:** `repeat(auto-fit, minmax(10.5rem, 1fr))`. Två rutor i bredd på en telefon; med 130 % text blir det en kolumn av sig självt. `bred` ger en ruta hela bredden.
+- **Ruta:** `--yta`, rundning 28 px, `--skugga`. Överst en etikett med **fylld ikon** och kort rubrik (”Energi”, ”Steg i går”), sedan talet (`--t-tal`, 36 px) med liten enhet, och en etikett under. Hela etiketten kan vara en länk med pil.
+- **Nyckeltal som rutor:** `Nyckeltal` med `ikon` och `rubrik` på cellerna ger rutor i stället för en rad. Utan rubrik blir det små rutor, tre i bredd (Vecka: kcal, protein, pass).
+- Används på Idag (Energi, Steg i går, Nästa måltid, Pass i dag), Vecka, Insikter (Förbränning, Följsamhet, Prognos), Vikt (7-dagarsmedel, I morse, Målvikt) och Aktivitet (Pass, Tid, Simning).
+- Saknat värde visas som ”–” med en etikett som säger varför (”saknas”, ”inget ätet”, ”samlas in”), aldrig 0.
+
+### 11.14 Rundmätare (`Rundmatare`)
+
+- Samma regler som den vågräta mätaren: **fylld båge = ätet, randig båge = planerat, två streck = målintervall**, spåret i `--spar`. Bågen är 270 grader med öppningen nedåt.
+- Talet står i mitten (20 px Bricolage fet) med ≈ när det är uppskattat. Geometrin räknas i `src/lib/rundmatare.ts` (ren funktion med tester).
+- Bara i Energi-rutan på Idag. Proteinet står under med lika stort tal och en tunn vågrät mätare.
+
+### 11.15 Typsnitt, rundning och skuggor
+
+- **Bricolage Grotesque** (variabelt, OFL 1.1, `src/stil/typsnitt/`) för sidrubrik, avsnitt och stora tal. **Inter** för allt annat. Båda följer med appen som WOFF2 och precachas av service workern.
+- **Rundning:** 28 px på kort, rutor och ark (`--r-ruta`), 20 px på bilder och fält (`--r-bild`, `--r-falt`), 18 px på val (`--r-val`), 14 px på ikonrutor, helt runt på knappar och piller.
+- **Skugga:** en mjuk skugga (`--skugga`) på kort och rutor i ljust läge. I mörkt läge ingen skugga; ytan skiljs från bakgrunden med ljusare ton.
+- **Fält** är 64 px höga med talet i Bricolage 36 px och enheten liten bredvid. Valt svar får accentnyans och ram.
+
+### 11.16 Tal som glider och vibration
+
+- **Tal som glider** (`GlidandeTal`): när ett tal ändras glider bara de siffror som ändrats in (240 ms, `--rorelse-tal`). Aldrig när vyn öppnas. Används i Energi-rutan, Steg-rutan och Handlas mätare.
+- **Vibration** (`vibrera()`): en kort puls (10 ms) vid avbockning (Handla, Att göra, Klar) och när morgonen sparas. Inget annat vibrerar.
+- Med *Ta bort animationer* (`prefers-reduced-motion`) glider inga tal, `--rorelse-tal` är 0 och inget vibrerar.
+
+### 11.17 Tangentbordet
+
+- `interactive-widget=resizes-content` i `<meta name="viewport">`: Chrome på Android krymper sidan när tangentbordet öppnas, så att bottenarkets fot (Spara) följer med upp.
+- **Nedre menyn och flytknappar göms medan tangentbordet är uppe** (`data-tangentbord="oppet"` på `<html>`, `src/app/tangentbord.ts`). Regeln: ett fält som öppnar tangentbordet har fokus och den synliga höjden har krympt minst 150 px (`src/lib/tangentbord.ts`, ren funktion med tester).
+- Kontrolleras med `docs/design/runda4/skisskod/kontroll.mjs`.
+

@@ -11,6 +11,19 @@ export interface Nyhet {
 
 export const NYHETER: readonly Nyhet[] = [
   {
+    version: '0.10.0',
+    datum: '2026-12-14',
+    punkter: [
+      'Nytt utseende: nya typsnitt för rubriker och stora tal, rundare rutor och nya färger i ljust och mörkt läge. Allt fungerar som förut.',
+      'Idag: uppgifterna med tid, till exempel att ta fram något ur frysen, står direkt under översta rutan. Under dem visar fyra rutor energi, steg, nästa måltid och dagens pass.',
+      'Energi visas som en rund mätare. Proteinet står under med lika stort tal.',
+      'Morgonregistreringen: Spara syns även när tangentbordet är uppe. Menyn längst ner göms medan du skriver.',
+      'Vecka: remsan visar kcal bara för dagar som har varit och för i dag. Handla är tätare, och Lägg till vara täcker aldrig sista raden.',
+      'Förbränningen avrundas till närmaste 50 kcal, eftersom den är en uppskattning.',
+      'Telefonen vibrerar kort när du bockar av eller sparar morgonen. Med Ta bort animationer påslaget vibrerar den inte och talen glider inte.',
+    ],
+  },
+  {
     version: '0.9.0',
     datum: '2026-12-14',
     punkter: [

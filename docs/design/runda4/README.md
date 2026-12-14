@@ -17,6 +17,7 @@
 8. [Granskning](#8-granskning)
 9. [Öppna frågor](#9-öppna-frågor)
 10. [Skapa om bilderna](#10-skapa-om-bilderna)
+11. [Byggt: del 1 (version 0.10.0)](#11-byggt-del-1-version-0100)
 
 ---
 
@@ -326,7 +327,7 @@ Alla par klarar kravet i båda lägena. Det svagaste är `kontur` på sidan i lj
 
 ### Följder för dokumenten
 
-Inget dokument är ändrat. När konceptet byggs behöver `DESIGNPRINCIPER.md` avsnitt 11 och `KONCEPT.md` ändras på fyra punkter:
+Del 1 är byggd i version 0.10.0, och dokumenten är ändrade (se avsnitt 11). När konceptet byggdes behövde `DESIGNPRINCIPER.md` avsnitt 11 och `KONCEPT.md` ändras på fyra punkter:
 - typskalan får sju steg (80 och 36 px ersätter 52 px, se avsnitt 2)
 - Rutnät och Rundmätare blir nya byggstenar
 - *Mat i dag* och *Aktivitet* på Idag ersätts av rutnätet
@@ -382,3 +383,91 @@ SKISS_PAKET=<mapp med node_modules> node docs/design/runda4/skisskod/dokument.mj
 - `vyer-mat.mjs`: receptbläddringen, filterarket, receptet och kokläget
 - `extra.mjs`: bilden av grunden
 - `skisser.mjs`: tar alla bilder. `komprimera.py`: minskar dem till 200 färger. `dokument.mjs`: gör PDF:en
+
+---
+
+## 11. Byggt: del 1 (version 0.10.0)
+
+Grunden och datavyerna är byggda i appen. Bilderna i `byggt/` är tagna i den riktiga appen med påhittad data, onsdag 9 december 2026 kl. 08.12, på en 412 px bred skärm. Matvyerna har bara fått det som följer av grunden; resten byggs i del 2.
+
+**Användarens sex ändringar mot skisserna**
+1. Uppgifterna med tid (ta fram ur frysen, laga) står direkt under översta rutan på Idag. Betygsfrågan står under rutnätet.
+2. Trendvikten är 60 px på Idag (80 px på Vikt och för takten i Insikter). Proteinet i Energi-rutan har lika stort tal som kcal.
+3. Spara i registreringen syns med tangentbordet uppe. Nedre menyn göms medan tangentbordet är uppe, i hela appen.
+4. Veckoremsan visar kcal bara för dagar som har varit och för i dag.
+5. Handla är tätare, och Lägg till vara täcker aldrig sista raden.
+6. Förbränningen avrundas till närmaste 50 kcal.
+
+**Datavyerna**
+
+| Vy | Ljust | Mörkt |
+|---|---|---|
+| idag | ![idag-ljust](byggt/idag-ljust.png) | ![idag-morkt](byggt/idag-morkt.png) |
+| registrering | ![registrering-ljust](byggt/registrering-ljust.png) | ![registrering-morkt](byggt/registrering-morkt.png) |
+| vecka | ![vecka-ljust](byggt/vecka-ljust.png) | ![vecka-morkt](byggt/vecka-morkt.png) |
+| handla | ![handla-ljust](byggt/handla-ljust.png) | ![handla-morkt](byggt/handla-morkt.png) |
+| insikter | ![insikter-ljust](byggt/insikter-ljust.png) | ![insikter-morkt](byggt/insikter-morkt.png) |
+| vikt | ![vikt-ljust](byggt/vikt-ljust.png) | ![vikt-morkt](byggt/vikt-morkt.png) |
+| aktivitet | ![aktivitet-ljust](byggt/aktivitet-ljust.png) | ![aktivitet-morkt](byggt/aktivitet-morkt.png) |
+| vanor | ![vanor-ljust](byggt/vanor-ljust.png) | ![vanor-morkt](byggt/vanor-morkt.png) |
+| matt | ![matt-ljust](byggt/matt-ljust.png) | ![matt-morkt](byggt/matt-morkt.png) |
+| installningar | ![installningar-ljust](byggt/installningar-ljust.png) | ![installningar-morkt](byggt/installningar-morkt.png) |
+| idag före registreringen | ![idag-fore-ljust](byggt/idag-fore-ljust.png) | ![idag-fore-morkt](byggt/idag-fore-morkt.png) |
+
+**Passvyerna**
+
+| Vy | Ljust | Mörkt |
+|---|---|---|
+| nytt pass | ![pass-nytt-ljust](byggt/pass-nytt-ljust.png) | ![pass-nytt-morkt](byggt/pass-nytt-morkt.png) |
+| befintligt pass | ![pass-ljust](byggt/pass-ljust.png) | ![pass-morkt](byggt/pass-morkt.png) |
+| träningsprogrammets granskning | ![program-granskning-ljust](byggt/program-granskning-ljust.png) | ![program-granskning-morkt](byggt/program-granskning-morkt.png) |
+
+**Tom data, saknade värden och 130 % text**
+
+| Första dagen (tom data) | Saknade värden | 130 % text |
+|---|---|---|
+| ![idag-tom-ljust](byggt/idag-tom-ljust.png) | ![idag-saknas-ljust](byggt/idag-saknas-ljust.png) | ![idag-stor-ljust](byggt/idag-stor-ljust.png) |
+| ![vecka-tom-ljust](byggt/vecka-tom-ljust.png) | ![idag-saknas-morkt](byggt/idag-saknas-morkt.png) | ![vecka-stor-ljust](byggt/vecka-stor-ljust.png) |
+| ![insikter-tom-ljust](byggt/insikter-tom-ljust.png) |  | ![insikter-stor-ljust](byggt/insikter-stor-ljust.png) |
+| ![vikt-tom-ljust](byggt/vikt-tom-ljust.png) |  | ![vikt-stor-ljust](byggt/vikt-stor-ljust.png) |
+| ![aktivitet-tom-ljust](byggt/aktivitet-tom-ljust.png) |  | ![handla-stor-ljust](byggt/handla-stor-ljust.png) |
+|  |  | ![registrering-stor-ljust](byggt/registrering-stor-ljust.png) |
+
+**Matvyerna med den nya grunden** (resten i del 2)
+
+| Receptlistan | Receptet | Kokläget |
+|---|---|---|
+| ![receptlista-ljust](byggt/receptlista-ljust.png) | ![recept-ljust](byggt/recept-ljust.png) | ![koklage-ljust](byggt/koklage-ljust.png) |
+
+**Kontroller** (`skisskod/kontroll.mjs`)
+
+Tangentbordet efterliknas genom att fönstret görs lägre medan ett fält har fokus, som när Chrome på Android krymper sidan.
+
+| Kontroll | Resultat |
+|---|---|
+| Registreringen: Spara syns med tangentbordet uppe, menyn är dold | OK |
+| Recept: menyn syns utan fokus och med fokus utan tangentbord, göms med tangentbordet uppe, kommer tillbaka när det stängs | OK |
+| Handla: sista raden är fri från Lägg till vara, även med Ångra-raden | OK |
+| Handla: avbockning vibrerar en gång | OK |
+| Ta bort animationer: ingen vibration, inga glidande tal, rörelsetiden 0 | OK |
+
+| Registreringen, tangentbordet uppe | Recept, söket med tangentbordet uppe | Handla, rullad till botten |
+|---|---|---|
+| ![kontroll-registrering-tangentbord](byggt/kontroll-registrering-tangentbord.png) | ![kontroll-recept-tangentbord](byggt/kontroll-recept-tangentbord.png) | ![kontroll-handla-botten](byggt/kontroll-handla-botten.png) |
+
+**Skapa om bilderna** (utvecklingsservern måste vara igång: `npm run dev`)
+
+```bash
+node docs/design/runda4/skisskod/byggt.mjs docs/design/runda4/byggt
+```
+
+```bash
+node docs/design/runda4/skisskod/kontroll.mjs docs/design/runda4/byggt
+```
+
+```bash
+python3 docs/design/runda4/skisskod/komprimera.py byggt
+```
+
+`byggt.mjs` tar alla vyer i fem scenarier (vanlig, före registreringen, saknade värden, tom data, 130 % text). Bara ett urval ligger i repot. `fixtur.mjs` har den påhittade datan som båda skripten använder.
+

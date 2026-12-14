@@ -101,11 +101,11 @@ function Viktflik({ db }: { db: StadigDatabas }) {
   return (
     <>
       {matningar.length === 0 ? (
-        <Huvudbudskap etikett="Trendvikt" rubrik="Inga vägningar än">
+        <Huvudbudskap etikett="Trendvikt" ikon="vag" rubrik="Inga vägningar än">
           <p className="kort-text">Registrera vikten på Idag, eller importera en dagslogg i inställningarna. Trenden visas från första vägningen.</p>
         </Huvudbudskap>
       ) : (
-        <Huvudbudskap etikett="Trendvikt" tal={trend === null ? '–' : formateraVikt(trend)} enhet="kg">
+        <Huvudbudskap etikett="Trendvikt" ikon="vag" tal={trend === null ? '–' : formateraVikt(trend)} enhet="kg">
           <Statusrad lodrat>
             {veckoforandring !== null && (
               <Status ikon={veckoforandring < 0 ? 'nedat' : 'uppat'} ton="data">
@@ -155,9 +155,9 @@ function Viktflik({ db }: { db: StadigDatabas }) {
       <Nyckeltal
         className="sektion-nara"
         celler={[
-          { varde: sju.medel === null ? null : formateraVikt(sju.medel), enhet: 'kg', etikett: `7-dagarsmedel · ${sju.antal} vägn.` },
-          { varde: imorse === null ? null : formateraVikt(imorse), enhet: 'kg', etikett: 'i morse' },
-          { varde: malvikt === null ? null : formateraVikt(malvikt), enhet: 'kg', etikett: 'målvikt' },
+          { ikon: 'datumintervall', rubrik: '7-dagarsmedel', varde: sju.medel === null ? null : formateraVikt(sju.medel), enhet: 'kg', etikett: `${sju.antal} vägningar` },
+          { ikon: 'morgon', rubrik: 'I morse', varde: imorse === null ? null : formateraVikt(imorse), enhet: 'kg', etikett: imorse === null ? 'ingen vägning i dag' : 'vägning' },
+          { ikon: 'mal', rubrik: 'Målvikt', varde: malvikt === null ? null : formateraVikt(malvikt), enhet: 'kg', etikett: malvikt === null ? 'inget mål satt' : 'ditt mål', bred: true },
         ]}
       />
 

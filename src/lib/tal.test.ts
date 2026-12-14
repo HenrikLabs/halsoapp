@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  avrundaKcal50,
   formateraBytes,
+  formateraForbranning,
   formateraDecimal,
   formateraHeltal,
   formateraKcal,
@@ -66,5 +68,19 @@ describe('formatering', () => {
     expect(formateraBytes(512)).toBe('512 byte')
     expect(formateraBytes(820_000)).toBe('820 kB')
     expect(formateraBytes(3_400_000)).toBe('3,4 MB')
+  })
+})
+
+describe('förbränningen', () => {
+  it('avrundas till närmaste 50 kcal', () => {
+    expect(avrundaKcal50(2590)).toBe(2600)
+    expect(avrundaKcal50(2574)).toBe(2550)
+    expect(avrundaKcal50(2575)).toBe(2600)
+    expect(formateraForbranning(2524)).toBe(`2${NBSP}500`)
+  })
+
+  it('okänd förbränning visas som streck', () => {
+    expect(formateraForbranning(null)).toBe('–')
+    expect(formateraForbranning(undefined)).toBe('–')
   })
 })
