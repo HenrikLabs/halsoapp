@@ -143,7 +143,7 @@ export function Receptlista({ db }: { db: StadigDatabas }) {
                 className="inmatning"
                 type="search"
                 enterKeyHint="search"
-                placeholder="Sök recept eller ingrediens"
+                placeholder="Sök recept"
                 aria-label="Sök recept"
                 value={filter.sok}
                 onChange={(e) => setFilter({ ...filter, sok: e.target.value })}
