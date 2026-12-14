@@ -142,7 +142,22 @@ Ordningen uppifrån:
 - Ett tryck på en måltid öppnar receptet (och därifrån kokläget) eller låter dig byta måltid.
 - Avståndet till viktmålet visas inte här, bara i Utveckling.
 
-**Receptlistan (designrunda 4, byggs i del 2):** en favoritrad med kort överst, ett rutnät med kategorier och ett filterark i stället för filterknapparna. Beslutat men inte byggt än.
+**Receptlistan (designrunda 4, byggd i version 0.11.0)**, uppifrån och ned:
+1. Sökfältet och knappen **Filter**.
+2. Fyra genvägar: Snabbt, Proteinrikt, Meal prep och Helgmat. De slår bara på befintliga filter, som sedan syns som chips med ×.
+3. Favoriter som högst två bildkort, sedan **Visa alla favoriter**.
+4. Kategorier som cirklar i fyra kolumner, bara de som har recept.
+5. Alla recept som rader: `≈ kcal · ≈ protein · tid · ★ betyg`.
+
+Med sökning eller filter visas bara träffarna. Filterarket har de vanligaste filtren synliga. Taggarna ligger i ett eget ark och resten under det hopfällda **Mer**.
+
+**Receptet:**
+- Fotot i 4:3, eller ett lägre sidhuvud med kategorins illustration.
+- Namnet, och under det källan med **Originalet ↗**.
+- Betyg, Frysvänlig och tid.
+- Nyckeltalen, ingredienserna och stegen.
+- **Bra att veta**: kategori, taggar, provlagat, anpassat, näring och förvaring.
+- **Planera** och **Börja laga** i en knapprad längst ner som alltid syns.
 
 ## 5. De fyra huvudflödena
 

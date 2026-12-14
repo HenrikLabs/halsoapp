@@ -527,3 +527,76 @@ Sex ändringar mot skisserna, enligt användaren:
 6. Förbränningen avrundas till närmaste 50 kcal överallt där den visas (bara visningen, inte beräkningen).
 Stegförslagets **Höj** är sekundär på Idag, så att vyn har högst en fylld knapp. Avsnittet *Aktivitet* och det nedre trendkortet på Idag tas bort, eftersom rutnätet visar samma sak.
 **Varför:** Konceptet godkändes i designrunda 4. Ändringarna kommer från användarens granskning av skisserna. Avrundningen till 50 kcal visar att förbränningen är en uppskattning och inte ett exakt tal.
+
+### 2026-12-14 – Designrunda 4, del 2: matvyerna
+
+**Beslut:** Receptbläddringen, filterarket, receptet och kokläget byggs enligt designrunda 4, med användarens ändringar. Strukturen och funktionerna är desamma. Version 0.11.0.
+Receptbläddringen har, uppifrån och ned:
+- sökfältet och knappen **Filter**, som visar antalet valda filter
+- en rad med fyra genvägar
+- valda filter som chips med × och **Rensa**
+- Favoriter som högst två bildkort i en rad, sedan **Visa alla favoriter**. Avsnittet döljs utan favoriter.
+- Kategorier som cirklar i ett rutnät med fyra kolumner, bara de som har recept. Inget behöver svepas.
+- Alla recept som rader med `≈ kcal · ≈ protein · tid · ★ betyg`.
+
+Med sökning eller filter visas bara träffarna.
+
+**Varför:** Användarens krav. Fyra kolumner gör att alla kategorier syns på en gång. Två favoritkort är en rad, och resten nås med ett tryck.
+
+### 2026-12-14 – Genvägarna slår på befintliga filter
+
+**Beslut:** Genvägarna lägger inte till några egna regler, de slår bara på filter som redan finns. Ett tryck slår på filtret, nästa tryck slår av det. Ett valt filter visas som chip med × under raden.
+- **Snabbt** = högst 30 minuters total tid.
+- **Proteinrikt** = minst 40 g protein per portion. Valet fanns redan i proteinfiltret.
+- **Meal prep** = taggen Meal prep.
+- **Helgmat** = taggen Helg.
+
+Det gamla filtret *Snabbt* (30 minuter eller taggen snabbt) tas bort. Nu gäller bara tiden.
+
+En vald genväg har ingen bock, eftersom den gör raden bredare än skärmen. Valet syns i stället med accentfärg, kant i accentfärg, fetare text och chipet under raden.
+
+**Varför:** Användarens krav. Ett filter som syns som chip går alltid att förstå och ta bort. Med samma regel överallt kan *Snabbt* inte betyda olika saker i genvägen och i filterarket.
+
+### 2026-12-14 – Fast tagglista
+
+**Beslut:** Taggarna är **Vardag, Helg, Meal prep och Frysvänligt**, stavade exakt så och med stor första bokstav (`TAGGLISTA` i `src/recept/taggar.ts`).
+- **Frysvänligt** står kvar eftersom *Frysvänlig* på receptet räknas fram ur taggen. Det finns inget eget fält.
+- **Lågkolhydrat och Keto** tas bort ur förslagen, eftersom kolhydratfiltret täcker dem. Det ersätter beslutet från designrunda 3 om att föreslå dem.
+- Kategorin skrivs i `kategori`, inte som tagg. Snabbt och Proteinrikt räknas fram och ska inte heller vara taggar.
+- Importen varnar för taggar utanför listan men importerar receptet ändå. Egna taggar går fortfarande att använda.
+- Taggarna sparas med gemener som förut, så inga recept behöver ändras. De visas med listans stavning.
+
+Listan står i `AI-INSTRUKTION.md`, `IMPORTFORMAT.md` och schemat.
+
+**Varför:** Användarens svar. Med en kort, fast lista blir genvägarna och filtren pålitliga. En varning i stället för stopp gör att ett recept aldrig går förlorat för en tagg.
+
+### 2026-12-14 – Filterarket: mindre använda filter under Mer
+
+**Beslut:** Filterarket visar sortering, kategori (flera går att välja), tid, protein, kcal och betyg. Raden **Taggar** byter arket mot ett taggark. **Mer** är hopfällt från början och har näringsstatus, provlagade, kolhydrater, bild och arkiverade. Raden visar hur många val som är gjorda där inne, så att ett dolt val ändå syns. Arkets enda fyllda knapp är **Visa N recept**.
+**Varför:** Användarens krav. De vanligaste filtren syns direkt, och arket blir kortare.
+
+### 2026-12-14 – Illustrationer i stället för symboler
+
+**Beslut:** Recept utan foto visar kategorins illustration på kategorins bakgrund: i listan, på favoritkorten, i kategoricirklarna, i filterarket, på receptet, i kokläget och på Laga-raden i Vecka. **Gratäng** får en egen illustration i samma stil, en form med handtag och gratinerad yta. Den ersätter ugnsrättens symbol för gratäng. Frukost får aprikos-bakgrund som i skisserna.
+**Varför:** Användarens krav. Samma bild för samma kategori överallt gör recepten lätta att känna igen.
+
+### 2026-12-14 – Receptets sidhuvud och knapprad
+
+**Beslut:**
+- **Med foto** visas bilden i 4:3 i full bredd. **Utan foto** visas ett sidhuvud som är ungefär hälften så högt (8:3), med illustrationen.
+- Tillbaka, favorit och meny ligger på bilden i runda plattor med 48 dp träffyta.
+- Under namnet står bara: författare och källa med **Originalet ↗**, betyg, Frysvänlig och tid.
+- Provlagat, Anpassat, kategori och taggar flyttas överst i **Bra att veta**.
+- **Planera** och **Börja laga** ligger i en knapprad längst ner som alltid syns. Sidan har plats under sista innehållet, så att raden aldrig täcker något.
+
+**Varför:** Användarens krav. Det man behöver för att välja och börja laga syns direkt. Resten finns ett tryck bort.
+
+### 2026-12-14 – Foton dämpas lätt i mörkt läge
+
+**Beslut:** Foton dämpas med `brightness(0.94)` i mörkt läge, utan sänkt mättnad. Illustrationerna dämpas inte, eftersom deras mörka toner redan är anpassade. Värdet är ett startvärde som justeras när användaren har testat med riktiga foton.
+**Varför:** Användarens krav. Maten ska se god ut även i mörkt läge. Den tidigare dämpningen (0,86 och lägre mättnad) gjorde fotona grå.
+
+### 2026-12-14 – Målvikt länkar till inställningen
+
+**Beslut:** Rutan Målvikt under Vikt står kvar när inget mål är satt (*inget mål satt*), och dess rubrik är en länk till Inställningar → Mål, som öppnar valet av målvikt direkt. Finns inget aktivt program öppnas sidan Mål.
+**Varför:** Användarens krav från del 1. Den som saknar mål hittar dit med ett tryck.
