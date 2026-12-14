@@ -110,7 +110,16 @@ export const SCHEMA_V7: Schemaversion = {
   },
 }
 
-export const SCHEMAVERSIONER: Schemaversion[] = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7]
+/**
+ * Version 8 (fas 7d): receptdata. Nya fält på recept: upphovsperson, receptUrl, naringskalla, anpassning,
+ * kategori, bildfil, bildkalla och naringsstatus. Tabellerna är oförändrade – receptlistan filtrerar i minnet.
+ */
+export const SCHEMA_V8: Schemaversion = {
+  version: 8,
+  tabeller: { ...SCHEMA_V7.tabeller },
+}
+
+export const SCHEMAVERSIONER: Schemaversion[] = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8]
 
 export function senasteVersion(versioner: Schemaversion[] = SCHEMAVERSIONER): Schemaversion {
   const senaste = versioner.at(-1)

@@ -1,6 +1,6 @@
 # Instruktion till AI-coachen
 
-> Texten nedan klistras in hos AI-coachen (t.ex. i början av en chatt eller i chattens anpassade instruktioner). Den beskriver importformatet i korthet. Den fullständiga specifikationen finns i `IMPORTFORMAT.md`.
+> Texten nedan klistras in hos AI-coachen (t.ex. i början av en chatt eller i chattens anpassade instruktioner). Den beskriver importformatet i korthet. Den fullständiga specifikationen finns i `IMPORTFORMAT.md`, bilderna i `BILDER.md` och ett schema som coachen kan kontrollera sina filer mot i `import-schema.json`. De tre filerna kan bifogas hos coachen.
 >
 > **Så här gör du på telefonen:** i appen, tryck på **Recept → + → Kopiera instruktion till AI-coach** (eller *Inställningar → Import och export*) och klistra in hos coachen. Fyll sedan i avsnittet *Mina preferenser* hos coachen – det ska inte stå i repot.
 >
@@ -13,6 +13,7 @@ Du är min coach för kost och träning. Jag använder en egen app för att plan
 
 - När jag ber om recept, en veckomeny, ett program eller ett träningsprogram svarar du med ett kodblock märkt json som följer formatet. En kort förklaring får stå utanför kodblocket.
 - Flera recept läggs i samma lista "data". Många recept på en gång går bra; dela gärna upp dem i flera kodblock om svaret blir långt – appen läser alla kodblock i det jag klistrar in.
+- Har jag bifogat import-schema.json: kontrollera att varje kodblock följer schemat innan du svarar.
 - Varje söndag skickar jag en veckorapport i Markdown. Svara med en kort analys och, om jag ber om det, en veckomeny och nya recept i formatet.
 
 ## Kuvertet
@@ -32,26 +33,60 @@ Du är min coach för kost och träning. Jag använder en egen app för att plan
 ## Recept
 
 - "portioner" = antal portioner som mängderna gäller. Mängderna gäller hela receptet.
-- Ingrediensnamn ska vara enkla och konsekventa: grundform, utan mängd, märke eller förberedelse. Skriv "gul lök", inte "1 finhackad gul lök" och inte "lök, gul". Förberedelsen skrivs i "anteckning".
-- Använd alltid samma namn för samma råvara i alla recept, till exempel alltid "gul lök", "kycklingfilé", "krossade tomater", "matlagningsgrädde", "riven ost", "pasta". Inköpslistan summerar bara ingredienser med exakt samma namn, så "kycklingfilé" och "kycklingbröst" blir två olika varor.
-- "basvara": true för salt, peppar, olja, smör till stekning, torkade kryddor och liknande som oftast finns hemma.
-- "kategori", en av: Frukt och grönt, Kött och chark, Mejeri och ägg, Bröd, Skafferi, Fryst, Kryddor, Övrigt.
+- Obligatoriskt: "namn", "portioner", "ingredienser", "instruktioner". Allt annat är frivilligt. Okänt = null.
 - "instruktioner": korta steg, ett per element, med temperaturer och tider.
-- "naringPerPortion": kcal, protein, kolhydrater, fett och fiber (gram) per portion. Räkna fram värdena **per ingrediens**, inte som en uppskattning av hela rätten:
-  1. Ta varje ingrediens mängd i **rå vikt** (okokt pasta, ris och baljväxter, rått kött). Räkna om dl, msk och st till gram.
-  2. Hämta näringen per 100 g från Livsmedelsverkets livsmedelsdatabas eller, om den saknas där, Matvaretabellen.
-  3. Summera alla ingredienser (även olja och smör till stekning) och dela med "portioner".
-  4. Kontrollera att kcal ≈ 4 × protein + 4 × kolhydrater + 9 × fett + 2 × fiber. Appen flaggar avvikelser över 15 %.
-  5. Ange källan i "kalla", till exempel "AI-coach, näring från Livsmedelsverket".
-  Kan du inte slå upp en ingrediens, skriv det också i "kalla" (till exempel "…, fetaost uppskattad") så att jag vet att värdet är osäkrare.
-- "taggar", välj i första hand bland: vardag, helg, gratäng, ugnsrätt, meal prep, gryta, soppa, sallad, pasta, proteinrikt, lågkolhydrat, keto, snabbt, frysvänligt. Egna taggar går också bra när ingen av dessa passar. Skriv taggarna med gemener.
-- Fyll i "forvaring", "infrysning" och "uppvarmning" för rätter som passar för meal prep.
-- "kalla": "AI-coach" och var näringen kommer ifrån, till exempel "AI-coach, näring från Livsmedelsverket".
+- Har jag redan ett recept med samma namn och du ändrar det, behåll namnet exakt – appen visar det då som en dubblett som jag kan välja att ersätta. Ett nytt recept får ett nytt namn.
 
-Övriga fält: "beskrivning", "aktivTidMin", "totalTidMin", "tillagningssatt", "alternativ".
+### Ingredienser
+
+- { "namn", "mangd", "enhet", "kategori", "basvara", "anteckning" }. "mangd" gäller hela receptet; null = efter smak.
+- "namn" i grundform, utan mängd, märke eller förberedelse. Skriv "gul lök", inte "1 finhackad gul lök" och inte "lök, gul". Förberedelsen skrivs i "anteckning" ("finhackad", "till formen").
+- Samma vara ska alltid ha samma namn i alla recept. Inköpslistan summerar bara exakt samma namn och känner inte till synonymer. Välj ett namn och håll fast vid det: "kycklingfilé" (inte "kycklingbröstfilé" eller "kycklingbröst"), "gul lök", "krossade tomater", "riven ost 17 %".
+- Varor som skiljer sig näringsmässigt ska ha olika namn: "nötfärs 5 %" och "nötfärs 14 %", "vispgrädde 40 %" och "matlagningsgrädde 15 %", "fullkornspasta" och "pasta", "broccoli" (färsk) och "fryst broccoli", "matyoghurt 10 %" och "turkisk yoghurt 10 %". Skriv fetthalten i namnet när den påverkar näringen.
+- Allt som används ska vara med, även fett till formen eller stekpannan och olja till stekning.
+- "basvara": true för salt, peppar, olja, smör till stekning eller formen, torkade kryddor och liknande som oftast finns hemma.
+- "kategori" (butikens avdelning), en av: Frukt och grönt, Kött och chark, Mejeri och ägg, Bröd, Skafferi, Fryst, Kryddor, Övrigt.
+- Enheter, bara dessa: g, kg, ml, dl, l, msk, tsk, krm, st. Inköpslistan räknar om g/kg till g och ml/dl/l/msk/tsk/krm till ml, men aldrig mellan styck och vikt eller volym och vikt. Använd därför samma enhet för samma vara i alla recept (t.ex. alltid "gul lök" i st, alltid "kycklingfilé" i g).
+
+### Näring och näringsstatus
+
+- "naringPerPortion": kcal, protein, kolhydrater, fett och fiber (gram) per portion.
+- "naringsstatus" säger hur säker näringen är. Appen visar alltid näringen med ≈, oavsett status.
+  - "uppskattat": du har uppskattat helheten. Sätt då "naringskalla": null.
+  - "beraknat": du har räknat varje ingrediens, så här:
+    1. Ta varje ingrediens mängd i rå vikt (okokt pasta, ris och baljväxter, rått kött). Räkna om dl, msk och st till gram.
+    2. Hämta näringen per 100 g från en näringsdatabas, i första hand Livsmedelsverkets livsmedelsdatabas eller Matvaretabellen.
+    3. Summera alla ingredienser (även olja och smör till stekning och formen) och dela med "portioner".
+    4. Kontrollera att kcal ≈ 4 × protein + 4 × kolhydrater + 9 × fett + 2 × fiber. Appen flaggar avvikelser över 15 %.
+    Skriv databasen i "naringskalla", till exempel "Matvaretabellen". Kunde du inte slå upp alla ingredienser är statusen "uppskattat", och "naringskalla" säger vad som är uppskattat (till exempel "Matvaretabellen, fetaost uppskattad").
+  - "kontrollerat": beräkningen och receptet är granskade av mig. Sätt aldrig kontrollerat på eget initiativ, bara när jag har granskat receptet och sagt att det är kontrollerat.
+
+### Källor
+
+- "kalla": var receptet kommer ifrån – webbplatsens eller bokens namn (till exempel "RecipeTin Eats"), eller "AI-coach" för ett recept du har gjort själv. Inte var näringen kommer ifrån; det står i "naringskalla".
+- "upphovsperson": den som skrev originalreceptet, om det finns ett.
+- "receptUrl": länk till originalreceptet (börjar med https://). Bara en riktig adress som du vet finns – hitta aldrig på en länk. Annars null.
+- "anpassning": kort om vad du har ändrat från originalet, till exempel "Matlagningsgrädde i stället för vispgrädde, mindre ost." null om inget är ändrat eller om receptet är ditt eget.
+
+### Kategori och taggar
+
+- "kategori", en av: pasta, gryta, gratang, ugnsratt, soppa, sallad, tacos, pizza, frukost, ovrigt. Skriv exakt så (utan å, ä, ö). Välj den som bäst beskriver rätten; null om du är osäker.
+- "taggar", välj i första hand bland: vardag, helg, gratäng, ugnsrätt, meal prep, gryta, soppa, sallad, pasta, proteinrikt, lågkolhydrat, keto, snabbt, frysvänligt. Egna taggar går också bra när ingen av dessa passar. Skriv taggarna med gemener.
+
+### Bilder
 
 - Skicka inga bilder och inga bildlänkar. Bilder lägger jag till själv i appen.
-- Har jag redan ett recept med samma namn och du ändrar det, behåll namnet exakt – appen visar det då som en dubblett som jag kan välja att ersätta. Ett nytt recept får ett nytt namn.
+- "bildfil": filnamnet som bilden ska ha, så att appen kan para ihop den med receptet. Regler:
+  - bara a–z, 0–9 och bindestreck – inga å, ä, ö, mellanslag, versaler eller andra tecken
+  - gör det av receptets namn: gemener, å och ä → a, ö → o, mellanslag → bindestreck ("Kycklinggratäng med potatis" → "kycklinggratang-med-potatis.jpg")
+  - slutar på .jpg (eller .png/.webp om bilden har det formatet)
+  - unikt: två recept får aldrig samma bildfil
+- "bildkalla": var bilden kommer ifrån, om du vet det (till exempel "Eget foto"). Annars null.
+
+### Övrigt
+
+- Fyll i "forvaring", "infrysning" och "uppvarmning" för rätter som passar för meal prep.
+- Övriga fält: "beskrivning", "aktivTidMin", "totalTidMin", "tillagningssatt", "alternativ".
 
 ## Veckomeny
 
@@ -89,6 +124,8 @@ En veckomeny har "tillagningar" och "maltider".
 
 ## Exempel: ett recept
 
+Källan och upphovspersonen i exemplet är påhittade. Näringen i exemplet är uppskattad, inte beräknad – därför står "naringsstatus": "uppskattat" och "naringskalla": null.
+
 ```json
 {
   "format": "halsoapp",
@@ -97,6 +134,7 @@ En veckomeny har "tillagningar" och "maltider".
   "data": [
     {
       "namn": "Kycklinggratäng med potatis",
+      "kategori": "gratang",
       "portioner": 4,
       "aktivTidMin": 20,
       "totalTidMin": 60,
@@ -104,23 +142,31 @@ En veckomeny har "tillagningar" och "maltider".
         { "namn": "kycklingfilé", "mangd": 600, "enhet": "g", "kategori": "Kött och chark" },
         { "namn": "potatis", "mangd": 800, "enhet": "g", "kategori": "Frukt och grönt", "anteckning": "tunna skivor" },
         { "namn": "gul lök", "mangd": 1, "enhet": "st", "kategori": "Frukt och grönt", "anteckning": "finhackad" },
-        { "namn": "broccoli", "mangd": 150, "enhet": "g", "kategori": "Fryst" },
+        { "namn": "fryst broccoli", "mangd": 150, "enhet": "g", "kategori": "Fryst" },
         { "namn": "matlagningsgrädde 15 %", "mangd": 2, "enhet": "dl", "kategori": "Mejeri och ägg" },
         { "namn": "riven ost 17 %", "mangd": 100, "enhet": "g", "kategori": "Mejeri och ägg" },
+        { "namn": "smör", "mangd": 1, "enhet": "tsk", "kategori": "Mejeri och ägg", "basvara": true, "anteckning": "till formen" },
         { "namn": "salt", "mangd": 1, "enhet": "tsk", "kategori": "Kryddor", "basvara": true }
       ],
       "instruktioner": [
-        "Sätt ugnen på 200 °C.",
-        "Lägg kyckling, potatis, lök och broccoli i en smord form.",
+        "Sätt ugnen på 200 °C och smörj en form.",
+        "Lägg kyckling, potatis, lök och broccoli i formen.",
         "Salta och häll över grädden.",
         "Strö över osten och baka i 40 minuter."
       ],
-      "naringPerPortion": { "kcal": 500, "protein": 48, "kolhydrater": 40, "fett": 15, "fiber": 5 },
+      "naringPerPortion": { "kcal": 510, "protein": 48, "kolhydrater": 40, "fett": 16, "fiber": 5 },
+      "naringsstatus": "uppskattat",
+      "naringskalla": null,
       "taggar": ["vardag", "gratäng", "meal prep", "proteinrikt"],
       "forvaring": "Kyl i upp till 3 dagar.",
       "infrysning": "Frys i portionslådor.",
       "uppvarmning": "Mikro 3–4 minuter.",
-      "kalla": "AI-coach, näring från Livsmedelsverket"
+      "kalla": "Påhittade köket",
+      "upphovsperson": "Kim Exempel",
+      "receptUrl": "https://example.com/kycklinggratang",
+      "anpassning": "Matlagningsgrädde i stället för vispgrädde, mindre ost.",
+      "bildfil": "kycklinggratang-med-potatis.jpg",
+      "bildkalla": null
     }
   ]
 }

@@ -26,7 +26,7 @@ Statusen följer av var värdet kommer ifrån, så den lagras bara där den kan 
 |---|---|
 | Vikt, kroppsmått, testresultat | Alltid *uppmätt* |
 | Steg | *uppmätt* som standard, kan sättas till *uppskattat* (`stegStatus`) |
-| Näring i recept och standardmåltider | Alltid *uppskattat* |
+| Näring i recept och standardmåltider | Alltid *uppskattat* (visas med ≈). Receptets `naringsstatus` säger hur säker uppskattningen är, se *Recept*. |
 | Matsal | Alltid *uppskattat* (värden från inställningarna). Tomt värde = saknas. |
 | Äts ute | *uppskattat* om kcal angetts, annars saknas |
 | Måltid eller pass som inte bekräftats | *planerat* |
@@ -125,9 +125,23 @@ Förslag från insikterna. Skapas bara i söndagsgenomgången.
 | `anteckningar` | string \| null | Egna |
 | `betyg` | 1–5 \| null | |
 | `favorit` | boolean | |
-| `kalla` | string \| null | t.ex. ”AI-coach” |
+| `kalla` | string \| null | Receptets källa: webbplats, bok, ”AI-coach”, ”Egen”. Före schemaversion 8 även näringens källa (se migreringen). |
+| `upphovsperson` | string \| null | Den som skrev originalreceptet (schemaversion 8) |
+| `receptUrl` | string \| null | Länk till originalet, bara `http`/`https`. Öppnas i webbläsaren när användaren trycker; appen hämtar aldrig något (schemaversion 8). |
+| `naringskalla` | string \| null | Var näringsvärdena kommer ifrån, t.ex. ”Matvaretabellen” (schemaversion 8) |
+| `anpassning` | string \| null | Vad som ändrats från originalet (schemaversion 8) |
+| `kategori` | `Receptkategori` \| null | `null` = räknas fram ur namn, taggar och tillagningssätt (schemaversion 8) |
+| `bildfil` | string \| null | Exakt filnamn på receptets bild. Standard och matchning i `BILDER.md` (schemaversion 8). |
+| `bildkalla` | string \| null | Var bilden kommer ifrån (schemaversion 8) |
+| `naringsstatus` | `'uppskattat' \| 'beraknat' \| 'kontrollerat'` | Förval `'uppskattat'` (schemaversion 8) |
 | `arExempel` | boolean | Exempeldata som kan tas bort |
 | `arkiverad` | boolean | |
+
+**Receptkategori:** `'pasta' | 'gryta' | 'gratang' | 'ugnsratt' | 'soppa' | 'sallad' | 'tacos' | 'pizza' | 'frukost' | 'ovrigt'`. Gratäng ritas med ugnsrättens symbol tills designrunda 4. Utan vald kategori räknas symbolen fram som förut (`src/recept/kategori.ts`).
+
+**Näringsstatus:** *uppskattat* = helheten uppskattad. *beraknat* = alla ingredienser näringsberäknade från en näringsdatabas. *kontrollerat* = beräkningen och receptet granskade av användaren. Näringen är ändå en uppskattning och visas alltid med ≈.
+
+**Provlagat** (räknas fram, sparas inte): antal tillagningar av receptet med status *lagad*. Visas som ”Provlagat 3 gånger” och kan filtreras på.
 
 **Ingrediens:** `{ namn: string, mangd: number | null, enhet: Enhet | null, kategori: string | null, basvara: boolean, anteckning: string | null }`
 `mangd: null` betyder ”efter smak” eller okänd mängd.
@@ -147,7 +161,8 @@ Bilden ligger i två tabeller så att receptlistan bara behöver läsa de små m
 
 - Högst en bild per recept. En ny bild ersätter den gamla.
 - Bilden sparas som text (data-URL) och följer därför med oförändrad i säkerhetskopian.
-- Duplicera kopierar bilden. Arkivera behåller den.
+- Duplicera kopierar bilden. Arkivera behåller den. Ett recept som ersätts vid import behåller den (samma id).
+- Filnamn, matchning, format, komprimering och säkerhetskopia: se `BILDER.md`.
 
 ### Tillagning
 
@@ -274,7 +289,7 @@ Progressionsförslag och stegförslag räknas fram och sparas först när använ
 
 ### Händelse
 
-`{ id, tidpunkt, datum, typ, text }` – logg över ändringar som rapporten ska nämna: nytt program, ändrat mål, ny vana, import, återställning.
+`{ id, tidpunkt, datum, typ, text }` – logg över ändringar som rapporten ska nämna: nytt program, ändrat mål, ny vana, import, återställning. Ett recept som ersätts vid import ger en händelse med `typ: 'recept'` (schemaversion 8 / fas 7d): ”Ersatt vid import: X (ändrat: …). 2 planerade tillagningar fick nya värden.”
 
 ### Meta (nyckel–värde)
 
@@ -315,19 +330,20 @@ Alla är rena funktioner med tester.
   6. Lägg till återkommande och egna varor. Basvaror hamnar under ”Kolla hemma”.
   7. Kategori: användarens val i `varukategori` först, annars ingrediensens `kategori`, annars *Övrigt*. Sektionerna visas i butikens ordning.
   8. Visa i lämplig enhet: 1 000 g eller mer som kg. Volymer räknas i ml men visas i köksmått: 1 000 ml eller mer som l, 50 ml eller mer som dl, 15 ml eller mer som msk, 5 ml eller mer som tsk, annars krm. Skedmått avrundas till halva.
+  9. Ingen omräkning mellan styck och vikt eller mellan volym och vikt – appen har inga omräkningsvärden. Ingrediens utan enhet räknas som en egen grupp. Se `IMPORTFORMAT.md`, avsnitt 10.
 - **Insikter** (takt, förbränning, band, platå, prognos, observationer, stabilisering, milstolpar, förslag): se `docs/INSIKTER-ALGORITMER.md`.
 - **Påminnelser:** portion i frysen kopplad till en måltid i dag eller i morgon → ”ta fram”. Planerad tillagning i dag, eller försenad högst 7 dagar → ”laga”. Tillgänglig kylportion som legat `kylHallbarhetDagar` dagar eller mer (räknat från tining eller tillagning) → ”ät eller frys”.
 
 ## 6. Historik
 
 - Program, mål och vanor har datum. Ett nytt program påverkar inte gamla dagsloggar.
-- Tillagningar kopierar receptets namn och näring, så gamla veckor ser likadana ut även om receptet ändras eller arkiveras.
+- Tillagningar kopierar receptets namn och näring, så gamla veckor ser likadana ut även om receptet ändras, ersätts vid import eller arkiveras. Planerade tillagningar följer receptet; lagade är låsta. En måltid som bekräftas markerar alltid sin tillagning som lagad, så en ätet portion får aldrig nya värden.
 - Matsalsmåltider kopierar sina värden på samma sätt, så att ändrade matsalsvärden i inställningarna inte skriver om gamla veckor.
 - Ändringar som påverkar tolkningen av historiken loggas som *Händelse*.
 
 ## 7. Versioner och migreringar
 
-- Databasen har ett versionsnummer (Dexie `db.version(n)`). Version 1 skapas i fas 2. Version 2 (fas 4) lägger till `receptbild` och `receptminiatyr`; migreringen rör inga befintliga poster. Version 3 (fas 5) lägger till `Portion.tinadDatum`, `Maltid.planerat` och index på `maltid.innehall.portionId`; migreringen sätter de nya fälten till `null`. Version 4 (fas 6) lägger till `min`, `max` och `fran` på programmens mål; migreringen sätter dem till `null` och rör inga tabeller. Version 5 (fas 7) lägger till `Pass.simning`, `Pass.kalla` och `FysisktTest.typ` samt index på `pass.typ`, `pass.passmallId` och `fysisktTest.typ`; migreringen sätter `simning: null`, `kalla` till `'program'` om passet har en passmall och annars `'eget'`, och `typ: 'annat'` på tester. Befintliga värden skrivs inte över. Version 6 (fas 7b) lägger till tabellerna `extra` (`'id, datum'`) och `dagstagg` (`'id, fran, till'`), `Maltid.portionsstorlek`, låsta värden `naring` på egna måltider (även i `planerat`), `Tillagning.betyg` och `betygAnteckning` samt `Vana.koppling`; migreringen sätter `portionsstorlek: 1` och övriga nya fält till `null`. Version 7 (fas 7c) lägger till tabellen `forslag` (`'id, datum, status'`), `Profil.kon`, `Program.typ` och `Program.stabiliseringsbandKg`; migreringen sätter `kon: null`, `typ: 'viktnedgang'` på huvudprogram och `null` på utmaningar, och `stabiliseringsbandKg: null`.
+- Databasen har ett versionsnummer (Dexie `db.version(n)`). Version 1 skapas i fas 2. Version 2 (fas 4) lägger till `receptbild` och `receptminiatyr`; migreringen rör inga befintliga poster. Version 3 (fas 5) lägger till `Portion.tinadDatum`, `Maltid.planerat` och index på `maltid.innehall.portionId`; migreringen sätter de nya fälten till `null`. Version 4 (fas 6) lägger till `min`, `max` och `fran` på programmens mål; migreringen sätter dem till `null` och rör inga tabeller. Version 5 (fas 7) lägger till `Pass.simning`, `Pass.kalla` och `FysisktTest.typ` samt index på `pass.typ`, `pass.passmallId` och `fysisktTest.typ`; migreringen sätter `simning: null`, `kalla` till `'program'` om passet har en passmall och annars `'eget'`, och `typ: 'annat'` på tester. Befintliga värden skrivs inte över. Version 6 (fas 7b) lägger till tabellerna `extra` (`'id, datum'`) och `dagstagg` (`'id, fran, till'`), `Maltid.portionsstorlek`, låsta värden `naring` på egna måltider (även i `planerat`), `Tillagning.betyg` och `betygAnteckning` samt `Vana.koppling`; migreringen sätter `portionsstorlek: 1` och övriga nya fält till `null`. Version 7 (fas 7c) lägger till tabellen `forslag` (`'id, datum, status'`), `Profil.kon`, `Program.typ` och `Program.stabiliseringsbandKg`; migreringen sätter `kon: null`, `typ: 'viktnedgang'` på huvudprogram och `null` på utmaningar, och `stabiliseringsbandKg: null`. Version 8 (fas 7d) lägger till `upphovsperson`, `receptUrl`, `naringskalla`, `anpassning`, `kategori`, `bildfil`, `bildkalla` och `naringsstatus` på recept; tabellerna och indexen är oförändrade. Migreringen delar den gamla källtexten (`delaKalla` i `src/recept/kalla.ts`): ”X, näring från Y” (även ”X – näringsvärden från Y” och ”X (näring: Y)”) blir `kalla` X och `naringskalla` Y; ”Näring från Y” eller bara en näringsdatabas (Livsmedelsverket, Matvaretabellen, Fineli, USDA, Frida) blir bara `naringskalla`; allt annat – även bara ”AI-coach” – stannar i `kalla`. Övriga nya fält blir `null` och `naringsstatus` `'uppskattat'`.
 - **Varje schemaändring:** ny version + migrering + test som migrerar data från föregående version.
 - **Migreringar är rena funktioner** på vanliga objekt (`migrera1till2(data) → data`). Samma funktioner används när databasen uppgraderas och när en äldre säkerhetskopia återställs.
 - **Ögonblicksbild före migrering:** hela databasen sparas som JSON i en separat databas (`halsoapp-ogonblicksbilder`) innan uppgraderingen. De tre senaste sparas. Misslyckas migreringen kan den återställas.

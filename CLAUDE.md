@@ -8,7 +8,8 @@ Personlig PWA för kost, matlagning, träning och hälsa. Appen heter **Stadig**
 - Analys och avgränsning: `docs/ANALYS.md`, `docs/AVGRANSNING.md`
 - Koncept (navigation, design, flöden): `docs/KONCEPT.md`
 - Datamodell: `docs/DATAMODELL.md`
-- Importformat och AI-instruktion: `docs/IMPORTFORMAT.md`, `docs/AI-INSTRUKTION.md`
+- Importformat och AI-instruktion: `docs/IMPORTFORMAT.md`, `docs/import-schema.json`, `docs/AI-INSTRUKTION.md`
+- Receptbilder (filnamn, matchning, komprimering): `docs/BILDER.md`
 
 ## Om användaren
 
@@ -46,6 +47,7 @@ Kräver Node 22.
 - `src/sakerhetskopia` – export, kontroll och återställning
 - `src/app` – skal, navigering (`#/idag`), uppdatering av appen (`uppdatering.ts`, `uppdateringslogik.ts`), Vad är nytt (`nyheter.ts`)
 - `src/plan` – rena funktioner för veckoplanen: ångra (`andringar.ts`), tillagningar, portioner, måltider, näring, påminnelser, inköpslista, veckomeny, extra och alkohol (`extra.ts`), markerade dagar (`taggar.ts`), datakvalitet per dag (`datakvalitet.ts`)
+- `src/recept` – rena funktioner för recept: import och Ersätt (`import.ts`), källa och näringskälla (`kalla.ts`), kategori (`kategori.ts`), bildfil (`bildfil.ts`), bildmatchning, näringsstatus och provlagat (`status.ts`), lista och filter. Databasdelen ligger i `src/db/recept.ts`
 - `src/rapport` – rena funktioner för veckorapporten (`veckodata.ts`, `markdown.ts`) och CSV-exporten (`csv.ts`)
 - `src/sondag` – söndagsgenomgångens läge och regler (`flode.ts`), påminnelse om säkerhetskopia
 - `src/traning` – rena funktioner för träning och vanor: pass och simdistans (`pass.ts`), stegförslag (`stegmal.ts`), progression, ordningen för förslagen i Aktivitet (`forslag.ts`), statistik per vecka, vanor, import av träningsprogram. Databasdelen ligger i `src/db/traning.ts`

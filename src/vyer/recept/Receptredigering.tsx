@@ -14,6 +14,10 @@ import { rimlighetskontroll, rimlighetstext } from '../../recept/naring'
 import { taggarIBiblioteket } from '../../recept/lista'
 import { formateraMangd } from '../../recept/skalning'
 import { allaTaggar, tolkaTaggtext, vaxlaTaggIText } from '../../recept/taggar'
+import { bildfilVarning } from '../../recept/bildfil'
+import { NARINGSSTATUSAR } from '../../recept/import'
+import { KATEGORIER, KATEGORINAMN, visadKategori } from '../../recept/kategori'
+import { NARINGSSTATUSNAMN } from '../../recept/status'
 
 export function Receptredigering({ db, id }: { db: StadigDatabas; id: string | null }) {
   const befintligt = useFraga(useCallback(() => (id ? db.recept.get(id).then((r) => r ?? null) : Promise.resolve(null)), [db, id]))
@@ -76,7 +80,7 @@ function Formular({ db, bas, nytt }: { db: StadigDatabas; bas: Recept; nytt: boo
     else tillbaka('recept', resultat.recept.id)
   }
 
-  const text = (k: 'forvaring' | 'infrysning' | 'uppvarmning' | 'alternativ' | 'anteckningar' | 'beskrivning', etikett: string, rader = 2) => (
+  const text = (k: 'forvaring' | 'infrysning' | 'uppvarmning' | 'alternativ' | 'anteckningar' | 'beskrivning' | 'anpassning', etikett: string, rader = 2) => (
     <label className="falt">
       <span className="falt-etikett">{etikett}</span>
       <textarea className="inmatning" rows={rader} value={f[k]} onChange={(e) => satt(k, e.target.value)} />
@@ -185,8 +189,45 @@ function Formular({ db, bas, nytt }: { db: StadigDatabas; bas: Recept; nytt: boo
         {text('uppvarmning', 'Uppvärmning')}
         {text('alternativ', 'Alternativa ingredienser')}
         {text('anteckningar', 'Egna anteckningar', 3)}
-        <Falt etikett="Källa">
+        <fieldset className="val">
+          <legend className="falt-etikett">Näringsstatus</legend>
+          <div className="segment segment-litet" role="group">
+            {NARINGSSTATUSAR.map((v) => (
+              <button key={v} type="button" className="segment-knapp" aria-pressed={f.naringsstatus === v} onClick={() => satt('naringsstatus', v)}>
+                {NARINGSSTATUSNAMN[v]}
+              </button>
+            ))}
+          </div>
+          <span className="falt-hjalp">Hur säker näringen är. Beräknat: alla ingredienser är räknade. Kontrollerat: beräkningen och receptet är granskade.</span>
+        </fieldset>
+        <Falt etikett="Kategori" hjalp="Tomt = räknas fram ur namn och taggar.">
+          <select className="inmatning" value={f.kategori} onChange={(e) => satt('kategori', e.target.value as Receptformular['kategori'])}>
+            <option value="">Räknas fram ({KATEGORINAMN[visadKategori({ ...bas, namn: f.namn, taggar: tolkaTaggtext(f.taggar), tillagningssatt: f.tillagningssatt || null, kategori: null })]})</option>
+            {KATEGORIER.map((k) => (
+              <option key={k} value={k}>
+                {KATEGORINAMN[k]}
+              </option>
+            ))}
+          </select>
+        </Falt>
+        <Falt etikett="Källa" hjalp="Var receptet kommer ifrån, t.ex. en webbplats, en bok eller AI-coach.">
           <input className="inmatning" value={f.kalla} onChange={(e) => satt('kalla', e.target.value)} autoComplete="off" />
+        </Falt>
+        <Falt etikett="Upphovsperson">
+          <input className="inmatning" value={f.upphovsperson} onChange={(e) => satt('upphovsperson', e.target.value)} autoComplete="off" />
+        </Falt>
+        <Falt etikett="Länk till originalet" fel={fel.receptUrl}>
+          <input className="inmatning" type="url" inputMode="url" value={f.receptUrl} onChange={(e) => satt('receptUrl', e.target.value)} autoComplete="off" />
+        </Falt>
+        {text('anpassning', 'Anpassat efter originalet', 2)}
+        <Falt etikett="Näringskälla" hjalp="T.ex. Matvaretabellen eller Livsmedelsverket.">
+          <input className="inmatning" value={f.naringskalla} onChange={(e) => satt('naringskalla', e.target.value)} autoComplete="off" />
+        </Falt>
+        <Falt etikett="Bildfil" hjalp={(f.bildfil.trim() !== '' && bildfilVarning(f.bildfil.trim())) || 'Filnamnet på receptets bild, t.ex. kycklinggratang.jpg.'}>
+          <input className="inmatning" value={f.bildfil} onChange={(e) => satt('bildfil', e.target.value)} autoComplete="off" autoCapitalize="none" />
+        </Falt>
+        <Falt etikett="Bildkälla" hjalp="T.ex. Eget foto.">
+          <input className="inmatning" value={f.bildkalla} onChange={(e) => satt('bildkalla', e.target.value)} autoComplete="off" />
         </Falt>
 
         {Object.keys(fel).length > 0 && (

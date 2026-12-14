@@ -11,6 +11,8 @@ import { IkonTillbaka } from '../komponenter/Ikoner'
 import type { Radfel, Radformatrad } from '../lib/radformat'
 import {
   TYPNAMN,
+  paverkanText,
+  planeradPaverkan,
   planeraReceptimport,
   samladeDagsloggar,
   slaIhop,
@@ -54,6 +56,14 @@ const SENARE: Partial<Record<Importtyp, string>> = {
   program: 'i en senare version',
 }
 
+/** Planerade tillagningar och måltider per recept – det som får nya värden om ett recept ersätts. */
+async function lasPlaneradPaverkan(db: StadigDatabas) {
+  const tillagningar = await db.tillagning.where('status').equals('planerad').toArray()
+  const portioner = tillagningar.length === 0 ? [] : await db.portion.where('tillagningId').anyOf(tillagningar.map((t) => t.id)).toArray()
+  const maltider = portioner.length === 0 ? [] : await db.maltid.where('innehall.portionId').anyOf(portioner.map((p) => p.id)).toArray()
+  return planeradPaverkan(tillagningar, portioner, maltider)
+}
+
 export function Import({ db }: { db: StadigDatabas }) {
   const idag = useIdag()
   const [text, setText] = useState('')
@@ -78,7 +88,7 @@ export function Import({ db }: { db: StadigDatabas }) {
     const nu = tidpunkt()
     const valideringar = receptdata.map((d, i) => valideraRecept(d, i + 1, nu, () => crypto.randomUUID()))
     const importrecept = valideringar.filter((v) => v.fel.length === 0).map((v) => v.namn)
-    const plan = planeraReceptimport(await db.recept.toArray(), valideringar)
+    const plan = planeraReceptimport(await db.recept.toArray(), valideringar, await lasPlaneradPaverkan(db))
     const dagslogg = samladeDagsloggar(tolkning, idag)
     const traningsprogram = tolkning.kuvert.filter((k) => k.typ === 'traningsprogram').flatMap((k) => k.data)
     const ovriga = (['program'] as const)
@@ -379,13 +389,14 @@ function Granskningsvy({
                 </div>
               </fieldset>
               <p className="falt-hjalp" style={{ marginTop: -8, marginBottom: 8 }}>
-                Ersätt behåller betyg, favorit, egna anteckningar och bild. Kopia får ett nytt namn, t.ex. ”(2)”.
+                Ersätt behåller betyg, favorit, egna anteckningar och bild. Planerade måltider som inte är lagade får de nya värdena; lagade och ätna måltider ändras aldrig. Kopia får ett nytt namn, t.ex. ”(2)”.
               </p>
               <ul className="lista">
                 {dubbletter.map((p) => (
                   <li key={p.validering.nummer} className="importrad">
                     <span>{p.validering.namn}</span>
                     <span className="svag">Ändrat: {p.andradeFalt.join(', ')}</span>
+                    {paverkanText(p.planerat) && <span className="svag">Vid Ersätt: {paverkanText(p.planerat)}</span>}
                     {p.validering.varningar.map((v) => (
                       <span key={v} className="varning">
                         {v}

@@ -180,6 +180,22 @@ Läs `docs/INSIKTER.md` (hela, särskilt avsnitt 3–7) och `docs/DESIGNPRINCIPE
 
 ---
 
+## Fas 7d – Receptdata
+
+Resonemangsnivå: hög.
+
+**Leverans:**
+
+- Nya receptfält: källa, upphovsperson, länk till originalet, näringskälla, anpassning, kategori, bildfil, bildkälla och näringsstatus (schemaversion 8). Gamla källtexter delas i källa och näringskälla.
+- Filnamnsstandard för bilder, varningar vid import och matchning mot `bildfil` i Lägg till bilder (`docs/BILDER.md`).
+- Provlagat och näringsstatus syns i receptet och går att filtrera på.
+- Ersätt vid import ändrar aldrig historiken; planerade tillagningar får nya värden och det syns i förhandsgranskningen.
+- Fullständig importspecifikation i `docs/IMPORTFORMAT.md` och maskinläsbart schema i `docs/import-schema.json`. AI-instruktionen beskriver alla fält och ingrediensnamn.
+
+**Klart när:** äldre säkerhetskopior återställs, exemplen i dokumentationen följer schemat och importeras utan varningar, och ett ersatt recept lämnar lagade och ätna måltider orörda – verifierat med test.
+
+---
+
 ## Fas 8 – Kvalitetssäkring och finputs
 
 Resonemangsnivå: hög.

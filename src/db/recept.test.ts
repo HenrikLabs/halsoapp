@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { Recept } from './typer'
 import { EXEMPELRECEPT } from '../recept/exempelrecept'
-import { exporteraRecept, tolkaImporttext, valideraRecept } from '../recept/import'
+import { exporteraRecept, planeradPaverkan, planeraReceptimport, tillampaReceptval, tolkaImporttext, valideraRecept } from '../recept/import'
 import { rimlighetskontroll } from '../recept/naring'
 import { FIKTIV_RECEPTBILD, FIKTIVT_RECEPT, fiktivtRecept, uniktNamn } from '../test/fiktivdata'
 import { oppnaDatabas, type StadigDatabas } from './databas'
@@ -117,8 +118,9 @@ describe('recept i databasen', () => {
     }, new Date(2027, 0, 10, 19, 30))
     expect(antal).toBe(2)
     expect((await db.recept.get(FIKTIVT_RECEPT.id))?.portioner).toBe(6)
-    const [h] = await db.handelse.toArray()
+    const h = (await db.handelse.toArray()).find((x) => x.typ === 'import')
     expect(h).toMatchObject({ datum: '2027-01-10', typ: 'import', text: 'Importerade recept: 1 nya, 1 ersatta.' })
+    expect((await db.handelse.toArray()).filter((x) => x.typ === 'recept')).toHaveLength(1)
   })
 })
 
@@ -137,5 +139,102 @@ describe('planerade tillagningar följer receptet', () => {
     expect(await db.tillagning.get('planerad')).toMatchObject({ receptNamn: 'Nytt namn', naringPerPortion: nyNaring })
     expect(await db.tillagning.get('lagad')).toMatchObject({ receptNamn: FIKTIVT_RECEPT.namn, naringPerPortion: FIKTIVT_RECEPT.naringPerPortion })
     db.close()
+  })
+})
+
+describe('fas 7d: ett recept ersätts vid import', () => {
+  it('historiken ändras aldrig, planerat får nya värden, bild och egna fält behålls och ändringen loggas', async () => {
+    const db = await nyDatabas()
+    const nu = '2027-01-10T18:00:00+01:00'
+    const gammalt = fiktivtRecept({ id: 'r1', namn: 'Testgratäng', betyg: 4, favorit: true, anteckningar: 'Mer testost.', bildfil: 'testgratang.jpg', bildkalla: 'Eget foto' })
+    await db.recept.put(gammalt)
+    await sparaReceptbild(db, 'r1', BILD, nu)
+    const bas = { receptId: 'r1', receptNamn: gammalt.namn, naringPerPortion: gammalt.naringPerPortion, portioner: 2, betyg: null, betygAnteckning: null, skapad: nu, andrad: nu }
+    await db.tillagning.bulkPut([
+      { ...bas, id: 'lagad', datum: '2027-01-03', status: 'lagad', lagadDatum: '2027-01-03' },
+      { ...bas, id: 'planerad', datum: '2027-01-12', status: 'planerad', lagadDatum: null },
+    ])
+    await db.portion.bulkPut([
+      { id: 'p-lagad', tillagningId: 'lagad', plats: 'kyl', status: 'uppaten', frystDatum: null, tinadDatum: null, skapad: nu, andrad: nu },
+      { id: 'p-planerad', tillagningId: 'planerad', plats: 'kyl', status: 'kommande', frystDatum: null, tinadDatum: null, skapad: nu, andrad: nu },
+    ])
+    const maltid = { typ: 'middag' as const, planerat: null, portionsstorlek: 1, skapad: nu, andrad: nu }
+    await db.maltid.bulkPut([
+      { ...maltid, id: 'm-aten', datum: '2027-01-03', status: 'genomford', innehall: { sort: 'portion', portionId: 'p-lagad' } },
+      { ...maltid, id: 'm-planerad', datum: '2027-01-12', status: 'planerad', innehall: { sort: 'portion', portionId: 'p-planerad' } },
+    ])
+    await db.dagslogg.put({ datum: '2027-01-03', vikt: 80, steg: 6500, stegStatus: 'uppmatt', sovnTimmar: null, sovnKvalitet: null, energi: null, hunger: null, mattnad: null, foljsamhet: 'ja', kommentar: null, skapad: nu, andrad: nu })
+    const fore = {
+      lagad: await db.tillagning.get('lagad'),
+      portioner: await db.portion.toArray(),
+      maltider: await db.maltid.toArray(),
+      dagslogg: await db.dagslogg.toArray(),
+      bild: await db.receptbild.get('r1'),
+      miniatyr: await db.receptminiatyr.get('r1'),
+    }
+
+    // Hela importvägen: tolka → validera → planera → välj Ersätt → skriv.
+    const radata = {
+      namn: 'Testgratäng',
+      portioner: 4,
+      ingredienser: [{ namn: 'testpotatis', mangd: 900, enhet: 'g' }],
+      instruktioner: ['Nytt steg.'],
+      naringPerPortion: { kcal: 600, protein: 50, kolhydrater: 55, fett: 18, fiber: 6 },
+      naringsstatus: 'beraknat',
+    }
+    const validering = valideraRecept(radata, 1, NU, () => 'nytt-id')
+    const paverkan = planeradPaverkan(await db.tillagning.toArray(), await db.portion.toArray(), await db.maltid.toArray())
+    const plan = planeraReceptimport(await db.recept.toArray(), [validering], paverkan)
+    expect(plan[0]).toMatchObject({ grupp: 'dubblett', planerat: { tillagningar: 1, maltider: 1 } })
+    const skrivning = tillampaReceptval(plan, () => 'ersatt', await db.recept.toArray())
+    await importeraRecept(db, skrivning, new Date(2027, 0, 10, 19, 30))
+
+    // Receptet: nya värden, samma id, bild och egna fält kvar.
+    expect(await db.recept.get('r1')).toMatchObject({ naringPerPortion: radata.naringPerPortion, naringsstatus: 'beraknat', betyg: 4, favorit: true, anteckningar: 'Mer testost.', bildfil: 'testgratang.jpg', bildkalla: 'Eget foto' })
+    expect(await db.recept.count()).toBe(1)
+    expect(await db.receptbild.get('r1')).toEqual(fore.bild)
+    expect(await db.receptminiatyr.get('r1')).toEqual(fore.miniatyr)
+    // Historiken: lagad tillagning, ätna måltider, portioner och dagslogg är orörda.
+    expect(await db.tillagning.get('lagad')).toEqual(fore.lagad)
+    expect(await db.maltid.toArray()).toEqual(fore.maltider)
+    expect(await db.portion.toArray()).toEqual(fore.portioner)
+    expect(await db.dagslogg.toArray()).toEqual(fore.dagslogg)
+    // Planerat: den planerade tillagningen (och därmed den planerade måltiden) får de nya värdena.
+    expect(await db.tillagning.get('planerad')).toMatchObject({ naringPerPortion: radata.naringPerPortion })
+    // Händelser: importen och ersättningen.
+    const handelser = (await db.handelse.toArray()).map((h) => [h.typ, h.text]).sort()
+    expect(handelser).toEqual([
+      ['import', 'Importerade recept: 1 ersatta.'],
+      ['recept', 'Ersatt vid import: Testgratäng (ändrat: ingredienser, instruktioner, aktiv tid, näring, tillagningssätt, taggar, källa, näringsstatus). 1 planerad tillagning fick nya värden.'],
+    ])
+  })
+
+  it('en bild kan ersättas: samma rad, ny bild, skapad behålls', async () => {
+    const db = await nyDatabas()
+    await sparaReceptbild(db, 'r1', BILD, NU)
+    const ny = { ...BILD, bild: 'data:image/webp;base64,TnlUZXN0', miniatyr: 'data:image/webp;base64,Tnk=', bytes: 6, kallfil: 'testgratang-2.jpg' }
+    await sparaReceptbild(db, 'r1', ny, '2027-01-12T08:00:00+01:00')
+    expect(await db.receptbild.count()).toBe(1)
+    expect(await db.receptbild.get('r1')).toMatchObject({ bild: ny.bild, kallfil: 'testgratang-2.jpg', skapad: NU, andrad: '2027-01-12T08:00:00+01:00' })
+    expect(await db.receptminiatyr.get('r1')).toMatchObject({ bild: ny.miniatyr, bytes: 6 + BILD.miniatyrBytes })
+  })
+
+  it('bilden ligger kvar lokalt som data-URL och importen hämtar aldrig något från nätet', async () => {
+    const db = await nyDatabas()
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    try {
+      const text = JSON.stringify({ format: 'halsoapp', version: 1, typ: 'recept', data: [{ ...FIKTIVT_RECEPT, id: undefined, receptUrl: 'https://example.com/testgratang', bildUrl: 'https://example.com/testgratang.jpg', bildfil: 'testgratang.jpg' }] })
+      const [kuvert] = tolkaImporttext(text).kuvert
+      const v = valideraRecept(kuvert?.data[0], 1, NU, () => 'r-ny')
+      expect(v.okandaFalt).toEqual(['bildUrl'])
+      await importeraRecept(db, { nya: [v.recept as Recept], ersatta: [] })
+      await sparaReceptbild(db, 'r-ny', BILD, NU)
+      expect(fetch).not.toHaveBeenCalled()
+      expect((await db.receptbild.get('r-ny'))?.bild.startsWith('data:image/')).toBe(true)
+      expect((await db.recept.get('r-ny'))?.receptUrl).toBe('https://example.com/testgratang')
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

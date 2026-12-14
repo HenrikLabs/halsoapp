@@ -21,6 +21,13 @@ const GEMENSAMT = {
   betyg: null,
   favorit: false,
   kalla: 'Exempel',
+  upphovsperson: null,
+  receptUrl: null,
+  naringskalla: null,
+  anpassning: null,
+  bildfil: null,
+  bildkalla: null,
+  naringsstatus: 'uppskattat',
   arExempel: true,
   arkiverad: false,
 } as const
@@ -29,6 +36,7 @@ export const EXEMPELRECEPT: Ny[] = [
   {
     ...GEMENSAMT,
     namn: 'Kycklinggratäng med potatis',
+    kategori: 'gratang',
     beskrivning: 'Krämig vardagsgratäng som räcker flera dagar.',
     portioner: 4,
     aktivTidMin: 20,
@@ -61,6 +69,7 @@ export const EXEMPELRECEPT: Ny[] = [
   {
     ...GEMENSAMT,
     namn: 'Chili con carne',
+    kategori: 'gryta',
     beskrivning: 'Mustig gryta som blir godare dag två. Bra att laga dubbelt och frysa.',
     portioner: 6,
     aktivTidMin: 25,
@@ -98,6 +107,7 @@ export const EXEMPELRECEPT: Ny[] = [
   {
     ...GEMENSAMT,
     namn: 'Kycklingtacos i ugn',
+    kategori: 'tacos',
     beskrivning: 'Tacos som gratineras i ugnen – lite disk och lätt att variera.',
     portioner: 4,
     aktivTidMin: 20,
