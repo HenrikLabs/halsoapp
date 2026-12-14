@@ -41,7 +41,7 @@ export function Matt({ db }: { db: StadigDatabas }) {
   return (
     <>
       {huvud ? (
-        <Huvudbudskap etikett={`${huvud.namn}, senast ${formateraDatum(huvud.senaste.datum, 'kort')}`} tal={tal(huvud.senaste.cm)} enhet="cm">
+        <Huvudbudskap ikon="matt" etikett={`${huvud.namn}, senast ${formateraDatum(huvud.senaste.datum, 'kort')}`} tal={tal(huvud.senaste.cm)} enhet="cm">
           <Statusrad lodrat>
             {huvud.forandring !== null && (
               <Status ikon={huvud.forandring < 0 ? 'nedat' : huvud.forandring > 0 ? 'uppat' : 'info'} ton="data">
@@ -54,7 +54,7 @@ export function Matt({ db }: { db: StadigDatabas }) {
           {huvud.matningar.length > 1 && <Mattkurva serie={huvud.matningar} />}
         </Huvudbudskap>
       ) : (
-        <Huvudbudskap etikett="Mått" rubrik="Inga mått än">
+        <Huvudbudskap ikon="matt" etikett="Mått" rubrik="Inga mått än">
           <p className="kort-text">Mät till exempel midjan en gång i månaden, på samma sätt varje gång. Kurvan visas från andra mätningen.</p>
         </Huvudbudskap>
       )}

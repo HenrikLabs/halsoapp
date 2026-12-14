@@ -13,7 +13,7 @@ import { Avsnitt, Huvudbudskap, Ikonruta, Matare, Matarblock, Nyckeltal, Radlank
 import type { Ikonnamn } from '../../komponenter/ikondata'
 import { Viktgraf } from '../../komponenter/Viktgraf'
 import { dagarMellan, formateraDatum, laggTillDagar } from '../../lib/datum'
-import { formateraKcal, formateraVikt } from '../../lib/tal'
+import { formateraForbranning, formateraKcal, formateraVikt } from '../../lib/tal'
 import { aktivtForslag } from '../../insikter/forslag'
 import { byggsUpp, datakvalitetstext, medTecken, PLANJAMFORELSE_TEXT, senasteMilstolpar, taktkort, type Insikter } from '../../insikter/insikter'
 import type { Insamlingsrad } from '../../insikter/insamling'
@@ -125,20 +125,29 @@ export function Insiktsflik({ db }: { db: StadigDatabas }) {
   const taktRad = insamlingsrad('takt')
   const prognosRad = insamlingsrad('prognos')
 
+  // Rutorna under takten (designrunda 4). Förbränningen avrundas till närmaste 50 kcal.
   const nyckeltal: Nyckeltalscell[] = [
     i.forbranning
-      ? { varde: `≈ ${formateraKcal(i.forbranning.kcal)}`, etikett: i.forbranning.kalla === 'start' ? 'förbränning, startvärde' : 'förbränning, kcal per dag' }
-      : { varde: null, etikett: 'förbränning, samlas in' },
-    { varde: i.foljsamhet.andel === null ? null : `${Math.round(i.foljsamhet.andel * 100)} %`, etikett: i.foljsamhet.andel === null ? 'följsamhet, samlas in' : 'följsamhet, 3 veckor' },
+      ? { ikon: 'forbranning', rubrik: 'Förbränning', varde: `≈ ${formateraForbranning(i.forbranning.kcal)}`, etikett: i.forbranning.kalla === 'start' ? 'kcal per dag, startvärde' : 'kcal per dag' }
+      : { ikon: 'forbranning', rubrik: 'Förbränning', varde: null, etikett: 'samlas in' },
+    {
+      ikon: 'foljsamhet',
+      rubrik: 'Följsamhet',
+      varde: i.foljsamhet.andel === null ? null : `${Math.round(i.foljsamhet.andel * 100)}`,
+      enhet: '%',
+      etikett: i.foljsamhet.andel === null ? 'samlas in' : 'senaste 3 veckorna',
+    },
   ]
-  if (i.prognos?.sort === 'visas') nyckeltal.push({ varde: `${formateraVikt(i.prognos.delmal)} kg`, etikett: `troligen ${i.prognos.period}` })
-  else if (i.programtyp === 'viktnedgang') nyckeltal.push({ varde: null, etikett: prognosRad?.nar ? `prognos, ${prognosRad.nar}` : 'prognos, väntar på data' })
-  else if (i.malvikt !== null) nyckeltal.push({ varde: `${formateraVikt(i.malvikt)} kg`, etikett: 'målvikt' })
+  if (i.prognos?.sort === 'visas')
+    nyckeltal.push({ ikon: 'kalender', rubrik: 'Prognos', varde: formateraVikt(i.prognos.delmal), enhet: 'kg', bredvid: `troligen ${i.prognos.period}`, etikett: 'med samma takt som nu', bred: true })
+  else if (i.programtyp === 'viktnedgang')
+    nyckeltal.push({ ikon: 'kalender', rubrik: 'Prognos', varde: null, etikett: prognosRad?.nar ? `visas ${prognosRad.nar.replace(/^visas /, '')}` : 'väntar på data', bred: true })
+  else if (i.malvikt !== null) nyckeltal.push({ ikon: 'mal', rubrik: 'Målvikt', varde: formateraVikt(i.malvikt), enhet: 'kg', etikett: 'målvikt', bred: true })
 
   return (
     <>
       {bygger ? (
-        <Huvudbudskap etikett="Takt" rubrik={taktRad?.nar ? (taktRad.nar.startsWith('när') ? `Första takten visas ${taktRad.nar}` : `Första takten ${taktRad.nar}`) : 'Takten räknas snart'}>
+        <Huvudbudskap etikett="Takt" ikon="takt" rubrik={taktRad?.nar ? (taktRad.nar.startsWith('när') ? `Första takten visas ${taktRad.nar}` : `Första takten ${taktRad.nar}`) : 'Takten räknas snart'}>
           {taktRad?.matare && (
             <Matarblock
               vanster={
@@ -155,7 +164,7 @@ export function Insiktsflik({ db }: { db: StadigDatabas }) {
           {graf}
         </Huvudbudskap>
       ) : i.takt.ok ? (
-        <Huvudbudskap etikett="Takt, senaste 3 veckorna" tal={medTecken(i.takt.kgPerVecka)} enhet="kg per vecka">
+        <Huvudbudskap etikett="Takt, senaste 3 veckorna" ikon="takt" tal={medTecken(i.takt.kgPerVecka)} enhet="kg per vecka">
           <Statusrad lodrat>
             {i.stabilisering ? (
               <Status ikon="info">{i.status}</Status>
@@ -171,7 +180,7 @@ export function Insiktsflik({ db }: { db: StadigDatabas }) {
           {graf}
         </Huvudbudskap>
       ) : (
-        <Huvudbudskap etikett="Stabilisering" rubrik={i.status}>
+        <Huvudbudskap etikett="Stabilisering" ikon="takt" rubrik={i.status}>
           {graf}
         </Huvudbudskap>
       )}

@@ -1,7 +1,7 @@
 /** Korta texter om insikterna, gemensamma för fliken, söndagsgenomgången och veckorapporten. */
 import type { Forslag } from '../db/typer'
 import { formateraDatum } from '../lib/datum'
-import { formateraKcal } from '../lib/tal'
+import { formateraForbranning } from '../lib/tal'
 import type { Forbranningsintervall } from './forbranning'
 import { medTecken, type Insikter } from './insikter'
 import { midjatext, type Plata } from './plata'
@@ -12,9 +12,9 @@ const KALLA_TEXT: Record<Forbranningsintervall['kalla'], string> = {
   data: 'räknat på intag och viktförändring',
 }
 
-/** ”≈ 2 650 kcal/dag (2 500–2 800)”. */
+/** ”≈ 2 650 kcal/dag (2 500–2 800)”. Avrundat till närmaste 50 kcal: en uppskattning, inte ett exakt tal. */
 export function forbranningskort(f: Forbranningsintervall): string {
-  return `≈ ${formateraKcal(f.kcal)} kcal/dag (${formateraKcal(f.lag)}–${formateraKcal(f.hog)})`
+  return `≈ ${formateraForbranning(f.kcal)} kcal/dag (${formateraForbranning(f.lag)}–${formateraForbranning(f.hog)})`
 }
 
 /** ”Uppskattad förbränning: ≈ 2 650 kcal/dag (2 500–2 800), räknat på intag och viktförändring.” */
