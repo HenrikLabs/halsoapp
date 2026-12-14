@@ -4,7 +4,7 @@ import type { Maltid, Recept } from '../db/typer'
 import { FIKTIVT_RECEPT, fiktivtRecept } from '../test/fiktivdata'
 import { andelse, arGiltigBildfil, bildfilVarning, bildvarningar, foreslaBildfil, formatForTyp } from './bildfil'
 import { matchaBilder, matchaFilnamn } from './bildmatchning'
-import { faktatext } from '../vyer/recept/delar'
+import { receptfakta } from './fakta'
 import { formularFranRecept, receptFranFormular } from './formular'
 import {
   exporteraRecept,
@@ -87,16 +87,17 @@ describe('kategori', () => {
     const r = { namn: 'Testlasagne', taggar: [], tillagningssatt: null }
     expect(receptsymbol(r)).toBe('pasta')
     expect(receptsymbol({ ...r, kategori: 'soppa' })).toBe('soppa')
-    expect(receptsymbol({ ...r, kategori: 'gratang' })).toBe('ugn')
+    expect(receptsymbol({ ...r, kategori: 'gratang' })).toBe('gratang')
     expect(visadKategori({ ...r, kategori: null })).toBe('pasta')
-    expect(visadKategori({ ...r, namn: 'Testgratäng', kategori: null })).toBe('ugnsratt')
+    expect(visadKategori({ ...r, namn: 'Testgratäng', kategori: null })).toBe('gratang')
+    expect(visadKategori({ ...r, namn: 'Testpaj', kategori: null })).toBe('ugnsratt')
     expect(visadKategori({ ...r, kategori: 'gratang' })).toBe('gratang')
   })
 
   it('taggraden upprepar inte kategorin', () => {
     const r = { namn: 'Testgratäng', tillagningssatt: null, kategori: 'gratang' as const }
-    expect(kategoriOchTaggar({ ...r, taggar: ['vardag', 'gratäng', 'Gratänger', 'meal prep'] })).toEqual(['Gratäng', 'vardag', 'meal prep'])
-    expect(kategoriOchTaggar({ ...r, kategori: null, taggar: ['soppa', 'vardag'] })).toEqual(['Ugnsrätt', 'soppa', 'vardag'])
+    expect(kategoriOchTaggar({ ...r, taggar: ['vardag', 'gratäng', 'Gratänger', 'meal prep'] })).toEqual(['Gratäng', 'Vardag', 'Meal prep'])
+    expect(kategoriOchTaggar({ ...r, kategori: null, taggar: ['soppa', 'vardag'] })).toEqual(['Gratäng', 'Soppa', 'Vardag'])
   })
 })
 
@@ -207,6 +208,14 @@ describe('import av de nya fälten', () => {
     expect(v.varningar.join(' ')).toContain('Förslag: testgryta.jpg')
   })
 
+  it('varnar men stoppar inte för taggar som inte står i listan', () => {
+    const v = validera({ ...RADATA, taggar: ['Vardag', 'Testtagg', 'meal prep', 'testtagg', 'Annan testtagg'] })
+    expect(v.fel).toEqual([])
+    expect(v.recept?.taggar).toEqual(['vardag', 'testtagg', 'meal prep', 'annan testtagg'])
+    expect(v.varningar).toEqual(['Taggarna ”testtagg”, ”annan testtagg” står inte i listan över taggar (Vardag, Helg, Meal prep, Frysvänligt). Receptet importeras ändå.'])
+    expect(validera({ ...RADATA, taggar: ['Helg', 'Frysvänligt'] }).varningar).toEqual([])
+  })
+
   it('varnar för en bildfil som redan används av ett annat recept eller två gånger i importen', () => {
     const befintligt = fiktivtRecept({ id: 'r1', namn: 'Annat testrecept', bildfil: 'testgryta.jpg' })
     const plan = planeraReceptimport([befintligt], [validera(RADATA, 1), validera({ ...RADATA, namn: 'Testgryta två' }, 2)])
@@ -309,7 +318,8 @@ describe('provlagat och näringsstatus i listan', () => {
   })
 
   it('näringen i listan visas alltid med ≈, även när den är kontrollerad', () => {
-    expect(faktatext({ ...FIKTIVT_RECEPT, naringsstatus: 'kontrollerat' })).toMatch(/^≈ /)
+    const kontrollerat: Recept = { ...FIKTIVT_RECEPT, naringsstatus: 'kontrollerat' }
+    expect(receptfakta(kontrollerat)).toMatch(/^≈ /)
   })
 })
 

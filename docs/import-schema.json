@@ -83,7 +83,7 @@
         "infrysning": { "$ref": "#/$defs/text" },
         "uppvarmning": { "$ref": "#/$defs/text" },
         "alternativ": { "$ref": "#/$defs/text" },
-        "taggar": { "type": "array", "items": { "type": "string" } },
+        "taggar": { "type": "array", "items": { "type": "string" }, "description": "Fast lista: Vardag, Helg, Meal prep, Frysvänligt. Andra taggar tas emot med en varning.", "examples": [["Vardag", "Meal prep", "Frysvänligt"]] },
         "kalla": { "$ref": "#/$defs/text", "description": "Receptets källa, t.ex. en webbplats, en bok eller AI-coach." },
         "upphovsperson": { "$ref": "#/$defs/text" },
         "receptUrl": { "type": ["string", "null"], "pattern": "^https?://\\S+$" },

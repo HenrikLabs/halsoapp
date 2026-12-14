@@ -9,7 +9,7 @@ import { TOMT_FILTER, antalFilter, filtreraRecept, sorteraRecept, taggarIBibliot
 import { proteintathet, rimlighetskontroll, rimlighetstext } from './naring'
 import { formateraMangd, skalaIngredienser } from './skalning'
 import { kompakt, matcharSok, normaliseraNamn, sokform } from './sok'
-import { FORESLAGNA_TAGGAR, allaTaggar, tolkaTaggtext, vaxlaTaggIText } from './taggar'
+import { FORESLAGNA_TAGGAR, TAGGLISTA, allaTaggar, taggarUtanforListan, taggnamn, tolkaTaggtext, vaxlaTaggIText } from './taggar'
 import { ingredienserISteg } from './steg'
 
 const ingrediens = (namn: string, mangd: number | null, enhet: Ingrediens['enhet']): Ingrediens => ({
@@ -177,7 +177,9 @@ describe('symbol per kategori', () => {
     receptsymbol({ namn, taggar, tillagningssatt })
 
   it('härleds från namn, taggar och tillagningssätt', () => {
-    expect(symbol('Kycklinggratäng med potatis')).toBe('ugn')
+    expect(symbol('Kycklinggratäng med potatis')).toBe('gratang')
+    expect(symbol('Potatisgratin')).toBe('gratang')
+    expect(symbol('Äppelpaj')).toBe('ugn')
     expect(symbol('Kycklingtacos i ugn')).toBe('tacos')
     expect(symbol('Lasagne')).toBe('pasta')
     expect(symbol('Chili con carne')).toBe('gryta')
@@ -207,9 +209,11 @@ describe('receptlistan', () => {
     expect(ids(filtreraRecept(recept, { ...TOMT_FILTER, arkiverade: true }))).toEqual(['d'])
   })
 
-  it('filtrerar på favoriter, snabbt, taggar och bild', () => {
+  it('filtrerar på favoriter, kategorier, taggar och bild', () => {
     expect(ids(filtreraRecept(recept, { ...TOMT_FILTER, favoriter: true }))).toEqual(['b'])
-    expect(ids(filtreraRecept(recept, { ...TOMT_FILTER, snabbt: true }))).toEqual(['c', 'e'])
+    expect(ids(filtreraRecept(recept, { ...TOMT_FILTER, kategorier: ['gryta'] }))).toEqual(['b', 'c', 'e'])
+    expect(ids(filtreraRecept(recept, { ...TOMT_FILTER, kategorier: ['ugnsratt', 'gryta'] }))).toEqual(['a', 'b', 'c', 'e'])
+    expect(ids(filtreraRecept(recept, { ...TOMT_FILTER, kategorier: ['pasta'] }))).toEqual([])
     expect(ids(filtreraRecept(recept, { ...TOMT_FILTER, taggar: ['gryta'] }))).toEqual(['b', 'c'])
     expect(ids(filtreraRecept(recept, { ...TOMT_FILTER, taggar: ['gryta', 'meal prep'] }))).toEqual(['b'])
     expect(ids(filtreraRecept(recept, { ...TOMT_FILTER, bild: 'med' }, new Set(['a'])))).toEqual(['a'])
@@ -228,6 +232,7 @@ describe('receptlistan', () => {
   it('räknar taggar som valda filter', () => {
     expect(antalFilter(TOMT_FILTER)).toBe(0)
     expect(antalFilter({ ...TOMT_FILTER, taggar: ['keto'], maxKolhydrater: 20 })).toBe(2)
+    expect(antalFilter({ ...TOMT_FILTER, kategorier: ['pasta', 'soppa'], favoriter: true })).toBe(3)
   })
 
   it('sorterar med okända värden sist', () => {
@@ -262,9 +267,22 @@ describe('receptlistan', () => {
 })
 
 describe('taggar', () => {
-  it('föreslår lågkolhydrat och keto', () => {
-    expect(FORESLAGNA_TAGGAR).toContain('lågkolhydrat')
-    expect(FORESLAGNA_TAGGAR).toContain('keto')
+  it('har en fast lista med stor första bokstav, sparad med gemener', () => {
+    expect(TAGGLISTA).toEqual(['Vardag', 'Helg', 'Meal prep', 'Frysvänligt'])
+    expect(FORESLAGNA_TAGGAR).toEqual(['vardag', 'helg', 'meal prep', 'frysvänligt'])
+  })
+
+  it('visar taggar med listans stavning, och egna med stor första bokstav', () => {
+    expect(taggnamn('meal prep')).toBe('Meal prep')
+    expect(taggnamn(' MEAL  PREP ')).toBe('Meal prep')
+    expect(taggnamn('frysvänligt')).toBe('Frysvänligt')
+    expect(taggnamn('ölkorv')).toBe('Ölkorv')
+    expect(taggnamn('')).toBe('')
+  })
+
+  it('hittar taggar utanför listan, utan dubbletter', () => {
+    expect(taggarUtanforListan(['Vardag', 'kyckling', 'Kyckling', 'meal prep', 'keto', ''])).toEqual(['kyckling', 'keto'])
+    expect(taggarUtanforListan(['helg', 'Frysvänligt'])).toEqual([])
   })
 
   it('tolkar taggfältet med gemener och utan dubbletter', () => {
@@ -284,10 +302,10 @@ describe('taggar', () => {
       { tagg: 'barnvänligt', antal: 3 },
     ])
     expect(alla.slice(0, FORESLAGNA_TAGGAR.length).map((t) => t.tagg)).toEqual([...FORESLAGNA_TAGGAR])
-    expect(alla.find((t) => t.tagg === 'gryta')).toEqual({ tagg: 'gryta', antal: 2, forslag: true })
-    expect(alla.find((t) => t.tagg === 'keto')?.antal).toBe(0)
+    expect(alla.find((t) => t.tagg === 'helg')).toEqual({ tagg: 'helg', antal: 0, forslag: true })
     expect(alla.slice(FORESLAGNA_TAGGAR.length)).toEqual([
       { tagg: 'barnvänligt', antal: 3, forslag: false },
+      { tagg: 'gryta', antal: 2, forslag: false },
       { tagg: 'zucchini', antal: 1, forslag: false },
     ])
   })
@@ -324,10 +342,10 @@ describe('AI-instruktionen i docs', () => {
     expect(text).toContain('## Mina preferenser')
   })
 
-  it('föreslår alla taggar och ber om konsekventa ingrediensnamn', async () => {
+  it('har den fasta tagglistan med exakt stavning och ber om konsekventa ingrediensnamn', async () => {
     const { readFileSync } = await import('node:fs')
     const text = extraheraInstruktion(readFileSync(new URL('../../docs/AI-INSTRUKTION.md', import.meta.url), 'utf8')) ?? ''
-    for (const tagg of FORESLAGNA_TAGGAR) expect(text).toContain(tagg)
+    expect(text).toContain(TAGGLISTA.map((t) => `"${t}"`).join(', '))
     for (const namn of ['"gul lök"', '"kycklingfilé"', '"krossade tomater"']) expect(text).toContain(namn)
   })
 

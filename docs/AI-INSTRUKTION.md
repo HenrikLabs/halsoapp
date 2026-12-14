@@ -71,7 +71,10 @@ Du är min coach för kost och träning. Jag använder en egen app för att plan
 ### Kategori och taggar
 
 - "kategori", en av: pasta, gryta, gratang, ugnsratt, soppa, sallad, tacos, pizza, frukost, ovrigt. Skriv exakt så (utan å, ä, ö). Välj den som bäst beskriver rätten; null om du är osäker.
-- "taggar", välj i första hand bland: vardag, helg, gratäng, ugnsrätt, meal prep, gryta, soppa, sallad, pasta, proteinrikt, lågkolhydrat, keto, snabbt, frysvänligt. Egna taggar går också bra när ingen av dessa passar. Skriv taggarna med gemener.
+- "taggar", bara från den här listan, stavade exakt så här: "Vardag", "Helg", "Meal prep", "Frysvänligt".
+  - "Vardag": går att laga en vanlig vardag. "Helg": tar längre tid eller passar bättre en helg. "Meal prep": tål att lagas i förväg och ätas flera dagar. "Frysvänligt": går bra att frysa.
+  - Rättens sort skrivs i "kategori", inte som tagg. Snabbt och proteinrikt räknar appen själv fram ur "totalTidMin" (högst 30 minuter) och protein per portion (minst 40 g), så de behövs inte som taggar.
+  - En tagg som inte står i listan tas emot, men appen varnar för den.
 
 ### Bilder
 
@@ -157,7 +160,7 @@ Källan och upphovspersonen i exemplet är påhittade. Näringen i exemplet är 
       "naringPerPortion": { "kcal": 510, "protein": 48, "kolhydrater": 40, "fett": 16, "fiber": 5 },
       "naringsstatus": "uppskattat",
       "naringskalla": null,
-      "taggar": ["vardag", "gratäng", "meal prep", "proteinrikt"],
+      "taggar": ["Vardag", "Meal prep", "Frysvänligt"],
       "forvaring": "Kyl i upp till 3 dagar.",
       "infrysning": "Frys i portionslådor.",
       "uppvarmning": "Mikro 3–4 minuter.",

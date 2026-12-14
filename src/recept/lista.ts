@@ -3,11 +3,12 @@
  * Hundratals recept ryms gott i minnet och filtreras på några millisekunder.
  * Ett okänt värde (null) uppfyller aldrig ett filter och sorteras alltid sist – det räknas aldrig som 0.
  */
-import type { Naringsstatus, Recept } from '../db/typer'
+import type { Naringsstatus, Recept, Receptkategori } from '../db/typer'
+import { KATEGORINAMN, visadKategori } from './kategori'
 import { proteintathet } from './naring'
+import { NARINGSSTATUSNAMN } from './status'
+import { taggnamn } from './taggar'
 import { matcharSok, normaliseraNamn, sokform } from './sok'
-
-export const SNABBT_MINUTER = 30
 
 export type Sortering = 'namn' | 'betyg' | 'protein' | 'proteintathet' | 'tid' | 'kcal' | 'senast'
 
@@ -24,7 +25,8 @@ export const SORTERINGAR: { varde: Sortering; text: string }[] = [
 export interface Receptfilter {
   sok: string
   favoriter: boolean
-  snabbt: boolean
+  /** Receptet ska ha en av de valda kategorierna (vald eller framräknad, se visadKategori). */
+  kategorier: Receptkategori[]
   /** Normaliserade taggar. Receptet måste ha alla. */
   taggar: string[]
   maxTid: number | null
@@ -43,7 +45,7 @@ export interface Receptfilter {
 export const TOMT_FILTER: Receptfilter = {
   sok: '',
   favoriter: false,
-  snabbt: false,
+  kategorier: [],
   taggar: [],
   maxTid: null,
   minProtein: null,
@@ -56,25 +58,44 @@ export const TOMT_FILTER: Receptfilter = {
   arkiverade: false,
 }
 
-/** Antal valda filter utöver sökning och snabbfilter – visas på knappen ”Filter”. Taggar räknas också. */
+/** Antal valda filter utöver sökningen – visas på knappen ”Filter”. Varje kategori och tagg räknas. */
 export function antalFilter(f: Receptfilter): number {
-  return (
-    [f.maxTid, f.minProtein, f.maxKcal, f.maxKolhydrater, f.minBetyg, f.naringsstatus].filter((v) => v !== null).length +
-    (f.bild !== 'alla' ? 1 : 0) +
-    (f.provlagade ? 1 : 0) +
-    (f.arkiverade ? 1 : 0) +
-    f.taggar.length
-  )
+  return aktivaFilter(f).length
+}
+
+/** Valen under ”Mer” i filterarket, som är hopfällt från början. Räknas för att ett dolt val ska synas. */
+export function antalMerFilter(f: Receptfilter): number {
+  return [f.maxKolhydrater, f.naringsstatus].filter((v) => v !== null).length + (f.bild !== 'alla' ? 1 : 0) + (f.provlagade ? 1 : 0) + (f.arkiverade ? 1 : 0)
+}
+
+/** Ett valt filter som chip: texten och filtret utan just det valet (designrunda 4, avsnitt 4.3). */
+export interface Filterchip {
+  nyckel: string
+  text: string
+  utan: Receptfilter
+}
+
+/** Alla valda filter som chips, i filterarkets ordning. Sökningen räknas inte – den syns i sökfältet. */
+export function aktivaFilter(f: Receptfilter): Filterchip[] {
+  const chips: Filterchip[] = []
+  if (f.favoriter) chips.push({ nyckel: 'favoriter', text: 'Favoriter', utan: { ...f, favoriter: false } })
+  for (const k of f.kategorier) chips.push({ nyckel: `kategori-${k}`, text: KATEGORINAMN[k], utan: { ...f, kategorier: f.kategorier.filter((x) => x !== k) } })
+  if (f.maxTid !== null) chips.push({ nyckel: 'tid', text: `Högst ${f.maxTid} min`, utan: { ...f, maxTid: null } })
+  if (f.minProtein !== null) chips.push({ nyckel: 'protein', text: `Minst ${f.minProtein} g protein`, utan: { ...f, minProtein: null } })
+  if (f.maxKcal !== null) chips.push({ nyckel: 'kcal', text: `Högst ${f.maxKcal} kcal`, utan: { ...f, maxKcal: null } })
+  if (f.minBetyg !== null) chips.push({ nyckel: 'betyg', text: `Minst ${f.minBetyg} ★`, utan: { ...f, minBetyg: null } })
+  for (const t of f.taggar) chips.push({ nyckel: `tagg-${t}`, text: taggnamn(t), utan: { ...f, taggar: f.taggar.filter((x) => x !== t) } })
+  if (f.naringsstatus !== null) chips.push({ nyckel: 'naringsstatus', text: NARINGSSTATUSNAMN[f.naringsstatus], utan: { ...f, naringsstatus: null } })
+  if (f.provlagade) chips.push({ nyckel: 'provlagade', text: 'Provlagade', utan: { ...f, provlagade: false } })
+  if (f.maxKolhydrater !== null) chips.push({ nyckel: 'kolhydrater', text: `Högst ${f.maxKolhydrater} g kolhydrater`, utan: { ...f, maxKolhydrater: null } })
+  if (f.bild !== 'alla') chips.push({ nyckel: 'bild', text: f.bild === 'med' ? 'Med bild' : 'Utan bild', utan: { ...f, bild: 'alla' } })
+  if (f.arkiverade) chips.push({ nyckel: 'arkiverade', text: 'Arkiverade', utan: { ...f, arkiverade: false } })
+  return chips
 }
 
 /** Tid för sortering och filter: total tid, annars aktiv tid. null = okänd. */
 export function receptTid(r: Pick<Recept, 'totalTidMin' | 'aktivTidMin'>): number | null {
   return r.totalTidMin ?? r.aktivTidMin
-}
-
-export function arSnabbt(r: Recept): boolean {
-  const tid = receptTid(r)
-  return (tid !== null && tid <= SNABBT_MINUTER) || r.taggar.some((t) => normaliseraNamn(t) === 'snabbt')
 }
 
 const sokcache = new WeakMap<Recept, string>()
@@ -99,7 +120,7 @@ export function filtreraRecept(
   return recept.filter((r) => {
     if (r.arkiverad !== f.arkiverade) return false
     if (f.favoriter && !r.favorit) return false
-    if (f.snabbt && !arSnabbt(r)) return false
+    if (f.kategorier.length > 0 && !f.kategorier.includes(visadKategori(r))) return false
     if (taggar.length > 0) {
       const egna = new Set(r.taggar.map(normaliseraNamn))
       if (!taggar.every((t) => egna.has(t))) return false
