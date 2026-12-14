@@ -11,6 +11,17 @@ export interface Nyhet {
 
 export const NYHETER: readonly Nyhet[] = [
   {
+    version: '0.9.0',
+    datum: '2026-12-14',
+    punkter: [
+      'Recept har nya uppgifter: källa, vem som skrev originalet, länk till originalet, näringskälla, vad som är anpassat, kategori och bildfil. Gamla källor delas upp automatiskt.',
+      'Näringsstatus: uppskattat, beräknat eller kontrollerat. Provlagat visar hur många gånger du har lagat receptet. Båda går att filtrera på.',
+      'Lägg till bilder hittar först receptet vars bildfil har samma namn, sedan på receptets namn.',
+      'När ett recept ersätts vid import står det hur många planerade måltider som får de nya värdena. Lagade och ätna måltider ändras aldrig. Bild, betyg, favorit och anteckningar finns kvar.',
+      'AI-instruktionen beskriver alla nya fält och hur ingredienserna ska heta.',
+    ],
+  },
+  {
     version: '0.8.1',
     datum: '2026-12-11',
     punkter: [

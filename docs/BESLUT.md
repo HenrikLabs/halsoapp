@@ -469,3 +469,48 @@ Ett tomt värde i inställningarna betyder *saknas*. Värdena kopieras till mål
 
 **Beslut:** Utveckling → Aktivitet visar ett förslag i taget, som Insikter. Förslaget om stegmålet kommer först, sedan förslagen om träningsprogrammet i programmets ordning. Under kortet står hur många förslag som väntar. Nästa visas när det första är godkänt eller fått Inte nu. Ordningen räknas i `forslagITur` (`traning/forslag.ts`).
 **Varför:** Användarens svar på den öppna frågan efter designrunda 2. Två förslag samtidigt gav två fyllda knappar i samma vy, vilket bryter knapphierarkin.
+
+### 2026-12-14 – Receptets källa och näringens källa är två fält
+
+**Beslut:** `kalla` är receptets källa (webbplats, bok, ”AI-coach”, ”Egen”). Ny `naringskalla` säger var näringsvärdena kommer ifrån. Nya fält också för `upphovsperson`, `receptUrl` och `anpassning`. Schemaversion 8 delar gamla källtexter: ”X, näring från Y” blir källa X och näringskälla Y; ”Näring från Y” eller bara en näringsdatabas blir bara näringskälla; allt annat stannar som källa. Bara ”AI-coach” blir källa ”AI-coach” och näringskällan okänd (`null`). Samma migrering gäller äldre säkerhetskopior.
+**Varför:** Fältet blandade två saker. Användarens svar om ”AI-coach”: uppskattad näring har ingen egen källa.
+
+### 2026-12-14 – Länken till originalet öppnas bara vid tryck
+
+**Beslut:** `receptUrl` sparas bara om den börjar med `http://` eller `https://`, annars varning och `null`. Länken visas som **Originalet ↗** och öppnas i webbläsaren när användaren trycker. Appen hämtar aldrig något från adressen, inte heller bilder.
+**Varför:** Regeln om inga externa nätverksanrop under körning. Att användaren själv öppnar en länk är inget anrop från appen.
+
+### 2026-12-14 – Kategori är en fast lista med gratäng
+
+**Beslut:** `kategori` är valfri och tar ett av tio värden: pasta, gryta, gratang, ugnsratt, soppa, sallad, tacos, pizza, frukost, ovrigt. Importen tar emot namnen, gemener, utan å/ä/ö och några synonymer. Okänt värde ger en varning och räknas som saknat. Utan kategori räknas symbolen fram som förut. Gratäng ritas med ugnsrättens symbol tills designrunda 4.
+**Varför:** Användarens svar. En fast lista ger samma grupper i filter och symboler; gratäng är vanligt nog att få ett eget namn.
+
+### 2026-12-14 – Bildfilsstandard varnar men stoppar inte
+
+**Beslut:** `bildfil` ska bestå av a–z, 0–9 och bindestreck och sluta på `.jpg`, `.png` eller `.webp`, och vara unik. Avvikelser, dubbletter och en ändelse som inte stämmer med filens typ ger varningar med förslag, men receptet och bilden importeras ändå. Lägg till bilder matchar först mot `bildfil`, sedan mot receptnamnet. Detaljer i `docs/BILDER.md`.
+**Varför:** Användarens krav. Ett felstavat filnamn ska inte kosta ett helt recept.
+
+### 2026-12-14 – Näringsstatus och provlagat
+
+**Beslut:** Ny `naringsstatus`: uppskattat (förval), beräknat eller kontrollerat. Importen tar emot alla tre. AI-instruktionen säger: ”Sätt aldrig kontrollerat på eget initiativ, bara när jag har granskat receptet och sagt att det är kontrollerat.” Näringen visas alltid med ≈ oavsett status. ”Provlagat” sparas inte utan räknas fram ur lagade tillagningar och visas med antal. Båda går att filtrera på.
+**Varför:** Användarens svar. Om coachen själv får kalla sitt arbete kontrollerat betyder ordet ingenting. Instruktionen skrivs i jag-form utan namn eftersom repot är publikt.
+
+### 2026-12-14 – Ersätt vid import
+
+**Beslut:** Ett recept som ersätts behåller id (och därmed bilden), betyg, favorit och anteckningar, och `bildfil`, `bildkalla` och `kategori` om importen saknar dem. Planerade tillagningar som inte är lagade får de nya värdena, och förhandsgranskningen säger hur många tillagningar och måltider det gäller. Lagade tillagningar, ätna måltider och dagloggar ändras aldrig. Varje ersatt recept loggas som en egen händelse som syns i veckorapporten.
+**Varför:** Användarens krav och tillägg vid godkännandet. Historiken ska gå att lita på, och det man själv lagt till ska inte försvinna för att coachen skickar en ny version.
+
+### 2026-12-14 – Dagslogg dokumenteras, importeras inte fullt ut
+
+**Beslut:** `IMPORTFORMAT.md` visar ett fullständigt dagsloggexempel men säger ärligt att bara vikt och steg importeras i dag. Övriga fält ignoreras och listas.
+**Varför:** Användarens svar. Fullständig dagsloggimport är inte efterfrågad före receptimporten.
+
+### 2026-12-14 – JSON-schema för importformatet, ajv bara i tester
+
+**Beslut:** `docs/import-schema.json` (JSON Schema 2020-12) beskriver kuvertet och alla typer och är striktare än appen: okända fält är fel i schemat men ignoreras och listas av appen. Ett test med `ajv` (bara utvecklingsberoende) kontrollerar att schemat är giltigt, att alla exempel i dokumentationen följer det och att fälten stämmer med koden. Appen själv validerar som förut, utan ajv.
+**Varför:** AI-coachen kan kontrollera sin fil mot schemat innan den skickas, och testet hindrar att dokumentation och kod glider isär. Appen blir inte större.
+
+### 2026-12-14 – Måttenheter oförändrade
+
+**Beslut:** Ingen ändring i enheterna. Inköpslistan slår ihop vikt med vikt och volym med volym, men räknar aldrig om mellan styck, vikt och volym. Det dokumenteras i `IMPORTFORMAT.md` och `DATAMODELL.md`.
+**Varför:** Inget saknades för receptimporten. Omräkning kräver värden per vara som appen inte har.
