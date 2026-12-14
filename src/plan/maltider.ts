@@ -411,3 +411,16 @@ export function fyllStandardvecka(
   }
   return antal
 }
+
+/**
+ * Nästa måltid i dag för rutan på Idag: den första planerade och inte ätna måltiden i ordningen frukost,
+ * lunch, middag, mellanmål. Okänd måltid räknas som planerad (den ska ätas). undefined när allt är ätet
+ * eller inget är planerat.
+ */
+export function nastaMaltid(lage: Pick<Planlage, 'maltider'>, idag: Datum): Maltid | undefined {
+  for (const typ of MALTIDSTYPER) {
+    const m = maltidPa(lage, { datum: idag, typ })
+    if (m && m.status === 'planerad') return m
+  }
+  return undefined
+}

@@ -142,3 +142,13 @@ export function testgrupper(tester: readonly FysisktTest[]): Testgrupp[] {
   for (const g of lista) g.serie.sort((a, b) => a.datum.localeCompare(b.datum) || a.skapad.localeCompare(b.skapad))
   return lista.sort((a, b) => (b.serie.at(-1)?.datum ?? '').localeCompare(a.serie.at(-1)?.datum ?? ''))
 }
+
+/**
+ * Stegsnitt för de `dagar` dagarna som slutar med `till` (Idag: de sju dagarna till och med i går).
+ * Bara dagar med kända steg räknas. null när ingen dag har steg – okänt, aldrig 0.
+ */
+export function stegsnitt(loggar: readonly Pick<Dagslogg, 'datum' | 'steg'>[], till: Datum, dagar = 7): { medel: number | null; antal: number } {
+  const fran = laggTillDagar(till, -(dagar - 1))
+  const varden = loggar.filter((l) => l.datum >= fran && l.datum <= till && l.steg !== null).map((l) => l.steg as number)
+  return { medel: varden.length === 0 ? null : Math.round(varden.reduce((a, b) => a + b, 0) / varden.length), antal: varden.length }
+}

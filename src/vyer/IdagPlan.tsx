@@ -1,4 +1,4 @@
-/** Idag: att göra (påminnelser från planen), dagens mat med extra och justering av gårdagens måltider. */
+/** Idag: att göra (med och utan tid), dagens mat med extra och justering av gårdagens måltider. */
 import { useCallback, useState } from 'react'
 import { useFraga } from '../app/hooks'
 import { gaTill, hashForVy } from '../app/navigering'
@@ -7,12 +7,11 @@ import { lasStangdaBetyg, sparaBetyg, stangBetygsrad } from '../db/intag'
 import { Blad } from '../komponenter/Blad'
 import { Stjarnor } from '../komponenter/Stjarnor'
 import { IkonPlus, IkonStang } from '../komponenter/Ikoner'
-import { Avsnitt, Ikonruta, Lank, MatarForklaring, Matarblock, Radlank } from '../komponenter/Byggstenar'
-import { aktivtHuvudprogram, maltext, naringsmal } from '../db/program'
-import { formateraKcal, formateraProtein } from '../lib/tal'
+import { Avsnitt, Ikonruta, Lank, Radlank } from '../komponenter/Byggstenar'
+import { Markor } from '../komponenter/Markor'
+import { vibrera } from '../lib/vibration'
 import { formateraDatum, type Datum } from '../lib/datum'
 import { MALTIDSTYPER, atsInte, bekraftaDag, maltidPa, type Plats } from '../plan/maltider'
-import { atetSumma, dagsnaring } from '../plan/naring'
 import { paminnelsedelar, paminnelser, paminnelsetext, type Paminnelse } from '../plan/paminnelser'
 import { flyttaPortion, slangPortion } from '../plan/portioner'
 import { betygAttFraga } from '../plan/tillagning'
@@ -25,27 +24,29 @@ import { Maltidsrad } from './vecka/Veckoplan'
 
 const PAMINNELSEIKON = { tina: 'frys', laga: 'laga', kyl: 'kyl' } as const
 
-/** Att göra: påminnelser från planen och betygsfrågan, i ett kort med ikonrutor. */
-export function AttGora({ db, idag }: { db: StadigDatabas; idag: Datum }) {
+/**
+ * Att göra med tid (designrunda 4): påminnelserna från planen – ta fram ur frysen, laga, ät eller frys.
+ * Står direkt under översta rutan på Idag, i ett kort utan egen rubrik.
+ */
+export function AttGoraTid({ db, idag }: { db: StadigDatabas; idag: Datum }) {
   const lage = usePlanlage(db)
   const profil = useProfil(db)
-  const { kor, visa, kvitto } = useAngra(db)
+  const { kor, kvitto } = useAngra(db)
   const [kyl, setKyl] = useState<Extract<Paminnelse, { sort: 'kyl' }> | null>(null)
-  const tillagningar = useFraga(useCallback(() => db.tillagning.where('status').equals('lagad').toArray(), [db]))
-  const stangda = useFraga(useCallback(() => lasStangdaBetyg(db), [db]))
-  if (!lage || profil === undefined || !tillagningar || !stangda) return kvitto ?? null
+  if (!lage || profil === undefined) return kvitto ?? null
   const lista = paminnelser(lage, idag, profil?.kylHallbarhetDagar ?? 3)
-  const fraga = betygAttFraga(tillagningar, idag, stangda)[0]
-  if (lista.length === 0 && !fraga) return kvitto ?? null
+  if (lista.length === 0) return kvitto ?? null
 
   function tryck(p: Paminnelse) {
-    if (p.sort === 'tina') void kor('Flyttad till kylen', (k) => flyttaPortion(k, p.portionId, 'kyl', idag))
-    else if (p.sort === 'laga') gaTill('vecka', 'tillagning', p.tillagningId)
+    if (p.sort === 'tina') {
+      vibrera()
+      void kor('Flyttad till kylen', (k) => flyttaPortion(k, p.portionId, 'kyl', idag))
+    } else if (p.sort === 'laga') gaTill('vecka', 'tillagning', p.tillagningId)
     else setKyl(p)
   }
 
   return (
-    <Avsnitt id="attgora" titel="Att göra" antal={lista.length + (fraga ? 1 : 0)}>
+    <section className="sektion-nara" aria-label={`Att göra med tid, ${lista.length}`}>
       <ul className="lista kort radlista">
         {lista.map((p) => {
           const d = paminnelsedelar(p)
@@ -62,23 +63,6 @@ export function AttGora({ db, idag }: { db: StadigDatabas; idag: Datum }) {
             </li>
           )
         })}
-        {fraga && (
-          <li className="betygsrad" aria-label="Betyg">
-            <div className="betygsrad-huvud">
-              <Ikonruta namn="stjarna" handling />
-              <p>Hur smakade {fraga.receptNamn.toLocaleLowerCase('sv')} i går?</p>
-              <button type="button" className="ikonknapp" onClick={() => void stangBetygsrad(db, fraga.id)}>
-                <IkonStang etikett="Stäng" />
-              </button>
-            </div>
-            <Stjarnor
-              varde={null}
-              onValj={async (b) => {
-                visa(`Betyg ${b} av 5`, await sparaBetyg(db, fraga.id, b, null))
-              }}
-            />
-          </li>
-        )}
       </ul>
       {kyl && (
         <Blad rubrik={kyl.receptNamn} onStang={() => setKyl(null)}>
@@ -120,6 +104,40 @@ export function AttGora({ db, idag }: { db: StadigDatabas; idag: Datum }) {
         </Blad>
       )}
       {kvitto}
+    </section>
+  )
+}
+
+/** Att göra utan tid: betygsfrågan. Står under rutnätet på Idag. */
+export function AttGora({ db, idag }: { db: StadigDatabas; idag: Datum }) {
+  const { visa, kvitto } = useAngra(db)
+  const tillagningar = useFraga(useCallback(() => db.tillagning.where('status').equals('lagad').toArray(), [db]))
+  const stangda = useFraga(useCallback(() => lasStangdaBetyg(db), [db]))
+  if (!tillagningar || !stangda) return kvitto ?? null
+  const fraga = betygAttFraga(tillagningar, idag, stangda)[0]
+  if (!fraga) return kvitto ?? null
+
+  return (
+    <Avsnitt id="attgora" titel="Att göra" antal={1}>
+      <ul className="lista kort radlista">
+        <li className="betygsrad" aria-label="Betyg">
+          <div className="betygsrad-huvud">
+            <Ikonruta namn="stjarna" handling />
+            <p>Hur smakade {fraga.receptNamn.toLocaleLowerCase('sv')} i går?</p>
+            <button type="button" className="ikonknapp" onClick={() => void stangBetygsrad(db, fraga.id)}>
+              <IkonStang etikett="Stäng" />
+            </button>
+          </div>
+          <Stjarnor
+            varde={null}
+            onValj={async (b) => {
+              vibrera()
+              visa(`Betyg ${b} av 5`, await sparaBetyg(db, fraga.id, b, null))
+            }}
+          />
+        </li>
+      </ul>
+      {kvitto}
     </Avsnitt>
   )
 }
@@ -129,18 +147,11 @@ export function MatIdag({ db, idag }: { db: StadigDatabas; idag: Datum }) {
   const profil = useProfil(db)
   const taggar = useTaggar(db)
   const regler = useTaggregler(db)
-  const program = useFraga(useCallback(() => db.program.toArray(), [db]))
   const { kor, visa, kvitto } = useAngra(db)
   const [plats, setPlats] = useState<Plats | null>(null)
   const [laggTill, setLaggTill] = useState(false)
-  if (!lage || !program) return null
+  if (!lage) return null
   const typer = MALTIDSTYPER.filter((t) => t !== 'mellanmal' || maltidPa(lage, { datum: idag, typ: t }))
-  const mal = naringsmal(aktivtHuvudprogram(program, idag), idag)
-  const s = dagsnaring(lage, idag)
-  const atet = atetSumma(s)
-  const maltidsantal = s.kant.antal + s.uppskattat.antal
-  const proteinKant = maltidsantal > s.kant.proteinOkant + s.uppskattat.proteinOkant
-  const harAtet = atet.antal > 0
 
   return (
     <Avsnitt id="mat" titel="Mat i dag" hoger={<Lank href={hashForVy('vecka')} ikon="pil">Vecka</Lank>}>
@@ -156,42 +167,19 @@ export function MatIdag({ db, idag }: { db: StadigDatabas; idag: Datum }) {
           ))}
           <ExtraLista db={db} lage={lage} datum={idag} visa={visa} />
         </div>
-        <div className="matkort-matare">
-          <Matarblock
-            vanster={
-              harAtet ? (
-                <>
-                  ≈ <b>{formateraKcal(atet.kcal)}</b> kcal ätet
-                </>
-              ) : (
-                <b>Inget ätet ännu</b>
-              )
-            }
-            hoger={mal.kcal ? `mål ${maltext('kcal', mal.kcal)}` : undefined}
-            fyll={harAtet ? atet.kcal : null}
-            plan={atet.kcal + s.planerat.kcal}
-            mal={mal.kcal ? [mal.kcal.min, mal.kcal.max] : null}
-            etikett={`${harAtet ? `Ungefär ${formateraKcal(atet.kcal)} kcal ätet` : 'Inget ätet ännu'}, ungefär ${formateraKcal(atet.kcal + s.planerat.kcal)} kcal med det planerade`}
-          />
-          <Matarblock
-            vanster={
-              harAtet && proteinKant ? (
-                <>
-                  ≈ <b>{formateraProtein(atet.protein)} g</b> protein ätet
-                </>
-              ) : (
-                <b>{harAtet ? 'Protein okänt' : 'Inget ätet ännu'}</b>
-              )
-            }
-            hoger={mal.protein ? `mål ${maltext('protein', mal.protein)}` : undefined}
-            fyll={harAtet && proteinKant ? atet.protein : null}
-            plan={(proteinKant ? atet.protein : 0) + s.planerat.protein}
-            mal={mal.protein ? [mal.protein.min, mal.protein.max] : null}
-          />
-        </div>
       </div>
       <div className="under-kort">
-        <MatarForklaring fyll="ätet" />
+        <div className="forklaring" aria-hidden="true">
+          <span>
+            <Markor status="aten" />
+            ätet
+          </span>
+          <span>
+            <Markor status="planerad" />
+            planerat
+          </span>
+          <span>≈ uppskattat</span>
+        </div>
         <button type="button" className="knapp knapp-tonal" onClick={() => setLaggTill(true)}>
           <IkonPlus /> Lägg till
         </button>

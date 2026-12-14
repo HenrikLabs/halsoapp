@@ -12,13 +12,15 @@ import { dagarMellan, formateraDatum, isoVecka, laggTillDagar } from '../lib/dat
 import { formateraHeltal, formateraVikt } from '../lib/tal'
 import { forandringstext, trendforandring, trendserie, trendVid, viktmatningar } from '../lib/vikt'
 import { Registrering, type Registreringslage } from './Registrering'
-import { MatIdag, AttGora, Gardagen } from './IdagPlan'
+import { MatIdag, AttGora, AttGoraTid, Gardagen } from './IdagPlan'
+import { Idagrutor } from './IdagRutor'
+import { vibrera } from '../lib/vibration'
 import { useAngra } from './vecka/stod'
 import { useSenasteSakerhetskopia } from '../komponenter/SparaSakerhetskopia'
 import { sedanText } from '../lib/text'
 import { ANTAL_STEG, behoverSakerhetskopia, idagkort } from '../sondag/flode'
 import { startaGenomgang, useSondagsflode } from './sondag/stod'
-import { AktivitetIdag } from './traning/AktivitetIdag'
+import { Stegforslag } from './traning/Stegforslag'
 
 export function Idag({ db }: { db: StadigDatabas }) {
   const datum = useIdag()
@@ -57,14 +59,11 @@ export function Idag({ db }: { db: StadigDatabas }) {
 
       <Sondagskort db={db} datum={datum} />
       {loggar && <Morgon loggar={loggar} datum={datum} onOppna={() => setRegistrering({ sort: 'morgon', idag: datum })} />}
+      <AttGoraTid db={db} idag={datum} />
+      {loggar && <Idagrutor db={db} idag={datum} loggar={loggar} />}
       <AttGora db={db} idag={datum} />
+      {aktivt && <Stegforslag db={db} idag={datum} programId={aktivt.id} sekundar />}
       <MatIdag db={db} idag={datum} />
-      <AktivitetIdag db={db} idag={datum} />
-      {loggar && morgonvarden(loggar, datum).vikt === null && morgonvarden(loggar, datum).steg === null && (
-        <div className="sektion">
-          <Trendkort loggar={loggar} datum={datum} />
-        </div>
-      )}
       <Sakerhetskopiarad db={db} datum={datum} />
       {gardagen && <Gardagen db={db} idag={datum} datum={gardagen} kor={kor} onStang={() => setGardagen(null)} />}
 
@@ -75,6 +74,7 @@ export function Idag({ db }: { db: StadigDatabas }) {
           onStang={stang}
           onSparad={(andringar, foljsamhet) => {
             setRegistrering(null)
+            vibrera()
             if (andringar.length > 0) visa('Sparat', andringar)
             if (foljsamhet.varde === 'delvis' || foljsamhet.varde === 'nej') setGardagen(foljsamhet.datum)
           }}
@@ -90,16 +90,18 @@ function Morgon({ loggar, datum, onOppna }: { loggar: Dagslogg[]; datum: string;
 
   if (vikt === null && steg === null) {
     return (
-      <Huvudbudskap etikett="God morgon" rubrik="Vikt och gårdagens steg">
+      <Huvudbudskap etikett="I morse" ikon="morgon" rubrik="God morgon" className="hb-godmorgon">
         <Statusrad lodrat>
-          <Status ikon="vag" ton="svag">
+          <Status ikon="ring" ton="svag">
             Vikt i dag saknas
           </Status>
-          <Status ikon="steg" ton="svag">
+          <Status ikon="ring" ton="svag">
             Steg i går saknas
           </Status>
         </Statusrad>
+        <SenasteTrend loggar={loggar} datum={datum} />
         <button type="button" className="knapp knapp-primar knapp-bred knapp-stor hb-knapp" onClick={onOppna}>
+          <Ikon namn="rapport" fylld />
           Registrera morgonen
         </button>
       </Huvudbudskap>
@@ -125,6 +127,21 @@ function Morgon({ loggar, datum, onOppna }: { loggar: Dagslogg[]; datum: string;
   return <Trendkort loggar={loggar} datum={datum} rad={rad} />
 }
 
+/** Före registreringen: gårdagens (eller senaste) trendvikt som en dämpad rad. Inget stort tal förrän vikten finns. */
+function SenasteTrend({ loggar, datum }: { loggar: Dagslogg[]; datum: string }) {
+  const matningar = useMemo(() => viktmatningar(loggar), [loggar])
+  const serie = useMemo(() => trendserie(matningar), [matningar])
+  const igar = laggTillDagar(datum, -1)
+  const senaste = serie.filter((p) => p.datum <= igar).at(-1)
+  if (!senaste) return null
+  const nar = senaste.datum === igar ? 'i går' : formateraDatum(senaste.datum, 'kort')
+  return (
+    <p className="hb-dampad siffror">
+      Senaste trendvikt {formateraVikt(senaste.trend)} kg {nar}
+    </p>
+  )
+}
+
 /** Vikten i morse och stegen i går, som de visas på Idag. */
 function morgonvarden(loggar: Dagslogg[], datum: string) {
   const { imorse, igar } = morgonDatum(datum)
@@ -147,7 +164,7 @@ function Trendkort({ loggar, datum, rad }: { loggar: Dagslogg[]; datum: string; 
   const sistaVagning = matningar.filter((m) => m.datum <= datum).at(-1)?.datum
 
   return (
-    <Huvudbudskap etikett="Trendvikt" href={hashForVy('utveckling', 'vikt')} tal={formateraVikt(trend)} enhet="kg">
+    <Huvudbudskap etikett="Trendvikt" ikon="vag" storlek="idag" href={hashForVy('utveckling', 'vikt')} tal={formateraVikt(trend)} enhet="kg">
       <Statusrad lodrat>
         {veckoforandring !== null && (
           <Status ikon={veckoforandring < 0 ? 'nedat' : 'uppat'} ton="data">

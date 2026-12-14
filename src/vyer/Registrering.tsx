@@ -257,7 +257,7 @@ function Formular({
   )
   const stegfalt = (
     <>
-      <Faltrad etikett="Steg" fel={fel.steg} id="reg-steg">
+      <Faltrad etikett="Steg" enhet="steg" fel={fel.steg} id="reg-steg">
         <input
           id="reg-steg"
           ref={stegRef}
@@ -361,10 +361,14 @@ function Formular({
     <form onSubmit={(e) => void spara(e)} noValidate>
       {morgon ? (
         <>
-          <p className="datumrubrik">I morse · {formateraDatum(imorse, 'kort')}</p>
+          <p className="datumrubrik">
+            I morse <span>· {formateraDatum(imorse, 'kort')}</span>
+          </p>
           {viktfalt}
           {visas('sovn') && sovnfalt}
-          <p className="datumrubrik">I går · {formateraDatum(igar, 'kort')}</p>
+          <p className="datumrubrik">
+            I går <span>· {formateraDatum(igar, 'kort')}</span>
+          </p>
           {stegfalt}
           {igarFrivilligt}
         </>
@@ -387,7 +391,7 @@ function Formular({
         </p>
       )}
       <div className="blad-fot">
-        <button type="submit" className="knapp knapp-primar knapp-bred" disabled={sparar}>
+        <button type="submit" className="knapp knapp-primar knapp-bred knapp-stor" disabled={sparar}>
           Spara
         </button>
       </div>
