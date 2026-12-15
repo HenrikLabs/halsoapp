@@ -156,8 +156,10 @@ function stor(text: string): string {
 export function tolkaImporttext(text: string): Texttolkning {
   const ut: Texttolkning = { kuvert: [], radformat: [], rattningar: [], varningar: [], fel: [] }
   if (text.trim() === '') return ut
-  const block = [...text.matchAll(/```[^\n`]*\n([\s\S]*?)```/g)].map((m) => m[1] ?? '')
+  const traffar = [...text.matchAll(/```[^\n`]*\n([\s\S]*?)```/g)]
+  const block = traffar.map((m) => m[1] ?? '')
   const delar = block.length > 0 ? block.map((b, i) => ({ text: b, kalla: block.length > 1 ? `kodblock ${i + 1}` : 'texten' })) : [{ text, kalla: 'texten' }]
+  if (block.length > 0) lasUtanforKodblock(textUtanforKodblock(text, traffar), ut)
 
   for (const del of delar) {
     if (serUtSomRadformat(del.text)) {
@@ -173,6 +175,43 @@ export function tolkaImporttext(text: string): Texttolkning {
     lasKuvert(lasning.varde, del.kalla, ut)
   }
   return ut
+}
+
+/** Texten före, mellan och efter kodblocken, en del per stycke. */
+function textUtanforKodblock(text: string, traffar: readonly RegExpExecArray[]): string[] {
+  const delar: string[] = []
+  let fran = 0
+  for (const t of traffar) {
+    delar.push(text.slice(fran, t.index))
+    fran = t.index + t[0].length
+  }
+  delar.push(text.slice(fran))
+  return delar.map((d) => d.trim()).filter((d) => d !== '')
+}
+
+/**
+ * Text utanför kodblocken som ser ut som JSON (GRANSKNING.md, B2). Går den att läsa och känna igen
+ * tas den med, med en varning. Annars en varning om att den inte lästes. Vanlig text utan { eller [ påverkar inget.
+ */
+function lasUtanforKodblock(delar: readonly string[], ut: Texttolkning): void {
+  let lastes = 0
+  let olast = 0
+  for (const del of delar) {
+    if (!/[{[]/.test(del)) continue
+    const lasning = lasJson(del)
+    const prov: Texttolkning = { kuvert: [], radformat: [], rattningar: [], varningar: [], fel: [] }
+    if (lasning.ok) lasKuvert(lasning.varde, 'texten utanför kodblocken', prov)
+    if (!lasning.ok || prov.kuvert.length === 0 || prov.fel.length > 0) {
+      olast++
+      continue
+    }
+    lastes++
+    ut.kuvert.push(...prov.kuvert)
+    ut.varningar.push(...prov.varningar)
+    if (lasning.ok) for (const r of lasning.rattningar) if (!ut.rattningar.includes(r)) ut.rattningar.push(r)
+  }
+  if (lastes > 0) ut.varningar.push('Text utanför kodblocken lästes också. Kontrollera att inget kommer med två gånger.')
+  if (olast > 0) ut.varningar.push('Det finns text utanför kodblocken som inte lästes.')
 }
 
 /** Slår ihop tolkningar av flera filer. */

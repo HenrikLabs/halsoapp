@@ -539,7 +539,7 @@ Ett recept som inte finns i biblioteket eller i samma import ger *fel* för den 
 
 Text som klistras in från en AI-chatt innehåller ofta mer än JSON. Appen gör så här, i ordning:
 
-1. Finns kodblock (```` ```json ... ``` ```` eller ```` ``` ... ``` ````) används innehållet i varje block.
+1. Finns kodblock (```` ```json ... ``` ```` eller ```` ``` ... ``` ````) används innehållet i varje block. Text utanför kodblocken som innehåller `{` eller `[` prövas också: går den att läsa tas den med och en varning säger ”Text utanför kodblocken lästes också”. Annars varnar appen: ”Det finns text utanför kodblocken som inte lästes”. Vanlig text runt blocken påverkar inget.
 2. Annars används texten från första `{` eller `[` till motsvarande sista `}` eller `]`.
 3. Går det inte att tolka görs försiktiga rättningar: typografiska citattecken (`” “`) blir raka, avslutande kommatecken före `}` och `]` tas bort. Rättningarna visas.
 4. Ser texten ut som radformatet tolkas den som dagslogg.

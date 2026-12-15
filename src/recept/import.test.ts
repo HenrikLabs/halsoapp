@@ -81,6 +81,28 @@ describe('tolerant tolkning', () => {
     expect(tolkaImporttext(lista).kuvert).toHaveLength(2)
   })
 
+  it('läser JSON utanför kodblocken också och säger det (B2)', () => {
+    const tio = Array.from({ length: 10 }, (_, i) => receptJson(`Testrätt ${i + 1}`))
+    const text = `Här är tio recept:\n${kuvert(tio)}\n\nOch ett till:\n\`\`\`json\n${kuvert([receptJson('Testrätt 11')])}\n\`\`\``
+    const t = tolkaImporttext(text)
+    expect(t.fel).toEqual([])
+    expect(t.kuvert.flatMap((k) => k.data)).toHaveLength(11)
+    expect(t.varningar).toContain('Text utanför kodblocken lästes också. Kontrollera att inget kommer med två gånger.')
+  })
+
+  it('varnar för text utanför kodblocken som inte går att läsa (B2)', () => {
+    const text = `Exempel: { "namn": trasig \n\`\`\`json\n${kuvert([receptJson('Ett')])}\n\`\`\``
+    const t = tolkaImporttext(text)
+    expect(t.fel).toEqual([])
+    expect(t.kuvert[0]?.data).toHaveLength(1)
+    expect(t.varningar).toContain('Det finns text utanför kodblocken som inte lästes.')
+  })
+
+  it('vanlig text utanför kodblocken ger ingen varning', () => {
+    const t = tolkaImporttext(`Här är receptet!\n\`\`\`json\n${kuvert([receptJson('Ett')])}\n\`\`\`\nSmaklig måltid!`)
+    expect(t.varningar).toEqual([])
+  })
+
   it('hittar JSON i löptext utan kodstaket', () => {
     const t = tolkaImporttext(`Varsågod: ${kuvert([receptJson('Ett')])} Hör av dig!`)
     expect(t.kuvert).toHaveLength(1)
