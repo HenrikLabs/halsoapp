@@ -202,7 +202,7 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
                 ))}
               </span>
               <span className={`remsdag-kcal siffror${r.medPlanerat ? ' svag' : ''}`} aria-hidden="true">
-                {/* ≈ och talet bryts isär hellre än att flyta in i grannen vid stor text */}
+                {/* ≈ står ovanför talet (se stil.css), så att talet får hela dagens bredd */}
                 {r.kcal !== null && <span>≈</span>}
                 {r.kcal !== null && <span>{formateraKcal(r.kcal)}</span>}
               </span>
