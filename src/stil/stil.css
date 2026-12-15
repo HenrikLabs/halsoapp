@@ -5726,3 +5726,19 @@ span.laga-bild {
     transition: none;
   }
 }
+
+/* Felskärmen vid start (B1) */
+.startfel .knapprad {
+  margin: var(--s-4) 0;
+}
+
+.teknisk-text {
+  margin: 0 0 var(--s-2);
+  padding: var(--s-3);
+  border-radius: var(--r-grupp);
+  background: var(--yta-hog);
+  font-size: var(--t-etikett);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
