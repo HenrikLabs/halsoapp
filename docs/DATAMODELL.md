@@ -159,6 +159,8 @@ Bilden ligger i två tabeller så att receptlistan bara behöver läsa de små m
 | `receptbild` | `receptId` | `bild` (data-URL, WebP eller JPEG, längsta sida 720 px), `bredd`, `hojd`, `bytes`, `kallfil` (filnamnet, eller null), `skapad`, `andrad` |
 | `receptminiatyr` | `receptId` | `bild` (data-URL, längsta sida 160 px), `bytes`, `skapad`, `andrad` |
 
+`bytes` är bildens egen storlek. Före version 0.12.0 sparade miniatyren bildens och miniatyrens storlek tillsammans, så *Lagring* räknar storleken ur själva bilddatan i båda tabellerna.
+
 - Högst en bild per recept. En ny bild ersätter den gamla.
 - Bilden sparas som text (data-URL) och följer därför med oförändrad i säkerhetskopian.
 - Duplicera kopierar bilden. Arkivera behåller den. Ett recept som ersätts vid import behåller den (samma id).

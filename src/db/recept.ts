@@ -5,6 +5,7 @@ import { unikKopianamn, type Receptskrivning } from '../recept/import'
 import { normaliseraNamn } from '../recept/sok'
 import { lasMeta, sattMeta, type StadigDatabas } from './databas'
 import type { Recept } from './typer'
+import { bytesIDataUrl } from '../recept/bildstorlek'
 
 export const META_EXEMPELDATA_BORTTAGEN = 'exempeldataBorttagen'
 export const META_EXEMPELRECEPT_SKAPADE = 'exempelreceptSkapade'
@@ -91,7 +92,7 @@ export async function sparaReceptbild(db: StadigDatabas, receptId: string, b: Ko
     const fore = await db.receptbild.get(receptId)
     const skapad = fore?.skapad ?? nu
     await db.receptbild.put({ receptId, bild: b.bild, bredd: b.bredd, hojd: b.hojd, bytes: b.bytes, kallfil: b.kallfil, skapad, andrad: nu })
-    await db.receptminiatyr.put({ receptId, bild: b.miniatyr, bytes: b.bytes + b.miniatyrBytes, skapad, andrad: nu })
+    await db.receptminiatyr.put({ receptId, bild: b.miniatyr, bytes: b.miniatyrBytes, skapad, andrad: nu })
   })
 }
 
@@ -102,10 +103,24 @@ export async function taBortReceptbild(db: StadigDatabas, receptId: string): Pro
   })
 }
 
-/** Antal bilder och ungefärlig storlek – läser bara miniatyrerna. */
+/**
+ * Antal bilder och hur mycket bilderna och miniatyrerna tar tillsammans (GRANSKNING.md, B6).
+ * Storleken räknas ur själva bilddatan, så den stämmer även för bilder från äldre versioner
+ * och säkerhetskopior, där fältet bytes inte alltid betydde samma sak.
+ */
 export async function bildstatistik(db: StadigDatabas): Promise<{ antal: number; bytes: number }> {
-  const miniatyrer = await db.receptminiatyr.toArray()
-  return { antal: miniatyrer.length, bytes: miniatyrer.reduce((s, m) => s + (m.bytes ?? 0), 0) }
+  let bytes = 0
+  let antal = 0
+  await db.transaction('r', [db.receptbild, db.receptminiatyr], async () => {
+    await db.receptbild.each((b) => {
+      antal++
+      bytes += bytesIDataUrl(b.bild)
+    })
+    await db.receptminiatyr.each((m) => {
+      bytes += bytesIDataUrl(m.bild)
+    })
+  })
+  return { antal, bytes }
 }
 
 /**

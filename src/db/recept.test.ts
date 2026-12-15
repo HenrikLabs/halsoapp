@@ -109,6 +109,15 @@ describe('recept i databasen', () => {
     expect(await bildstatistik(db)).toEqual({ antal: 0, bytes: 0 })
   })
 
+  it('Lagring räknar både bilder och miniatyrer, ur själva bilddatan (B6)', async () => {
+    const db = await nyDatabas()
+    const stor = `data:image/webp;base64,${'A'.repeat(4000)}` // 3 000 byte
+    const liten = `data:image/webp;base64,${'A'.repeat(400)}` // 300 byte
+    await db.receptbild.put({ receptId: 'r1', bild: stor, bredd: 720, hojd: 540, bytes: 1, kallfil: null, skapad: NU, andrad: NU })
+    await db.receptminiatyr.put({ receptId: 'r1', bild: liten, bytes: 1, skapad: NU, andrad: NU })
+    expect(await bildstatistik(db)).toEqual({ antal: 1, bytes: 3300 })
+  })
+
   it('importerar nya och ersatta recept i en transaktion och loggar en händelse', async () => {
     const db = await nyDatabas()
     await db.recept.put(FIKTIVT_RECEPT)
@@ -216,7 +225,7 @@ describe('fas 7d: ett recept ersätts vid import', () => {
     await sparaReceptbild(db, 'r1', ny, '2027-01-12T08:00:00+01:00')
     expect(await db.receptbild.count()).toBe(1)
     expect(await db.receptbild.get('r1')).toMatchObject({ bild: ny.bild, kallfil: 'testgratang-2.jpg', skapad: NU, andrad: '2027-01-12T08:00:00+01:00' })
-    expect(await db.receptminiatyr.get('r1')).toMatchObject({ bild: ny.miniatyr, bytes: 6 + BILD.miniatyrBytes })
+    expect(await db.receptminiatyr.get('r1')).toMatchObject({ bild: ny.miniatyr, bytes: BILD.miniatyrBytes })
   })
 
   it('bilden ligger kvar lokalt som data-URL och importen hämtar aldrig något från nätet', async () => {

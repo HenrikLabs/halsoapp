@@ -3913,6 +3913,21 @@ li:has(> .radlank:active),
   min-height: var(--tryckyta);
 }
 
+/* B5: på smala skärmar och med stor text hamnar portionsväljaren på en egen rad i stället för utanför skärmen */
+.receptsida .klisterrubrik {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.receptsida .klisterrubrik .sektionsrubrik {
+  min-width: 0;
+}
+
+.receptsida .klisterrubrik .stegare {
+  flex: none;
+  margin-left: auto;
+}
+
 .fotnot-over {
   margin: 0 var(--s-1) var(--s-2);
 }

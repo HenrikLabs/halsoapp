@@ -70,7 +70,8 @@ export function SparaSakerhetskopia({ db, onSparad, kompakt = false, children }:
         </div>
       )}
       <div className="knapprad">
-        <button type="button" className="knapp knapp-primar" disabled={arbetar} onClick={() => void exportera()}>
+        {/* B7: högst en fylld knapp – medan Dela nu visas är den här tonad */}
+        <button type="button" className={vantande?.kanDela ? 'knapp' : 'knapp knapp-primar'} disabled={arbetar} onClick={() => void exportera()}>
           {kompakt ? 'Spara nu' : 'Spara säkerhetskopia'}
         </button>
         {meddelande && (
