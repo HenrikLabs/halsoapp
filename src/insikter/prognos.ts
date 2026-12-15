@@ -21,11 +21,13 @@ export type Prognos =
 
 /** ”vecka 12–16 (mars–april)”, med år när perioden inte ligger i år. */
 export function periodtext(fran: Datum, till: Datum | null, idag: Datum): string {
-  const vf = isoVecka(fran).vecka
+  const iF = isoVecka(fran)
+  const vf = iF.vecka
   if (till === null) return `tidigast vecka ${vf} (${formateraManad(fran, fran.slice(0, 4) !== idag.slice(0, 4))})`
-  const vt = isoVecka(till).vecka
+  const iT = isoVecka(till)
   const [arF, arT] = [fran.slice(0, 4), till.slice(0, 4)]
-  const veckor = vf === vt && arF === arT ? `vecka ${vf}` : `vecka ${vf}–${vt}`
+  // Samma ISO-vecka (även när den går över ett årsskifte, S1) skrivs en gång.
+  const veckor = iF.vecka === iT.vecka && iF.ar === iT.ar ? `vecka ${vf}` : `vecka ${vf}–${iT.vecka}`
   let manader: string
   if (arF !== arT) manader = `${formateraManad(fran, true)}–${formateraManad(till, true)}`
   else {

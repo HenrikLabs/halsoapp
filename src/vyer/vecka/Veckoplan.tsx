@@ -24,7 +24,7 @@ import { Ikon, IkonPil, IkonPlus, IkonVanster } from '../../komponenter/Ikoner'
 import { Receptbild } from '../../komponenter/Illustration'
 import { Litentopp } from '../../komponenter/Litentopp'
 import { Markor, type Markorstatus } from '../../komponenter/Markor'
-import { formateraDatum, isoVecka, laggTillDagar, veckansMandag, type Datum } from '../../lib/datum'
+import { formateraDatum, isoVecka, laggTillDagar, veckansMandag, veckointervall, type Datum } from '../../lib/datum'
 import type { Planlage } from '../../plan/andringar'
 import { MALTIDSNAMN, fyllStandardvecka, kopieraVecka, maltidPa, type Plats } from '../../plan/maltider'
 import { atetSumma, dagsnaring, harPortionsstorlek, maltidsnaring, portionsstorlekText } from '../../plan/naring'
@@ -110,7 +110,7 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
   const allaPass = veckanspass ?? []
   const varit = dagar.filter((d) => d < idag)
   const kommande = dagar.filter((d) => d >= idag)
-  const rubrikUnder = `${formateraDatum(mandag, 'kort')} – ${formateraDatum(sondag, 'kort')}`
+  const rubrikUnder = veckointervall(mandag, idag)
 
   function hoppaTill(d: Datum) {
     if (d < idag) setUtfallda((u) => new Set(u).add(d))

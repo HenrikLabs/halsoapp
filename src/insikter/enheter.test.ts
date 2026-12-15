@@ -122,6 +122,8 @@ describe('prognos', () => {
     expect(periodtext('2027-12-20', '2028-01-17', '2027-11-01')).toBe('vecka 51–3 (december 2027–januari 2028)')
     expect(periodtext('2028-02-07', '2028-03-06', '2027-11-01')).toBe('vecka 6–10 (februari–mars 2028)')
     expect(periodtext('2027-03-22', null, '2027-01-10')).toBe('tidigast vecka 12 (mars)')
+    // S1: samma ISO-vecka över årsskiftet
+    expect(periodtext('2026-12-30', '2027-01-01', '2026-12-20')).toBe('vecka 53 (december 2026–januari 2027)')
   })
 })
 
