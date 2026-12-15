@@ -369,3 +369,4 @@ Alla är rena funktioner med tester.
 - `version` är filformatets version, `schemaversion` databasens.
 - Återställning: läs filen → migrera till aktuell schemaversion → förhandsgranska (antal poster per tabell, datumintervall) → bekräfta → ögonblicksbild av nuvarande data → ersätt.
 - Säkerhetskopior från en *nyare* version av appen avvisas med uppmaningen att uppdatera appen.
+- **Utan bilder** (från 0.12.0): användaren väljer *Med bilder* (förvalt) eller *Utan bilder* och ser storleken på båda innan kopian delas. En kopia utan bilder saknar tabellerna `receptbild` och `receptminiatyr` och har fältet `"bilder": false`. Filformatet är fortfarande version 1; kopior utan fältet har bilder. Återställs en kopia utan bilder behålls appens bilder för de recept som finns i kopian; bilder till andra recept tas bort. Förhandsgranskningen säger det.

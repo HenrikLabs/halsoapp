@@ -213,7 +213,7 @@ function Kopiasida({ db }: { db: StadigDatabas }) {
   return (
     <Undersida titel="Säkerhetskopia">
       <p className="brodtext">
-        All data finns bara i den här telefonen. Spara en säkerhetskopia varje vecka, till exempel i Google Drive. Receptbilderna följer med i kopian.
+        All data finns bara i den här telefonen. Spara en säkerhetskopia varje vecka, till exempel i Google Drive. Receptbilderna följer med, om du inte väljer Utan bilder.
       </p>
       <SparaSakerhetskopia db={db}>
         <button type="button" className="knapp knapp-tonal" onClick={() => filval.current?.click()}>
@@ -396,6 +396,11 @@ function Aterstallningsvy({
               </div>
             ))}
           {s.totalt === 0 && <p className="brodtext">Säkerhetskopian är tom.</p>}
+          {s.utanBilder && (
+            <p className="ruta ruta-info">
+              Kopian sparades utan receptbilder. Appens bilder behålls för recepten som finns i kopian. Bilder till andra recept tas bort.
+            </p>
+          )}
           {varningar.map((v) => (
             <p key={v} className="brodtext">
               {v}

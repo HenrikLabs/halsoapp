@@ -5825,3 +5825,18 @@ span.laga-bild {
   color: var(--text-svag);
   font-size: var(--t-etikett);
 }
+
+/* Säkerhetskopia med eller utan bilder (S16) */
+.kopia-val {
+  margin-top: var(--s-3);
+}
+
+.kopia-storlek {
+  margin: var(--s-2) 0 0;
+  color: var(--text-svag);
+  font-size: var(--t-etikett);
+}
+
+.obruten {
+  white-space: nowrap;
+}
