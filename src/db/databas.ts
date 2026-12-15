@@ -4,7 +4,7 @@
  */
 import { Dexie, type Table, type Transaction } from 'dexie'
 import { MIGRERINGAR, type Migrering, type Tabelldata } from './migreringar'
-import { sparaOgonblicksbild } from './ogonblicksbild'
+import { markeraOgonblicksbildKlar, rensaOgonblicksbilder, sparaOgonblicksbild } from './ogonblicksbild'
 import { SCHEMAVERSIONER, senasteVersion, type Schemaversion } from './schema'
 import type * as T from './typer'
 
@@ -90,20 +90,23 @@ export async function lasAllaTabeller(db: Dexie): Promise<Tabelldata> {
 
 /**
  * Öppnar databasen. Finns en äldre version sparas först en ögonblicksbild
- * av hela innehållet, och sedan körs migreringarna.
+ * av hela innehållet, och sedan körs migreringarna. Lyckas uppgraderingen markeras bilden
+ * som klar, och bilder som blev klara för mer än 30 dagar sedan tas bort (den senaste sparas alltid).
  */
 export async function oppnaDatabas(
   namn: string = DATABASNAMN,
   versioner: Schemaversion[] = SCHEMAVERSIONER,
   migreringar: Migrering[] = MIGRERINGAR,
+  nu: Date = new Date(),
 ): Promise<StadigDatabas> {
   const mal = senasteVersion(versioner).version
+  let bildId: number | null = null
   if (await Dexie.exists(namn)) {
     const befintlig = new Dexie(namn)
     try {
       await befintlig.open()
       if (befintlig.verno < mal) {
-        await sparaOgonblicksbild(namn, {
+        bildId = await sparaOgonblicksbild(namn, {
           orsak: 'fore-migrering',
           schemaversion: befintlig.verno,
           data: await lasAllaTabeller(befintlig),
@@ -115,6 +118,13 @@ export async function oppnaDatabas(
   }
   const db = new StadigDatabas(namn, versioner, migreringar)
   await db.open()
+  // Uppgraderingen lyckades. Städningen får aldrig hindra appen från att starta.
+  try {
+    if (bildId !== null) await markeraOgonblicksbildKlar(namn, bildId, nu)
+    await rensaOgonblicksbilder(namn, db.verno, nu)
+  } catch (fel) {
+    console.warn('Ögonblicksbilderna kunde inte städas', fel)
+  }
   return db
 }
 

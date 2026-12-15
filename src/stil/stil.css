@@ -5818,3 +5818,10 @@ span.laga-bild {
   align-items: center;
   line-height: 1.15;
 }
+
+/* Ögonblicksbilder under Lagring (S15) */
+.ogonblick-under {
+  display: block;
+  color: var(--text-svag);
+  font-size: var(--t-etikett);
+}

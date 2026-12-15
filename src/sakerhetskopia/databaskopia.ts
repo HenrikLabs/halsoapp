@@ -1,7 +1,7 @@
 /** Export och återställning mot databasen. */
 import { lasAllaTabeller, sattMeta, type StadigDatabas } from '../db/databas'
 import type { Tabelldata } from '../db/migreringar'
-import { sparaOgonblicksbild } from '../db/ogonblicksbild'
+import { markeraOgonblicksbildKlar, sparaOgonblicksbild } from '../db/ogonblicksbild'
 import { tidpunkt } from '../lib/datum'
 import { byggSakerhetskopia, type Sakerhetskopia } from './format'
 
@@ -25,12 +25,13 @@ export async function aterstallSakerhetskopia(db: StadigDatabas, kopia: Sakerhet
   if (kopia.schemaversion !== db.verno) {
     throw new Error('Säkerhetskopian måste migreras till databasens version innan den återställs.')
   }
-  await sparaOgonblicksbild(db.name, {
+  const bildId = await sparaOgonblicksbild(db.name, {
     orsak: 'fore-aterstallning',
     schemaversion: db.verno,
     data: await lasAllaTabeller(db),
   })
   await ersattAllt(db, kopia.data)
+  await markeraOgonblicksbildKlar(db.name, bildId)
 }
 
 async function ersattAllt(db: StadigDatabas, data: Tabelldata): Promise<void> {
