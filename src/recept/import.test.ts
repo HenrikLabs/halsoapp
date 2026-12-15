@@ -174,6 +174,22 @@ describe('validering av recept', () => {
     expect(v.varningar).toEqual(['80 portioner ser orimligt ut.', 'Näringen går inte ihop: Angivet 650 kcal, beräknat 497 kcal (+31 %).'])
   })
 
+  it('näring som inte kan kontrolleras ger en varning men stoppar inte (S6)', () => {
+    const v = ett(receptJson('Ett', { naringPerPortion: { kcal: 500, protein: 40 } }))
+    expect(v.recept).not.toBeNull()
+    expect(v.varningar).toEqual(['Näringen kan inte kontrolleras – något värde saknas.'])
+    const utan = ett(receptJson('Ett', { naringPerPortion: undefined }))
+    expect(utan.recept).not.toBeNull()
+    expect(utan.varningar).toEqual(['Näring saknas och sparas som okänd.'])
+  })
+
+  it('negativ tid: tydlig varning och okänt värde (S7)', () => {
+    const v = ett(receptJson('Ett', { aktivTidMin: -5, totalTidMin: 'snabbt' }))
+    expect(v.recept?.aktivTidMin).toBeNull()
+    expect(v.recept?.totalTidMin).toBeNull()
+    expect(v.varningar).toEqual(['Aktiv tid kan inte vara negativ och sparas som okänd.', 'Total tid ”snabbt” kan inte läsas och sparas som okänd.'])
+  })
+
   it('saknad näring är okänd, aldrig 0', () => {
     const v = ett(receptJson('Ett', { naringPerPortion: { kcal: 500 } }))
     expect(v.recept?.naringPerPortion).toEqual({ kcal: 500, protein: null, kolhydrater: null, fett: null, fiber: null })
@@ -281,6 +297,12 @@ describe('dubbletter', () => {
 })
 
 describe('dagslogg i JSON', () => {
+  it('en orimlig vikt i JSON stoppar posten (S8)', () => {
+    const { rader, fel } = samladeDagsloggar(tolkaImporttext(kuvert([{ datum: '2027-01-11', vikt: 800 }, { datum: '2027-01-12', vikt: 80.5 }], 'dagslogg')), '2027-01-20')
+    expect(rader.map((r) => r.datum)).toEqual(['2027-01-12'])
+    expect(fel.map((f) => f.orsak.replace(/\s/g, ' '))).toEqual(['Vikten 800,0 kg är orimlig (30–300 kg) och importeras inte.'])
+  })
+
   it('blir rader med vikt och steg och varnar för det som inte importeras än', () => {
     const { rader, fel } = dagsloggFranJson(
       [

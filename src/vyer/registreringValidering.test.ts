@@ -23,6 +23,11 @@ describe('registreringsformuläret', () => {
 
   it('orimlig vikt (t.ex. 8 i stället för 80) stoppas', () => {
     expect(tolkaFormular({ ...tomt, vikt: '8' }).ok).toBe(false)
+    // S8: samma gräns som importen, 30–300 kg
+    expect(tolkaFormular({ ...tomt, vikt: '29,9' }).ok).toBe(false)
+    expect(tolkaFormular({ ...tomt, vikt: '300,1' }).ok).toBe(false)
+    expect(tolkaFormular({ ...tomt, vikt: '30' }).ok).toBe(true)
+    expect(tolkaFormular({ ...tomt, vikt: '300' }).ok).toBe(true)
   })
 
   it('uppskattade steg märks som uppskattat', () => {

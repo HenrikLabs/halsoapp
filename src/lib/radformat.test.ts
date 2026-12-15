@@ -43,9 +43,18 @@ describe('tolkaRadformat', () => {
     expect(r.fel[5]?.orsak).toContain('rad 1')
   })
 
-  it('varnar för orimliga värden och framtida datum men tar med raden', () => {
-    const r = tolkaRadformat('2027-01-11;400;\n2027-01-12;;150000\n2027-01-25;80;', IDAG)
+  it('varnar för orimliga steg och framtida datum men tar med raden', () => {
+    const r = tolkaRadformat('2027-01-12;;150000\n2027-01-25;80;', IDAG)
     expect(r.fel).toEqual([])
-    expect(r.rader.map((x) => x.varningar.length)).toEqual([1, 1, 1])
+    expect(r.rader.map((x) => x.varningar.length)).toEqual([1, 1])
+  })
+
+  it('vikt under 30 eller över 300 kg stoppar raden (S8)', () => {
+    const r = tolkaRadformat('2027-01-08;30;\n2027-01-09;300;\n2027-01-10;29,9;\n2027-01-11;800;5000', IDAG)
+    expect(r.rader.map((x) => x.vikt)).toEqual([30, 300])
+    expect(r.fel.map((f) => [f.radnummer, f.orsak.replace(/\s/g, ' ')])).toEqual([
+      [3, 'Vikten 29,9 kg är orimlig (30–300 kg) och importeras inte.'],
+      [4, 'Vikten 800,0 kg är orimlig (30–300 kg) och importeras inte.'],
+    ])
   })
 })

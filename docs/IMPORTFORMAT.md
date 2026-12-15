@@ -394,7 +394,7 @@ Resultat: gratängen lagas en gång (ingredienser för 4 portioner på inköpsli
 | Fält | Krävs | Typ | null | Kommentar |
 |---|---|---|---|---|
 | `datum` | ja | datum | nej | En post per datum |
-| `vikt` | nej | tal > 0 | ja | kg, morgonvikt. Utanför 25–350 → varning. |
+| `vikt` | nej | tal 30–300 | ja | kg, morgonvikt. Utanför 30–300 → fel, raden importeras inte. |
 | `steg` | nej | heltal ≥ 0 | ja | Över 100 000 → varning |
 | `sovnTimmar` | nej | tal 0–24 | ja | Natten före `datum` |
 | `sovnKvalitet` | nej | heltal 1–5 | ja | |
@@ -518,13 +518,14 @@ Felen stannar så nära källan som möjligt. Resten av importen fungerar.
 
 - Beräknat: `4 × protein + 4 × kolhydrater + 9 × fett + 2 × fiber`.
 - Avviker `kcal` mer än 15 % från det beräknade visas en varning: ”Angivet 650 kcal, beräknat 500 kcal (+30 %)”.
-- Saknas något av värdena visas ”kan inte kontrolleras”. Importen stoppas aldrig av detta.
+- Saknas något av värdena visas ”Näringen kan inte kontrolleras – något värde saknas.” Saknas alla värden visas i stället ”Näring saknas och sparas som okänd.” Importen stoppas aldrig av detta.
 
 ### Rimliga intervall (utanför → varning)
 
+`vikt` utanför 30–300 kg är ett *fel*: raden importeras inte. Samma gräns gäller när vikten skrivs in i appen.
+
 | Fält | Intervall |
 |---|---|
-| `vikt` | 25–350 kg |
 | `steg` | 0–100 000 |
 | `sovnTimmar` | 0–24 |
 | Skalor | 1–5 (utanför → fel) |

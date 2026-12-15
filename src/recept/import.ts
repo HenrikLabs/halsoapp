@@ -4,7 +4,7 @@
  */
 import type { Ingrediens, Maltid, Naring, Naringsstatus, Portion, Recept, Skala, Tillagning } from '../db/typer'
 import { arGiltigtDatum, type Datum } from '../lib/datum'
-import { tolkaRadformat, type Radformatrad, type Radfel, STEGINTERVALL, VIKTINTERVALL } from '../lib/radformat'
+import { orimligVikt, tolkaRadformat, type Radformatrad, type Radfel, STEGINTERVALL, VIKTINTERVALL } from '../lib/radformat'
 import { formateraDecimal, tolkaDecimal } from '../lib/tal'
 import { bildfilVarning } from './bildfil'
 import { tolkaEnhet } from './enhet'
@@ -310,6 +310,8 @@ export function tolkaNaring(radata: unknown, varningar: string[]): Naring {
   }
   const rimlighet = rimlighetskontroll(naring)
   if (rimlighet.status === 'avviker') varningar.push(`Näringen går inte ihop: ${rimlighetstext(rimlighet)}`)
+  // IMPORTFORMAT.md, avsnitt 8 (S6). Stoppar aldrig importen.
+  else if (rimlighet.status === 'kanInteKontrolleras') varningar.push(rimlighetstext(rimlighet))
   return naring
 }
 
@@ -427,11 +429,16 @@ export function valideraRecept(radata: unknown, nummer: number, nu: string, nytt
   if (instruktioner.length === 0) fel.push('Instruktioner saknas.')
 
   const naring = tolkaNaring(radata.naringPerPortion, varningar)
+  if (radata.naringPerPortion === undefined || radata.naringPerPortion === null) varningar.push('Näring saknas och sparas som okänd.')
 
   const tid = (falt: 'aktivTidMin' | 'totalTidMin', etikett: string): number | null => {
     const v = tal(radata[falt])
-    if (Number.isNaN(v) || (v !== null && v < 0)) {
+    if (Number.isNaN(v)) {
       varningar.push(`${etikett} ”${String(radata[falt])}” kan inte läsas och sparas som okänd.`)
+      return null
+    }
+    if (v !== null && v < 0) {
+      varningar.push(`${etikett} kan inte vara negativ och sparas som okänd.`)
       return null
     }
     return v
@@ -745,7 +752,8 @@ export function dagsloggFranJson(poster: readonly unknown[], idag: Datum): { rad
     const ignorerade = DAGSLOGG_IGNORERAS.filter((f) => p[f] !== undefined && p[f] !== null)
     if (ignorerade.length > 0) varningar.push(`Importeras inte än: ${ignorerade.join(', ')}.`)
     if (vikt === null && steg === null) return nyttFel(ignorerade.length > 0 ? `Bara ${ignorerade.join(', ')} – det importeras inte än.` : 'Posten saknar både vikt och steg.')
-    if (vikt !== null && (vikt < VIKTINTERVALL.min || vikt > VIKTINTERVALL.max)) varningar.push(`Vikten ${formateraDecimal(vikt)} kg ser orimlig ut.`)
+    if (vikt !== null && (vikt < VIKTINTERVALL.min || vikt > VIKTINTERVALL.max)) return nyttFel(orimligVikt(vikt))
+
     if (steg !== null && steg > STEGINTERVALL.max) varningar.push(`${formateraDecimal(steg, 0)} steg ser orimligt ut.`)
     if (datum > idag) varningar.push('Datumet ligger i framtiden.')
     sett.add(datum)

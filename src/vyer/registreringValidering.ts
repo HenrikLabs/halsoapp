@@ -1,6 +1,7 @@
 /** Kontroll av registreringsformuläret. Rena funktioner, testade. */
 import type { Dagsloggfalt } from '../db/dagslogg'
 import type { Dagslogg, Skala } from '../db/typer'
+import { VIKTINTERVALL } from '../lib/radformat'
 import { formateraDecimal, tolkaDecimal } from '../lib/tal'
 
 /** Formulärets textfält. Skalor och val är redan typade. */
@@ -40,8 +41,8 @@ export function formularFran(logg: Partial<Dagslogg> | undefined): Dagsformular 
 export function tolkaFormular(f: Dagsformular): Formulartolkning {
   const fel: Formularfel = {}
   const vikt = tolkaDecimal(f.vikt)
-  if (!vikt.ok || (vikt.varde !== null && (vikt.varde < 25 || vikt.varde > 350))) {
-    fel.vikt = 'Skriv vikten i kilo, t.ex. 80,4.'
+  if (!vikt.ok || (vikt.varde !== null && (vikt.varde < VIKTINTERVALL.min || vikt.varde > VIKTINTERVALL.max))) {
+    fel.vikt = `Skriv vikten i kilo, t.ex. 80,4 (${VIKTINTERVALL.min}–${VIKTINTERVALL.max} kg).`
   }
   const steg = tolkaDecimal(f.steg)
   if (!steg.ok || (steg.varde !== null && (!Number.isInteger(steg.varde) || steg.varde < 0 || steg.varde > 100_000))) {
