@@ -11,6 +11,21 @@ export interface Nyhet {
 
 export const NYHETER: readonly Nyhet[] = [
   {
+    version: '0.12.0',
+    datum: '2026-12-15',
+    punkter: [
+      'Rättelser efter granskningen. Viktigast: appen startar nu även när den uppdateras flera versioner på en gång.',
+      'Går appen ändå inte att starta finns knappen Spara en kopia av min data, som sparar en vanlig säkerhetskopia.',
+      'Säkerhetskopia: välj Med bilder eller Utan bilder och se storleken innan du delar. Utan bilder behålls telefonens bilder vid återställning.',
+      'Lagring visar appens egna kopior (ögonblicksbilder). De tas bort 30 dagar efter en lyckad uppdatering, men den senaste sparas alltid.',
+      'Förslag räknas om mot ditt nuvarande mål när du godkänner dem. Golvet för energimålet är lägst 1 500 kcal.',
+      'All näring från måltider visas med ≈, i Vecka, veckorapporten, Idag och Insikter.',
+      'Import: vikt under 30 eller över 300 kg tas inte in, och samma gräns gäller i morgonregistreringen. Text utanför kodblock läses också.',
+      'Inköpslistan visar 1 kg i stället för 1 000 g, ”1,25 l” och avrundar styck uppåt (½ st i stället för ¼ st).',
+      'Registrera morgonen visas alltid när dagens vikt saknas. Vecka och menyn får plats på smala skärmar och med stor text.',
+    ],
+  },
+  {
     version: '0.11.0',
     datum: '2026-12-14',
     punkter: [
