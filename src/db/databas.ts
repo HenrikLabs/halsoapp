@@ -52,17 +52,26 @@ export class StadigDatabas extends Dexie {
     for (const v of versioner) {
       const version = this.version(v.version).stores(v.tabeller)
       const steg = migreringar.find((m) => m.till === v.version)
-      if (steg) version.upgrade((tx) => korMigrering(tx, steg))
+      const tabeller = Object.keys(v.tabeller)
+      if (steg) version.upgrade((tx) => korMigrering(tx, steg, tabeller))
     }
   }
 }
 
-/** Kör en ren migrering inne i Dexies uppgraderingstransaktion. */
-async function korMigrering(tx: Transaction, steg: Migrering): Promise<void> {
+/**
+ * Kör en ren migrering inne i Dexies uppgraderingstransaktion.
+ *
+ * Läser och skriver bara `tabeller` – de som finns i *den här* versionens schema. Transaktionen
+ * (`tx.storeNames`) omfattar alla tabeller i den senaste versionen, också sådana som en senare
+ * version skapar och som inte finns än när en databas hoppar över versioner (GRANSKNING.md, K1).
+ * Bara tabeller som migreringen ändrat skrivs om; orörda tabeller är samma lista som förut.
+ */
+async function korMigrering(tx: Transaction, steg: Migrering, tabeller: readonly string[]): Promise<void> {
   const data: Tabelldata = {}
-  for (const namn of tx.storeNames) data[namn] = await tx.table(namn).toArray()
+  for (const namn of tabeller) data[namn] = await tx.table(namn).toArray()
   const migrerad = steg.migrera(data)
-  for (const namn of tx.storeNames) {
+  for (const namn of tabeller) {
+    if (migrerad[namn] === data[namn]) continue
     const tabell = tx.table(namn)
     await tabell.clear()
     const poster = migrerad[namn]

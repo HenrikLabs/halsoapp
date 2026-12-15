@@ -56,7 +56,7 @@ Kräver Node 22.
 - `src/komponenter` – återanvändbara komponenter
 - `src/test` – uppenbart påhittad testdata
 
-**Ny schemaversion:** lägg till en post i `src/db/schema.ts`, en migrering i `src/db/migreringar.ts` och ett test som migrerar data från föregående version (se `src/db/databas.test.ts`).
+**Ny schemaversion:** lägg till en post i `src/db/schema.ts`, en migrering i `src/db/migreringar.ts` och ett test som migrerar data från föregående version (se `src/db/databas.test.ts`). En ny tabell får påhittade poster i `src/test/fiktivaTabeller.ts`; då testar `src/db/uppgradering.test.ts` automatiskt att varje äldre version öppnas direkt med det nya schemat. En migrering läser och skriver bara tabellerna i sin egen versions schema.
 
 ## Regler som inte får brytas
 
