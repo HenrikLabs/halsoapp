@@ -1,6 +1,6 @@
 /** Förslag och gränser (INSIKTER 5 och 7). All data är påhittad. */
 import { describe, expect, it } from 'vitest'
-import { naringsmal } from '../db/program'
+import { naringsmal, sattNaringsmal } from '../db/program'
 import type { Forslag, Program } from '../db/typer'
 import { laggTillDagar } from '../lib/datum'
 import { omvand } from '../plan/andringar'
@@ -141,7 +141,7 @@ describe('gränser: golv, maxtakt och protein', () => {
       }
       if (f.sort === 'intag' && i.takt.ok) expect(i.takt.procentPerVecka).toBeGreaterThan(-1)
       const program = i.program as Program
-      const g = godkann(nyPost(f, id(), IDAG, NU), [program], IDAG, NU, id)
+      const g = godkann(nyPost(f, id(), IDAG, NU), [program], IDAG, NU, id, golv)
       const efter = g.andringar.filter((a) => a.tabell === 'program').map((a) => a.efter as Program)
       for (const p of efter) {
         const fore = naringsmal(program, IDAG).protein
@@ -192,7 +192,7 @@ describe('godkänna och utvärdera', () => {
     const utkast = foreslaa(i, 1500)
     if (!utkast) throw new Error('inget förslag')
     const f = nyPost(utkast, id(), IDAG, NU)
-    const g = godkann(f, [program], IDAG, NU, id)
+    const g = godkann(f, [program], IDAG, NU, id, 1500)
     const nytt = g.andringar.find((a) => a.tabell === 'program')?.efter as Program
     expect(naringsmal(nytt, IDAG).kcal).toEqual({ min: 1850, max: 2050 })
     expect(naringsmal(nytt, laggTillDagar(IDAG, -1)).kcal).toEqual({ min: 2000, max: 2200 })
@@ -206,7 +206,7 @@ describe('godkänna och utvärdera', () => {
     const program = i.program as Program
     const utkast = foreslaa(i, 1500)
     if (!utkast) throw new Error('inget förslag')
-    const g = godkann(nyPost(utkast, id(), IDAG, NU), [program], IDAG, NU, id)
+    const g = godkann(nyPost(utkast, id(), IDAG, NU), [program], IDAG, NU, id, 1500)
     const [gammalt, nytt] = g.andringar.filter((a) => a.tabell === 'program').map((a) => a.efter as Program)
     expect(gammalt?.slutdatum).toBe(laggTillDagar(IDAG, -1))
     expect(nytt?.typ).toBe('stabilisering')
@@ -215,6 +215,64 @@ describe('godkänna och utvärdera', () => {
     expect(naringsmal(nytt ?? null, IDAG).protein).toEqual({ min: 140, max: null })
     const steg = utkast.andring?.steg ?? []
     for (const s of steg) expect(naringsmal(nytt ?? null, s.fran).kcal).toEqual(s.kcal)
+  })
+
+  describe('räknas om mot nuvarande mål och golv när det godkänns (B3)', () => {
+    const i = insikter(langsam)
+    const program = i.program as Program
+    const utkast = foreslaa(i, 1500)
+    if (!utkast) throw new Error('inget förslag')
+    const f = nyPost(utkast, 'forslag-b3', IDAG, NU)
+    const senare = laggTillDagar(IDAG, 7)
+    const programEfter = (g: ReturnType<typeof godkann>) => g.andringar.find((a) => a.tabell === 'program')?.efter as Program | undefined
+
+    it('oförändrat mål och golv: som förslaget, utan omräkning', () => {
+      const g = godkann(f, [program], senare, NU, id, 1500)
+      expect(naringsmal(programEfter(g) ?? null, senare).kcal).toEqual({ min: 1850, max: 2050 })
+      expect(g.text.replace(/\s/g, ' ')).toBe('Energimålet är nu 1 850–2 050 kcal/dag.')
+    })
+
+    it('höjt golv: sänkningen stannar vid golvet', () => {
+      const g = godkann(f, [program], senare, NU, id, 1900)
+      expect(naringsmal(programEfter(g) ?? null, senare).kcal).toEqual({ min: 1900, max: 2100 })
+      expect(g.text).toMatch(/^Förslaget räknades om mot ditt nuvarande mål\. /)
+      const sparat = g.andringar.find((a) => a.tabell === 'forslag')?.efter as Forslag
+      expect(sparat.status).toBe('godkant')
+      expect(sparat.andring?.steg[0]?.kcal).toEqual({ min: 1900, max: 2100 })
+    })
+
+    it('golvet så högt att ändringen blir under 50 kcal: inget ändras och förslaget blir inaktuellt', () => {
+      const g = godkann(f, [program], senare, NU, id, 1960)
+      expect(programEfter(g)).toBeUndefined()
+      expect((g.andringar[0]?.efter as Forslag).status).toBe('inaktuellt')
+      expect(g.text).toBe('Förslaget stämmer inte längre med ditt nuvarande mål. Inget ändrades.')
+    })
+
+    it('målet ändrat för hand efter förslaget: samma sänkning från det nya målet', () => {
+      const andrat = sattNaringsmal(program, 'kcal', { min: 1800, max: 2000 }, laggTillDagar(IDAG, 2), id, NU)
+      const g = godkann(f, [andrat], senare, NU, id, 1500)
+      expect(naringsmal(programEfter(g) ?? null, senare).kcal).toEqual({ min: 1650, max: 1850 })
+      expect(g.text.replace(/\s/g, ' ')).toBe('Förslaget räknades om mot ditt nuvarande mål. Energimålet är nu 1 650–1 850 kcal/dag.')
+      const sparat = g.andringar.find((a) => a.tabell === 'forslag')?.efter as Forslag
+      expect(sparat.andring?.kcalFore).toEqual({ min: 1800, max: 2000 })
+    })
+
+    it('stabilisering som godkänns en vecka senare börjar i dag och utgår från dagens mål', () => {
+      const si = insikter({ ...langsam, malvikt: 96, vikt: jamn(100, -0.5) })
+      const sprogram = si.program as Program
+      const sutkast = foreslaa(si, 1500)
+      if (sutkast?.sort !== 'starta_stabilisering') throw new Error('inget stabiliseringsförslag')
+      const sf = nyPost(sutkast, 'forslag-stab', IDAG, NU)
+      const andrat = sattNaringsmal(sprogram, 'kcal', { min: 1900, max: 2100 }, laggTillDagar(IDAG, 1), id, NU)
+      const g = godkann(sf, [andrat], senare, NU, id, 1500)
+      const sparat = g.andringar.find((a) => a.tabell === 'forslag')?.efter as Forslag
+      const steg = sparat.andring?.steg ?? []
+      expect(steg[0]?.fran).toBe(senare)
+      steg.forEach((s, n) => expect(s.fran).toBe(laggTillDagar(senare, 7 * n)))
+      expect(steg.at(-1)?.kcal).toEqual(sutkast.andring?.steg.at(-1)?.kcal)
+      expect(sparat.andring?.kcalFore).toEqual({ min: 1900, max: 2100 })
+      expect(g.text).toBe('Förslaget räknades om mot ditt nuvarande mål. Stabiliseringen har startat.')
+    })
   })
 
   it('utvärderas 21 dagar efter godkännandet, eller säger att underlaget är för svagt', () => {

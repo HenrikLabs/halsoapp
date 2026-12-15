@@ -318,8 +318,45 @@ export interface Godkannande {
   text: string
 }
 
+const sammaIntervall = (a: Malintervall | null, b: Malintervall | null) => (a?.min ?? null) === (b?.min ?? null) && (a?.max ?? null) === (b?.max ?? null)
+
+export interface Omrakning {
+  /** Energimålet i dag, som ändringen nu bygger på. */
+  kcalFore: Malintervall | null
+  steg: Energisteg[]
+  /** Energimålet har ändrats sedan förslaget skapades. */
+  omraknad: boolean
+}
+
+/**
+ * Räknar om ett ändringsförslag mot programmets energimål i dag och golvet i dag (GRANSKNING.md, B3).
+ * Sänk/höj: samma ändring i kcal läggs på dagens mål, och en sänkning går aldrig under golvet.
+ * Stabilisering: upptrappningen räknas om från dagens mål mot samma slutvärde, med start i dag.
+ * null = förslaget stämmer inte längre (ändringen skulle bli under 50 kcal, eller målet saknas).
+ */
+export function raknaOm(f: Forslag, program: Program, idag: Datum, golv: number): Omrakning | null {
+  if (!f.andring) return null
+  const nu = naringsmal(program, idag).kcal
+  const omraknad = !sammaIntervall(nu, f.andring.kcalFore)
+  if (f.sort === 'starta_stabilisering') {
+    const slut = energimitt(f.andring.steg.at(-1)?.kcal ?? null)
+    if (slut === null) return null
+    return { kcalFore: nu, steg: upptrappning(nu, slut, idag), omraknad }
+  }
+  const forsta = f.andring.steg[0]
+  const fore = energimitt(f.andring.kcalFore)
+  const efter = energimitt(forsta?.kcal ?? null)
+  if (!forsta || nu === null || fore === null || efter === null) return null
+  const andring = efter - fore
+  const ny = f.sort === 'intag' ? sankning(nu, golv, -andring) : okning(nu, andring, Number.POSITIVE_INFINITY)
+  if (!ny) return null
+  return { kcalFore: nu, steg: [{ fran: idag, kcal: ny }], omraknad: omraknad || !sammaIntervall(ny, forsta.kcal) }
+}
+
 /**
  * Ändringarna när ett förslag godkänns (för Ångra). Tips ändrar inget utom förslaget.
+ * Ändringsförslag räknas först om mot dagens energimål och golv (raknaOm). Stämmer förslaget inte
+ * längre ändras inget mål och förslaget blir inaktuellt.
  * Intag: energimålet från i dag via sattNaringsmal – proteinmålet rörs aldrig.
  * Starta stabilisering: det gamla programmet slutar i går och ett nytt stabiliseringsprogram
  * börjar i dag med samma målvikt, protein- och stegmål, och energin i steg vecka för vecka.
@@ -330,12 +367,24 @@ export function godkann(
   idag: Datum,
   nu: string,
   nyttId: () => string,
+  golv: number,
 ): Godkannande {
-  const efterForslag = besvaraPost(f, 'godkant', idag, nu)
-  const andringar: Andring[] = [{ tabell: 'forslag', nyckel: f.id, fore: f, efter: efterForslag }]
   const handelse = (typ: string, text: string): Handelse => ({ id: nyttId(), tidpunkt: nu, datum: idag, typ, text })
   const program = f.andring ? allaProgram.find((p) => p.id === f.andring?.programId) : undefined
-  if (!f.andring || !program) return { andringar, text: 'Uppfattat.' }
+  if (!f.andring || !program) {
+    return { andringar: [{ tabell: 'forslag', nyckel: f.id, fore: f, efter: besvaraPost(f, 'godkant', idag, nu) }], text: 'Uppfattat.' }
+  }
+  const omrakning = raknaOm(f, program, idag, golv)
+  if (!omrakning) {
+    return {
+      andringar: [{ tabell: 'forslag', nyckel: f.id, fore: f, efter: besvaraPost(f, 'inaktuellt', idag, nu) }],
+      text: 'Förslaget stämmer inte längre med ditt nuvarande mål. Inget ändrades.',
+    }
+  }
+  const andring = { ...f.andring, kcalFore: omrakning.kcalFore, steg: omrakning.steg }
+  const efterForslag: Forslag = { ...besvaraPost(f, 'godkant', idag, nu), andring }
+  const andringar: Andring[] = [{ tabell: 'forslag', nyckel: f.id, fore: f, efter: efterForslag }]
+  const omraknadText = omrakning.omraknad ? 'Förslaget räknades om mot ditt nuvarande mål. ' : ''
 
   if (f.sort === 'starta_stabilisering') {
     const slut = program.startdatum !== null && program.startdatum >= idag ? idag : laggTillDagar(idag, -1)
@@ -346,7 +395,7 @@ export function godkann(
       return m ? [{ ...m, id: nyttId(), fran: null }] : []
     })
     nytt = { ...nytt, mal: behall }
-    f.andring.steg.forEach((s, n) => {
+    andring.steg.forEach((s, n) => {
       nytt = sattNaringsmal(nytt, 'kcal', s.kcal, n === 0 ? idag : s.fran, nyttId, nu)
     })
     andringar.push(
@@ -355,20 +404,19 @@ export function godkann(
     )
     for (const h of [
       handelse('program', `Avslutat program: ${program.namn}`),
-      handelse('program', `Nytt program: Stabilisering (förslag godkänt). Energimål: ${stegtext(f.andring.steg)}.`),
+      handelse('program', `Nytt program: Stabilisering (förslag godkänt${omrakning.omraknad ? ', omräknat' : ''}). Energimål: ${stegtext(andring.steg)}.`),
     ]) {
       andringar.push({ tabell: 'handelse', nyckel: h.id, fore: undefined, efter: h })
     }
-    return { andringar, text: 'Stabiliseringen har startat.' }
+    return { andringar, text: `${omraknadText}Stabiliseringen har startat.` }
   }
 
-  const steg = f.andring.steg[0]
+  const steg = andring.steg[0]
   if (!steg) return { andringar, text: 'Uppfattat.' }
-  const fore = naringsmal(program, idag).kcal
   const efter = sattNaringsmal(program, 'kcal', steg.kcal, idag, nyttId, nu)
-  const h = handelse('mal', `Ändrat mål: energi ${maltext('kcal', steg.kcal)} (tidigare ${maltext('kcal', fore)}) – förslag godkänt`)
+  const h = handelse('mal', `Ändrat mål: energi ${maltext('kcal', steg.kcal)} (tidigare ${maltext('kcal', omrakning.kcalFore)}) – förslag godkänt${omrakning.omraknad ? ', omräknat' : ''}`)
   andringar.push({ tabell: 'program', nyckel: program.id, fore: program, efter }, { tabell: 'handelse', nyckel: h.id, fore: undefined, efter: h })
-  return { andringar, text: `Energimålet är nu ${maltext('kcal', steg.kcal)}.` }
+  return { andringar, text: `${omraknadText}Energimålet är nu ${maltext('kcal', steg.kcal)}.` }
 }
 
 /* ---------- Utvärdering ---------- */

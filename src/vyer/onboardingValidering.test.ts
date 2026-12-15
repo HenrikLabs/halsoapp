@@ -50,9 +50,9 @@ describe('målvikt, band och golv', () => {
   })
 
   it('golvet är ett heltal inom gränserna', () => {
-    expect(valideraGolv('1600', 800, 4000)).toEqual({ ok: true, varde: 1600 })
-    expect(valideraGolv('', 800, 4000).ok).toBe(false)
-    expect(valideraGolv('700', 800, 4000).ok).toBe(false)
-    expect(valideraGolv('1500,5', 800, 4000).ok).toBe(false)
+    expect(valideraGolv('1600', 1500, 4000)).toEqual({ ok: true, varde: 1600 })
+    expect(valideraGolv('', 1500, 4000).ok).toBe(false)
+    expect(valideraGolv('1400', 1500, 4000)).toEqual({ ok: false, fel: 'Golvet ska vara ett heltal mellan 1\u00a0500 och 4\u00a0000 kcal.' })
+    expect(valideraGolv('1500,5', 1500, 4000).ok).toBe(false)
   })
 })

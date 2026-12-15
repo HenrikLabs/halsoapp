@@ -1,6 +1,6 @@
 /** Kontroll av uppgifterna i första starten. Rena funktioner, testade. */
 import { arGiltigtDatum, dagarMellan } from '../lib/datum'
-import { tolkaDecimal } from '../lib/tal'
+import { formateraHeltal, tolkaDecimal } from '../lib/tal'
 
 export interface Profiluppgifter {
   langdCm: number | null
@@ -25,7 +25,7 @@ export function valideraBand(text: string): Resultat<number | null> {
 export function valideraGolv(text: string, min: number, max: number): Resultat<number> {
   const v = tolkaDecimal(text)
   if (!v.ok || v.varde === null || !Number.isInteger(v.varde) || v.varde < min || v.varde > max) {
-    return { ok: false, fel: `Golvet ska vara ett heltal mellan ${min} och ${max} kcal.` }
+    return { ok: false, fel: `Golvet ska vara ett heltal mellan ${formateraHeltal(min)} och ${formateraHeltal(max)} kcal.` }
   }
   return { ok: true, varde: v.varde }
 }

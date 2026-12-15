@@ -120,7 +120,7 @@ function Forslagsformular({ db, sparat, iBlad }: { db: StadigDatabas; sparat: In
       <label className="falt">
         <span className="falt-etikett">Golv för energimålet (kcal per dag)</span>
         <input className="inmatning siffror" inputMode="numeric" autoComplete="off" value={golv} onChange={(e) => setGolv(e.target.value)} />
-        <span className="falt-hjalp">Förslag sänker aldrig energimålet under golvet. Förval 1500.</span>
+        <span className="falt-hjalp">Förslag sänker aldrig energimålet under golvet. Lägst 1 500, som också är förvalet.</span>
       </label>
       <Val
         etikett="Milstolpar"
