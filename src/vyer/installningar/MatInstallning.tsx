@@ -10,7 +10,7 @@ import { Blad } from '../../komponenter/Blad'
 import { IkonPlus, IkonTillbaka } from '../../komponenter/Ikoner'
 import { Val } from '../../komponenter/Val'
 import { idag, tidpunkt } from '../../lib/datum'
-import { formateraKcal, formateraProtein } from '../../lib/tal'
+import { formateraKcal, formateraProtein, ungefar } from '../../lib/tal'
 import { lasExtravarden, lasTaggregler, sparaExtravarden, sparaTaggregler } from '../../db/intag'
 import { ALKOHOLDRYCKER, ALKOHOL_NAMN, EXTRASTORLEKAR, EXTRASTORLEK_NAMN } from '../../plan/extra'
 import { MALTIDSNAMN, MALTIDSTYPER, andraEgenMaltid, egenMaltidAnvandBakat } from '../../plan/maltider'
@@ -102,8 +102,8 @@ export function MatInstallning({ db }: { db: StadigDatabas }) {
                   <span className="varningstext">Näring saknas</span>
                 ) : (
                   <span className="listrad-varden siffror">
-                    <span>{formateraKcal(s.naring.kcal)} kcal</span>
-                    <small className="svag">{formateraProtein(s.naring.protein)} g protein</small>
+                    <span>≈ {formateraKcal(s.naring.kcal)} kcal</span>
+                    <small className="svag">{ungefar(formateraProtein(s.naring.protein))} g protein</small>
                   </span>
                 )}
               </button>

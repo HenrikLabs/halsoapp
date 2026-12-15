@@ -2,6 +2,8 @@
 
 Gjord 2026-12-14. Ingen kod är ändrad. All testdata är påhittad: 60 recept som heter ”Testrätt 01–60”, ett halvår loggar (juni–januari) för en påhittad person, och färgfält med brus i stället för riktiga foton. Skript och tester som användes ligger utanför repot.
 
+> **Status 2026-12-15:** Alla fynd utom S14 är rättade i 0.12.0 (fas 8a). S14 görs inte nu. Besluten står i `BESLUT.md`.
+
 Så här granskades appen:
 
 - Alla befintliga tester: 686 tester i 57 filer går igenom. Lint är ren. Bygget fungerar.
@@ -16,23 +18,23 @@ Så här granskades appen:
 
 ## Sammanfattning av fynden
 
-| Nr | Allvar | Kort |
-|----|--------|------|
-| K1 | Kritiskt | Appen startar inte om databasen ska uppgraderas flera versioner på en gång |
-| B1 | Bör rättas | Felskärmen vid start ger ingen väg att rädda data |
-| B2 | Bör rättas | Import: text utanför kodblock ignoreras utan besked |
-| B3 | Bör rättas | Ett gammalt förslag kan godkännas fast golv eller mål har ändrats |
-| B4 | Bör rättas | Golvet för kalorier kan sättas så lågt som 800 kcal |
-| B5 | Bör rättas | Receptsidan: plusknappen för portioner hamnar utanför skärmen på smala telefoner |
-| B6 | Bör rättas | Lagring visar bara miniatyrernas storlek, inte bildernas |
-| B7 | Bör rättas | Två fyllda knappar samtidigt när säkerhetskopian ska delas |
-| S1–S16 | Småsak | Se listan längre ner |
+| Nr | Allvar | Kort | Status |
+|----|--------|------|--------|
+| K1 | Kritiskt | Appen startar inte om databasen ska uppgraderas flera versioner på en gång | Rättat i 0.12.0 |
+| B1 | Bör rättas | Felskärmen vid start ger ingen väg att rädda data | Rättat i 0.12.0 |
+| B2 | Bör rättas | Import: text utanför kodblock ignoreras utan besked | Rättat i 0.12.0 |
+| B3 | Bör rättas | Ett gammalt förslag kan godkännas fast golv eller mål har ändrats | Rättat i 0.12.0 |
+| B4 | Bör rättas | Golvet för kalorier kan sättas så lågt som 800 kcal | Rättat i 0.12.0 |
+| B5 | Bör rättas | Receptsidan: plusknappen för portioner hamnar utanför skärmen på smala telefoner | Rättat i 0.12.0 |
+| B6 | Bör rättas | Lagring visar bara miniatyrernas storlek, inte bildernas | Rättat i 0.12.0 |
+| B7 | Bör rättas | Två fyllda knappar samtidigt när säkerhetskopian ska delas | Rättat i 0.12.0 |
+| S1–S16 | Småsak | Se listan längre ner | Rättat i 0.12.0, utom S14 |
 
 ---
 
 ## Kritiskt
 
-### K1. Appen startar inte när databasen hoppar över en version
+### K1. Appen startar inte när databasen hoppar över en version – rättat i 0.12.0
 
 **Var:** `src/db/databas.ts`, funktionen `korMigrering` (rad 63–65).
 
@@ -61,7 +63,7 @@ De befintliga testerna uppgraderar bara ett steg i taget, därför syns inte fel
 
 ## Bör rättas
 
-### B1. Felskärmen vid start ger ingen väg ut
+### B1. Felskärmen vid start ger ingen väg ut – rättat i 0.12.0
 
 **Var:** startfelet i `src/app/App.tsx`.
 
@@ -69,7 +71,7 @@ De befintliga testerna uppgraderar bara ett steg i taget, därför syns inte fel
 
 **Förslag:** Visa en knapp ”Spara en kopia av min data” som läser databasen eller den senaste ögonblicksbilden direkt (utan Dexie-schemat) och sparar den som säkerhetskopia. Visa också felets tekniska text i en hopfälld ruta som går att kopiera.
 
-### B2. Import: JSON utanför kodblock försvinner utan besked
+### B2. Import: JSON utanför kodblock försvinner utan besked – rättat i 0.12.0
 
 **Var:** `src/recept/import.ts`, `tolkaImporttext` (rad 159–160).
 
@@ -79,7 +81,7 @@ De befintliga testerna uppgraderar bara ett steg i taget, därför syns inte fel
 
 **Förslag:** Om det finns text utanför kodblocken som ser ut som JSON (`{` eller `[`), läs den också eller visa en varning: ”Det finns text utanför kodblocken som inte lästes”.
 
-### B3. Ett gammalt förslag kan godkännas fast läget har ändrats
+### B3. Ett gammalt förslag kan godkännas fast läget har ändrats – rättat i 0.12.0
 
 **Var:** `src/insikter/forslag.ts`, `godkann` (rad 327), anropas från `src/db/forslag.ts`, `godkannForslag`.
 
@@ -87,7 +89,7 @@ De befintliga testerna uppgraderar bara ett steg i taget, därför syns inte fel
 
 **Förslag:** I `godkann`: räkna om mot programmets nuvarande mål och golv. Om förslaget inte längre stämmer: visa ”Förslaget bygger på gamla värden” och erbjud ett nytt.
 
-### B4. Golvet för kalorier kan sättas till 800 kcal
+### B4. Golvet för kalorier kan sättas till 800 kcal – rättat i 0.12.0
 
 **Var:** `src/insikter/installningar.ts`, `GOLV_MIN = 800`.
 
@@ -95,7 +97,7 @@ De befintliga testerna uppgraderar bara ett steg i taget, därför syns inte fel
 
 **Förslag:** Höj `GOLV_MIN` (till exempel 1 200), eller visa en tydlig text under 1 500 kcal: ”Under 1 500 kcal bör du prata med vården”. Logga beslutet i `docs/BESLUT.md`.
 
-### B5. Receptsidan: portionsknappen hamnar utanför skärmen
+### B5. Receptsidan: portionsknappen hamnar utanför skärmen – rättat i 0.12.0
 
 **Var:** `src/vyer/recept/Receptsida.tsx` rad 240 (`.stegare` i den klistrade rubriken ”Ingredienser”).
 
@@ -105,7 +107,7 @@ De befintliga testerna uppgraderar bara ett steg i taget, därför syns inte fel
 
 **Förslag:** Låt rubriken radbrytas (`flex-wrap`) eller lägg portionsväljaren på en egen rad under rubriken.
 
-### B6. Lagring visar fel storlek för receptbilder
+### B6. Lagring visar fel storlek för receptbilder – rättat i 0.12.0
 
 **Var:** `src/db/recept.ts`, `bildstatistik` (rad 106–108), visas i Inställningar → Lagring.
 
@@ -113,7 +115,7 @@ De befintliga testerna uppgraderar bara ett steg i taget, därför syns inte fel
 
 **Förslag:** Summera `bytes` från både `receptbild` och `receptminiatyr`.
 
-### B7. Två fyllda knappar på Säkerhetskopia
+### B7. Två fyllda knappar på Säkerhetskopia – rättat i 0.12.0
 
 **Var:** `src/komponenter/SparaSakerhetskopia.tsx` rad 73 och 82.
 
@@ -125,37 +127,37 @@ De befintliga testerna uppgraderar bara ett steg i taget, därför syns inte fel
 
 ## Småsaker
 
-**S1. ”vecka 53–53” i prognosen.** `src/insikter/prognos.ts`, `periodtext`. `periodtext('2026-12-30', '2027-01-01', …)` ger ”vecka 53–53 (december 2026–januari 2027)”. Villkoret jämför kalenderår, inte ISO-år. Förslag: jämför ISO-år och vecka, och skriv ”vecka 53” när båda är samma vecka.
+**S1. ”vecka 53–53” i prognosen.** *Rättat i 0.12.0.* `src/insikter/prognos.ts`, `periodtext`. `periodtext('2026-12-30', '2027-01-01', …)` ger ”vecka 53–53 (december 2026–januari 2027)”. Villkoret jämför kalenderår, inte ISO-år. Förslag: jämför ISO-år och vecka, och skriv ”vecka 53” när båda är samma vecka.
 
-**S2. Inget år i veckorubriken vid årsskiftet.** Vecka visar ”Vecka 53 · mån 28 dec – sön 3 jan”. Veckorapporten skriver året (”28 dec – 3 jan 2027”). Förslag: visa året i Vecka när veckan går över ett årsskifte, eller inte är innevarande år.
+**S2. Inget år i veckorubriken vid årsskiftet.** *Rättat i 0.12.0.* Vecka visar ”Vecka 53 · mån 28 dec – sön 3 jan”. Veckorapporten skriver året (”28 dec – 3 jan 2027”). Förslag: visa året i Vecka när veckan går över ett årsskifte, eller inte är innevarande år.
 
-**S3. ≈ används olika.** Enligt beslutet 2026-12-14 ska all näring från recept visas med ≈. I veckoremsan visas passerade dagar utan ≈ och planerade med ≈. Veckorapporten skriver recept som ”350 kcal · känt” utan ≈, men matsalen med ≈. Förslag: gå igenom alla ställen där receptnäring visas (remsa, rapport, Idag, Insikter) och använd samma regel.
+**S3. ≈ används olika.** *Rättat i 0.12.0.* Enligt beslutet 2026-12-14 ska all näring från recept visas med ≈. I veckoremsan visas passerade dagar utan ≈ och planerade med ≈. Veckorapporten skriver recept som ”350 kcal · känt” utan ≈, men matsalen med ≈. Förslag: gå igenom alla ställen där receptnäring visas (remsa, rapport, Idag, Insikter) och använd samma regel.
 
-**S4. Veckorapporten listar varje importerat recept.** ”Förändringar under veckan” får en rad per nytt recept. Efter import av 60 recept blir det 60 rader. Förslag: slå ihop till ”60 nya recept importerade”.
+**S4. Veckorapporten listar varje importerat recept.** *Rättat i 0.12.0.* ”Förändringar under veckan” får en rad per nytt recept. Efter import av 60 recept blir det 60 rader. Förslag: slå ihop till ”60 nya recept importerade”.
 
-**S5. Söndagskortet utan vägningar.** På söndagen visas ”Trendvikt 85,4 kg – I linje med planen” fast veckan saknar vägningar. Förslag: skriv att trenden bygger på äldre vägningar, eller visa ”Inga vägningar den här veckan”.
+**S5. Söndagskortet utan vägningar.** *Rättat i 0.12.0.* På söndagen visas ”Trendvikt 85,4 kg – I linje med planen” fast veckan saknar vägningar. Förslag: skriv att trenden bygger på äldre vägningar, eller visa ”Inga vägningar den här veckan”.
 
-**S6. ”kan inte kontrolleras” visas inte.** `docs/IMPORTFORMAT.md` (avsnitt 8) säger att en varning ”kan inte kontrolleras” visas när ett näringsvärde saknas, men förhandsgranskningen visar ingen sådan. Rätta antingen koden eller dokumentationen.
+**S6. ”kan inte kontrolleras” visas inte.** *Rättat i 0.12.0.* `docs/IMPORTFORMAT.md` (avsnitt 8) säger att en varning ”kan inte kontrolleras” visas när ett näringsvärde saknas, men förhandsgranskningen visar ingen sådan. Rätta antingen koden eller dokumentationen.
 
-**S7. Ordval i importvarningar.** ”Aktiv tid ”-5” kan inte läsas” – värdet går att läsa men är negativt. Förslag: ”Aktiv tid kan inte vara negativ”.
+**S7. Ordval i importvarningar.** *Rättat i 0.12.0.* ”Aktiv tid ”-5” kan inte läsas” – värdet går att läsa men är negativt. Förslag: ”Aktiv tid kan inte vara negativ”.
 
-**S8. Orimlig vikt importeras.** En dagsloggrad med 800 kg ger bara en varning och importeras. Det följer specifikationen, men en så orimlig vikt borde kanske stoppas.
+**S8. Orimlig vikt importeras.** *Rättat i 0.12.0.* En dagsloggrad med 800 kg ger bara en varning och importeras. Det följer specifikationen, men en så orimlig vikt borde kanske stoppas.
 
-**S9. Inköpslistan avrundar konstigt i kanten.** 999,6 g visas som ”1 000 g” i stället för ”1 kg”. 1/3 st visas som ”¼ st”. 1 250 ml visas som ”1,3 l”. Mängder slås aldrig ihop mellan g, ml och st – det fungerar. Förslag: avrunda först och välj enhet sedan.
+**S9. Inköpslistan avrundar konstigt i kanten.** *Rättat i 0.12.0.* 999,6 g visas som ”1 000 g” i stället för ”1 kg”. 1/3 st visas som ”¼ st”. 1 250 ml visas som ”1,3 l”. Mängder slås aldrig ihop mellan g, ml och st – det fungerar. Förslag: avrunda först och välj enhet sedan.
 
-**S10. Veckovyn är 4 px för bred.** Plusknapparna på dagarna (`.dag-plus`) sticker ut 4 px, så sidan kan dras lite i sidled, både på 412 och 360 px.
+**S10. Veckovyn är 4 px för bred.** *Rättat i 0.12.0.* Plusknapparna på dagarna (`.dag-plus`) sticker ut 4 px, så sidan kan dras lite i sidled, både på 412 och 360 px.
 
-**S11. Flikarna krockar på smala skärmar.** På 360 px går ”Recept” och ”Utveckling” ihop i bottenmenyn (texten går 7–9 px utanför). Med 130 % text klipps också ”I dag” i veckoremsan och ”≈ 1 460” bryts. Förslag: kortare etikett, mindre text i menyn eller radbrytning.
+**S11. Flikarna krockar på smala skärmar.** *Rättat i 0.12.0.* På 360 px går ”Recept” och ”Utveckling” ihop i bottenmenyn (texten går 7–9 px utanför). Med 130 % text klipps också ”I dag” i veckoremsan och ”≈ 1 460” bryts. Förslag: kortare etikett, mindre text i menyn eller radbrytning.
 
-**S12. Dagarna i veckoremsan är smalare än 48 px.** 47 px på 412 px skärm, ungefär 40 px på 360 px. De är höga, så de är lätta att träffa, men under regeln 48 × 48.
+**S12. Dagarna i veckoremsan är smalare än 48 px.** *Rättat i 0.12.0.* 47 px på 412 px skärm, ungefär 40 px på 360 px. De är höga, så de är lätta att träffa, men under regeln 48 × 48.
 
-**S13. ”Registrera morgonen” saknas ibland.** Om gårdagens steg finns men inte dagens vikt visas bara raden ”I morse –” och ingen stor knapp. Kontrollera att det är avsiktligt.
+**S13. ”Registrera morgonen” saknas ibland.** *Rättat i 0.12.0.* Om gårdagens steg finns men inte dagens vikt visas bara raden ”I morse –” och ingen stor knapp. Kontrollera att det är avsiktligt.
 
-**S14. Stor JavaScript-fil.** Allt ligger i en fil på 922 kB (271 kB packad). Starten är ändå snabb (se nedan), men fas 8 kan dela upp Insikter och Import i egna delar.
+**S14. Stor JavaScript-fil.** *Görs inte (fas 8a).* Allt ligger i en fil på 922 kB (271 kB packad). Starten är ändå snabb (se nedan), men fas 8 kan dela upp Insikter och Import i egna delar.
 
-**S15. Ögonblicksbilderna tar plats.** Tre ögonblicksbilder sparas, och var och en innehåller alla bilder. Med 60 bilder blir det runt 13 MB extra efter några uppgraderingar. Förslag: visa dem under Lagring, eller ta bort dem en tid efter lyckad uppgradering.
+**S15. Ögonblicksbilderna tar plats.** *Rättat i 0.12.0.* Tre ögonblicksbilder sparas, och var och en innehåller alla bilder. Med 60 bilder blir det runt 13 MB extra efter några uppgraderingar. Förslag: visa dem under Lagring, eller ta bort dem en tid efter lyckad uppgradering.
 
-**S16. Säkerhetskopian växer med bilderna.** Med 60 bilder blev kopian 6,4 MB (mina påhittade bilder är svårare att komprimera än vanliga foton). Chrome har en gräns på 50 MB för delning, så det räcker gott. Men Gmail tar bara 25 MB, och delningen blir långsammare. Förslag: visa storleken innan man delar, och erbjud ”kopia utan bilder”.
+**S16. Säkerhetskopian växer med bilderna.** *Rättat i 0.12.0.* Med 60 bilder blev kopian 6,4 MB (mina påhittade bilder är svårare att komprimera än vanliga foton). Chrome har en gräns på 50 MB för delning, så det räcker gott. Men Gmail tar bara 25 MB, och delningen blir långsammare. Förslag: visa storleken innan man delar, och erbjud ”kopia utan bilder”.
 
 ---
 

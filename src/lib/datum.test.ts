@@ -4,6 +4,7 @@ import {
   dagarMellan,
   datumForTidpunkt,
   formateraDatum,
+  veckointervall,
   formateraManad,
   idag,
   isoVecka,
@@ -120,5 +121,14 @@ describe('tidpunkt', () => {
   it('ger tillbaka rätt lokal dag', () => {
     expect(datumForTidpunkt('2027-07-01T00:05:00+02:00')).toBe('2027-07-01')
     expect(datumForTidpunkt('inte en tid')).toBeNull()
+  })
+})
+
+describe('veckointervall (S2)', () => {
+  it('skriver året när veckan går över ett årsskifte eller inte är innevarande år', () => {
+    expect(veckointervall('2027-01-11', '2027-01-12')).toBe('mån 11 jan – sön 17 jan')
+    expect(veckointervall('2026-12-28', '2026-12-30')).toBe('mån 28 dec – sön 3 jan 2027')
+    expect(veckointervall('2026-12-28', '2027-01-02')).toBe('mån 28 dec – sön 3 jan 2027')
+    expect(veckointervall('2026-06-01', '2027-01-12')).toBe('mån 1 jun – sön 7 jun 2026')
   })
 })

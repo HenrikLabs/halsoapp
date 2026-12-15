@@ -2,13 +2,14 @@
  * Spara säkerhetskopia: dela via Androids delningsmeny, eller ladda ner.
  * Används i Inställningar och i söndagsgenomgångens sista steg (BESLUT.md, ”Säkerhetskopia: dela eller ladda ner”).
  */
-import { useCallback, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useFraga, useIdag } from '../app/hooks'
 import type { StadigDatabas } from '../db/databas'
 import { sedanText } from '../lib/text'
 import { META_SENASTE_SAKERHETSKOPIA, markeraSakerhetskopiaSparad, skapaSakerhetskopia } from '../sakerhetskopia/databaskopia'
 import { delaFil, laddaNer, skapaTextfil } from '../sakerhetskopia/dela'
-import { filnamn, tillText } from '../sakerhetskopia/format'
+import { filnamn, filstorlek, tillText, utanBilder } from '../sakerhetskopia/format'
+import { formateraBytes } from '../lib/tal'
 
 /** Tidpunkten för senaste säkerhetskopian. null = aldrig. undefined medan den läses. */
 export function useSenasteSakerhetskopia(db: StadigDatabas): string | null | undefined {
@@ -23,6 +24,24 @@ export function SparaSakerhetskopia({ db, onSparad, kompakt = false, children }:
   const [arbetar, setArbetar] = useState(false)
   /** Färdig fil som väntar på ett nytt tryck, om delningen nekades eller inte stöds. */
   const [vantande, setVantande] = useState<{ fil: File; kanDela: boolean } | null>(null)
+  /** S16: med eller utan receptbilder. Förvalt med. Valet visas inte i den kompakta varianten. */
+  const [medBilder, setMedBilder] = useState(true)
+  const [storlek, setStorlek] = useState<{ med: number; utan: number } | null>(null)
+
+  // Storleken räknas när rutan visas, så att den stämmer med det som finns just nu.
+  useEffect(() => {
+    if (kompakt) return
+    let aktuell = true
+    void skapaSakerhetskopia(db).then(
+      (kopia) => {
+        if (aktuell) setStorlek({ med: filstorlek(kopia), utan: filstorlek(utanBilder(kopia)) })
+      },
+      () => undefined,
+    )
+    return () => {
+      aktuell = false
+    }
+  }, [db, kompakt])
 
   async function sparad(text: string) {
     setVantande(null)
@@ -52,7 +71,7 @@ export function SparaSakerhetskopia({ db, onSparad, kompakt = false, children }:
     setMeddelande(null)
     setVantande(null)
     try {
-      const kopia = await skapaSakerhetskopia(db)
+      const kopia = await skapaSakerhetskopia(db, new Date(), kompakt || medBilder)
       await dela(skapaTextfil(filnamn(datum), tillText(kopia)))
     } catch (e) {
       setMeddelande(`Det gick inte att skapa säkerhetskopian: ${(e as Error).message}`)
@@ -69,8 +88,31 @@ export function SparaSakerhetskopia({ db, onSparad, kompakt = false, children }:
           <span>{senaste === undefined ? '' : sedanText(senaste, datum)}</span>
         </div>
       )}
+      {!kompakt && (
+        <div className="kopia-val">
+          <div className="segment segment-litet" role="group" aria-label="Receptbilder i säkerhetskopian">
+            <button type="button" className="segment-knapp" aria-pressed={medBilder} onClick={() => setMedBilder(true)}>
+              Med bilder
+            </button>
+            <button type="button" className="segment-knapp" aria-pressed={!medBilder} onClick={() => setMedBilder(false)}>
+              Utan bilder
+            </button>
+          </div>
+          <p className="kopia-storlek siffror">
+            {storlek ? (
+              <>
+                Med bilder <span className="obruten">≈ {formateraBytes(storlek.med)}</span>. Utan bilder <span className="obruten">≈ {formateraBytes(storlek.utan)}</span>.
+              </>
+            ) : (
+              'Räknar ut storleken …'
+            )}
+            {!medBilder && ' Utan bilder behåller en återställning appens bilder för recepten i kopian.'}
+          </p>
+        </div>
+      )}
       <div className="knapprad">
-        <button type="button" className="knapp knapp-primar" disabled={arbetar} onClick={() => void exportera()}>
+        {/* B7: högst en fylld knapp – medan Dela nu visas är den här tonad */}
+        <button type="button" className={vantande?.kanDela ? 'knapp' : 'knapp knapp-primar'} disabled={arbetar} onClick={() => void exportera()}>
           {kompakt ? 'Spara nu' : 'Spara säkerhetskopia'}
         </button>
         {meddelande && (

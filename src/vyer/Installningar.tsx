@@ -15,6 +15,8 @@ import { MatInstallning } from './installningar/MatInstallning'
 import type { StadigDatabas } from '../db/databas'
 import { begarBestandigLagring, lasLagringsstatus, type Lagringsstatus } from '../db/lagring'
 import { bildstatistik } from '../db/recept'
+import { listaOgonblicksbildinfo, type Ogonblicksbildinfo } from '../db/ogonblicksbild'
+import { borttagningstext } from '../db/ogonblicksbildRegler'
 import { IkonTillbaka } from '../komponenter/Ikoner'
 import { datumForTidpunkt, formateraDatum } from '../lib/datum'
 import { formateraBytes, formateraHeltal } from '../lib/tal'
@@ -211,7 +213,7 @@ function Kopiasida({ db }: { db: StadigDatabas }) {
   return (
     <Undersida titel="Säkerhetskopia">
       <p className="brodtext">
-        All data finns bara i den här telefonen. Spara en säkerhetskopia varje vecka, till exempel i Google Drive. Receptbilderna följer med i kopian.
+        All data finns bara i den här telefonen. Spara en säkerhetskopia varje vecka, till exempel i Google Drive. Receptbilderna följer med, om du inte väljer Utan bilder.
       </p>
       <SparaSakerhetskopia db={db}>
         <button type="button" className="knapp knapp-tonal" onClick={() => filval.current?.click()}>
@@ -227,10 +229,12 @@ function Kopiasida({ db }: { db: StadigDatabas }) {
 function Lagringssida({ db }: { db: StadigDatabas }) {
   const [lagring, setLagring] = useState<Lagringsstatus | null>(null)
   const [bilder, setBilder] = useState<{ antal: number; bytes: number } | null>(null)
+  const [ogonblick, setOgonblick] = useState<Ogonblicksbildinfo[] | null>(null)
 
   useEffect(() => {
     void lasLagringsstatus().then(setLagring)
     void bildstatistik(db).then(setBilder)
+    void listaOgonblicksbildinfo(db.name).then(setOgonblick, () => setOgonblick([]))
   }, [db])
 
   async function bestandig() {
@@ -266,6 +270,30 @@ function Lagringssida({ db }: { db: StadigDatabas }) {
           </div>
         </>
       )}
+      <Avsnitt id="ogonblicksbilder" titel="Ögonblicksbilder" antal={ogonblick?.length ?? null}>
+        <p className="brodtext">
+          En kopia av all data som appen sparar själv före en uppgradering eller återställning. Den tas bort 30 dagar efter att uppgraderingen lyckades. Den senaste sparas alltid.
+        </p>
+        {ogonblick && ogonblick.length > 0 && (
+          <div className="grupp">
+            {ogonblick.map((b, i) => {
+              const dag = datumForTidpunkt(b.tidpunkt)
+              return (
+                <div key={b.id} className="rad siffror">
+                  <span>
+                    {dag ? formateraDatum(dag, 'kortMedAr') : 'Okänt datum'} · {b.orsak === 'fore-migrering' ? 'före uppgradering' : 'före återställning'}
+                    <small className="ogonblick-under">
+                      Databasversion {b.schemaversion} · {borttagningstext(b, i === 0, db.verno)}
+                    </small>
+                  </span>
+                  <span>≈ {formateraBytes(b.bytes)}</span>
+                </div>
+              )
+            })}
+          </div>
+        )}
+        {ogonblick?.length === 0 && <p className="brodtext svag">Inga ögonblicksbilder sparade.</p>}
+      </Avsnitt>
       <p className="ruta" style={{ marginTop: 16 }}>
         Om du rensar webbplatsdata för appen i Chrome, eller avinstallerar den, raderas all data. Bara en säkerhetskopia kan få tillbaka den.
       </p>
@@ -368,6 +396,11 @@ function Aterstallningsvy({
               </div>
             ))}
           {s.totalt === 0 && <p className="brodtext">Säkerhetskopian är tom.</p>}
+          {s.utanBilder && (
+            <p className="ruta ruta-info">
+              Kopian sparades utan receptbilder. Appens bilder behålls för recepten som finns i kopian. Bilder till andra recept tas bort.
+            </p>
+          )}
           {varningar.map((v) => (
             <p key={v} className="brodtext">
               {v}

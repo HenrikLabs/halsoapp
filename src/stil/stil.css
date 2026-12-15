@@ -3913,6 +3913,21 @@ li:has(> .radlank:active),
   min-height: var(--tryckyta);
 }
 
+/* B5: på smala skärmar och med stor text hamnar portionsväljaren på en egen rad i stället för utanför skärmen */
+.receptsida .klisterrubrik {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.receptsida .klisterrubrik .sektionsrubrik {
+  min-width: 0;
+}
+
+.receptsida .klisterrubrik .stegare {
+  flex: none;
+  margin-left: auto;
+}
+
 .fotnot-over {
   margin: 0 var(--s-1) var(--s-2);
 }
@@ -5725,4 +5740,103 @@ span.laga-bild {
     transform: none;
     transition: none;
   }
+}
+
+/* Felskärmen vid start (B1) */
+.startfel .knapprad {
+  margin: var(--s-4) 0;
+}
+
+.teknisk-text {
+  margin: 0 0 var(--s-2);
+  padding: var(--s-3);
+  border-radius: var(--r-grupp);
+  background: var(--yta-hog);
+  font-size: var(--t-etikett);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+/* ---------- Smala skärmar och stor text (fas 8a, S10–S12) ---------- */
+
+/* S10: plusknappen på dagrubriken håller sig inom sidan (raden har redan negativ marginal). */
+.dag-plus {
+  margin-right: 0;
+}
+
+/* Långa ord i en måltid bryts hellre än att flyta in under kcal. */
+.planrad {
+  grid-template-columns: 4.5rem 16px minmax(0, 1fr) auto;
+}
+
+.planrad-innehall {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+/* S11: menyns etiketter får inte gå ihop. Texten krymper med skärmbredden (högst t-liten),
+   och en etikett som ändå är för lång klipps med … i stället för att gå in i grannen. */
+.flik {
+  font-size: min(var(--t-liten), 3.6vw);
+  letter-spacing: 0;
+}
+
+.flik > span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* S12: dagarna i remsan minst 48 px breda. Mindre mellanrum, och på smala skärmar
+   går kortet nästan ut till kanten och remsan ut över kortets innermarginal. */
+.veckoremsa {
+  gap: 2px;
+}
+
+@media (max-width: 411px) {
+  .remsakort {
+    margin-inline: calc(var(--s-1) - var(--sidmarginal));
+  }
+
+  .veckoremsa {
+    margin-inline: calc(2px - var(--s-3));
+  }
+}
+
+/* ”I dag” och kcal i remsan får plats i dagens ruta även med stor text. */
+.remsdag-namn,
+.remsdag-kcal {
+  max-width: 100%;
+  font-size: min(var(--t-liten), 3.5vw);
+}
+
+/* ≈ ovanför talet, så att ”1 530” får hela dagens bredd. */
+.remsdag-kcal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+
+/* Ögonblicksbilder under Lagring (S15) */
+.ogonblick-under {
+  display: block;
+  color: var(--text-svag);
+  font-size: var(--t-etikett);
+}
+
+/* Säkerhetskopia med eller utan bilder (S16) */
+.kopia-val {
+  margin-top: var(--s-3);
+}
+
+.kopia-storlek {
+  margin: var(--s-2) 0 0;
+  color: var(--text-svag);
+  font-size: var(--t-etikett);
+}
+
+.obruten {
+  white-space: nowrap;
 }

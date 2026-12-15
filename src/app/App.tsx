@@ -16,6 +16,7 @@ import { Bottenmeny } from './Bottenmeny'
 import { useDatabas } from './hooks'
 import { useVy } from './navigering'
 import { useTangentbord } from './tangentbord'
+import { Startfel } from './Startfel'
 import { Uppdateringsbanner } from './Uppdateringsbanner'
 
 export function App() {
@@ -23,13 +24,7 @@ export function App() {
   return (
     <>
       {laddning.status === 'klar' && <Start db={laddning.db} />}
-      {laddning.status === 'fel' && (
-        <main className="sida">
-          <h1>Appen kunde inte starta</h1>
-          <p className="felmeddelande">Databasen gick inte att öppna: {laddning.fel}</p>
-          <p className="brodtext">Stäng appen helt och öppna den igen. Hjälper inte det, kontakta den som byggt appen.</p>
-        </main>
-      )}
+      {laddning.status === 'fel' && <Startfel fel={laddning.fel} />}
       <Uppdateringsbanner />
     </>
   )

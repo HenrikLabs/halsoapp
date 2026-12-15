@@ -100,6 +100,29 @@ describe('enheter', () => {
     expect(visaMangd('st', 1.5)).toBe('1 ½ st')
   })
 
+  it('avrundar först och väljer enhet sedan (S9)', () => {
+    expect(visaMangd('vikt', 999.6)).toBe('1 kg')
+    expect(visaMangd('vikt', 999.4)).toBe('999 g')
+    expect(visaMangd('vikt', 1250)).toBe('1,25 kg')
+    expect(visaMangd('vikt', 1234.4)).toBe('1,23 kg')
+    expect(visaMangd('vikt', 2000)).toBe('2 kg')
+    expect(visaMangd('volym', 999.6)).toBe('1 l')
+    expect(visaMangd('volym', 996)).toBe('1 l')
+    expect(visaMangd('volym', 990)).toBe('9,9 dl')
+    expect(visaMangd('volym', 1250)).toBe('1,25 l')
+    expect(visaMangd('volym', 14.9)).toBe('1 msk')
+    expect(visaMangd('volym', 4.9)).toBe('1 tsk')
+  })
+
+  it('avrundar styck uppåt till närmaste halva (S9)', () => {
+    expect(visaMangd('st', 1 / 3)).toBe('½ st')
+    expect(visaMangd('st', 0.1)).toBe('½ st')
+    expect(visaMangd('st', 1.2)).toBe('1 ½ st')
+    expect(visaMangd('st', 2)).toBe('2 st')
+    expect(visaMangd('st', 3 * (2 / 3))).toBe('2 st')
+    expect(visaMangd('st', 2.6)).toBe('3 st')
+  })
+
   it('slår aldrig ihop olika enhetsgrupper tyst', () => {
     expect(mangdtext(new Map([['vikt', 150], ['st', 2]]), false)).toBe('2 st + 150 g')
     expect(mangdtext(new Map(), true)).toBe('efter behov')

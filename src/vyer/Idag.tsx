@@ -88,16 +88,23 @@ export function Idag({ db }: { db: StadigDatabas }) {
 function Morgon({ loggar, datum, onOppna }: { loggar: Dagslogg[]; datum: string; onOppna: () => void }) {
   const { vikt, steg, stegText } = morgonvarden(loggar, datum)
 
-  if (vikt === null && steg === null) {
+  // Så länge dagens vikt saknas visas den stora knappen, även om gårdagens steg redan finns.
+  if (vikt === null) {
     return (
       <Huvudbudskap etikett="I morse" ikon="morgon" rubrik="God morgon" className="hb-godmorgon">
         <Statusrad lodrat>
           <Status ikon="ring" ton="svag">
             Vikt i dag saknas
           </Status>
-          <Status ikon="ring" ton="svag">
-            Steg i går saknas
-          </Status>
+          {steg === null ? (
+            <Status ikon="ring" ton="svag">
+              Steg i går saknas
+            </Status>
+          ) : (
+            <Status ikon="klar">
+              <span className="siffror">Steg i går {stegText}</span>
+            </Status>
+          )}
         </Statusrad>
         <SenasteTrend loggar={loggar} datum={datum} />
         <button type="button" className="knapp knapp-primar knapp-bred knapp-stor hb-knapp" onClick={onOppna}>
@@ -110,7 +117,7 @@ function Morgon({ loggar, datum, onOppna }: { loggar: Dagslogg[]; datum: string;
 
   const rad = (
     <button type="button" className="hb-fot" onClick={onOppna} aria-label="Ändra morgonens registrering">
-      {vikt !== null && steg !== null ? (
+      {steg !== null ? (
         <span className="bockrund">
           <IkonBock />
         </span>
@@ -118,7 +125,7 @@ function Morgon({ loggar, datum, onOppna }: { loggar: Dagslogg[]; datum: string;
         <Ikon namn="morgon" />
       )}
       <span className="hb-fot-text siffror">
-        I morse <b>{vikt === null ? '–' : `${formateraVikt(vikt)} kg`}</b> · steg i går <b>{stegText}</b>
+        I morse <b>{formateraVikt(vikt)} kg</b> · steg i går <b>{stegText}</b>
       </span>
       <IkonPil />
     </button>

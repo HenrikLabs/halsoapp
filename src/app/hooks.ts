@@ -6,7 +6,7 @@ import { idag, type Datum } from '../lib/datum'
 export type Databasladdning =
   | { status: 'laddar' }
   | { status: 'klar'; db: StadigDatabas }
-  | { status: 'fel'; fel: string }
+  | { status: 'fel'; fel: { namn: string; text: string } }
 
 export function useDatabas(): Databasladdning {
   const [laddning, setLaddning] = useState<Databasladdning>({ status: 'laddar' })
@@ -14,7 +14,8 @@ export function useDatabas(): Databasladdning {
     let aktiv = true
     hamtaDatabas().then(
       (db) => aktiv && setLaddning({ status: 'klar', db }),
-      (e: unknown) => aktiv && setLaddning({ status: 'fel', fel: e instanceof Error ? e.message : String(e) }),
+      (e: unknown) =>
+        aktiv && setLaddning({ status: 'fel', fel: e instanceof Error ? { namn: e.name, text: e.message } : { namn: 'Fel', text: String(e) } }),
     )
     return () => {
       aktiv = false

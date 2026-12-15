@@ -56,7 +56,8 @@ export async function verkstallSondagsbeslut(
 export async function godkannForslag(db: StadigDatabas, forslagId: string, idag: Datum, nu: string = tidpunkt()): Promise<Godkannande | null> {
   const f = await db.forslag.get(forslagId)
   if (!f || (f.status !== 'aktivt' && f.status !== 'paminn')) return null
-  const g = godkann(f, await db.program.toArray(), idag, nu, () => crypto.randomUUID())
+  const { golvKcal } = await lasInsiktsinstallningar(db)
+  const g = godkann(f, await db.program.toArray(), idag, nu, () => crypto.randomUUID(), golvKcal)
   await tillampa(db, g.andringar)
   return g
 }

@@ -67,6 +67,16 @@ describe('förslag i databasen', () => {
     expect(await db.handelse.count()).toBe(0)
   })
 
+  it('godkänn räknar om mot golvet i inställningarna (B3)', async () => {
+    const db = await ny()
+    await db.program.put(program)
+    const f = await verkstallSondagsbeslut(db, beslut(intagsforslag), IDAG, NU)
+    await sparaInsiktsinstallningar(db, { golvKcal: 1900, milstolpar: true })
+    const g = await godkannForslag(db, f?.id ?? '', IDAG, NU)
+    expect(naringsmal((await db.program.get(program.id)) ?? null, IDAG).kcal).toEqual({ min: 1900, max: 2100 })
+    expect(g?.text).toMatch(/^Förslaget räknades om/)
+  })
+
   it('avböj och påminn nästa vecka', async () => {
     const db = await ny()
     const f = await verkstallSondagsbeslut(db, beslut(intagsforslag), IDAG, NU)
@@ -95,6 +105,9 @@ describe('förslag i databasen', () => {
     await sparaInsiktsinstallningar(db, { golvKcal: 1700, milstolpar: false })
     expect(await lasInsiktsinstallningar(db)).toEqual({ golvKcal: 1700, milstolpar: false })
     await sparaInsiktsinstallningar(db, { golvKcal: 100, milstolpar: true })
+    expect((await lasInsiktsinstallningar(db)).golvKcal).toBe(1500)
+    // B4: ett golv under 1 500 som sparats av en äldre version läses som 1 500.
+    await db.meta.put({ nyckel: 'insikter', varde: { golvKcal: 1200, milstolpar: true } })
     expect((await lasInsiktsinstallningar(db)).golvKcal).toBe(1500)
   })
 })

@@ -229,7 +229,7 @@
       "additionalProperties": false,
       "properties": {
         "datum": { "$ref": "#/$defs/datum" },
-        "vikt": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "vikt": { "type": ["number", "null"], "minimum": 30, "maximum": 300 },
         "steg": { "type": ["integer", "null"], "minimum": 0 },
         "sovnTimmar": { "type": ["number", "null"], "minimum": 0, "maximum": 24 },
         "sovnKvalitet": { "$ref": "#/$defs/skala" },

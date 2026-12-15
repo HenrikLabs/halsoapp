@@ -167,23 +167,46 @@ describe('veckorapport för en vecka med luckor', () => {
     ])
   })
 
+  it('en vecka utan vägningar säger att trenden bygger på äldre vägningar (S5)', () => {
+    const v = samlaVecka(indata, '2027-01-18', '2027-01-24')
+    expect(v.vikt.medel.antal).toBe(0)
+    expect(v.vikt.trend).not.toBeNull()
+    expect(v.vikt.senasteVagning).toBe(r.vikt.senasteVagning)
+    expect(veckorapportMarkdown(v, '', '')).toMatch(/- Trendvikt vid veckans slut: \d+,\d kg \(inga vägningar i veckan – bygger på äldre vägningar, senast \d+ jan 2027\)/)
+    expect(veckorapportMarkdown(r, '', '')).not.toContain('bygger på äldre vägningar')
+  })
+
+  it('många nya recept samma dag blir en rad (S4)', () => {
+    const sextio = Array.from({ length: 60 }, (_, i) => ({ namn: `Testrätt ${i + 1}`, skapad: '2027-01-13T20:00:00+01:00', arExempel: false }))
+    const tre = Array.from({ length: 3 }, (_, i) => ({ namn: `Testsoppa ${i + 1}`, skapad: '2027-01-15T20:00:00+01:00', arExempel: false }))
+    const v = samlaVecka({ ...indata, recept: [...indata.recept, ...sextio, ...tre] }, MANDAG, SONDAG)
+    expect(v.forandringar.map((f) => f.text)).toEqual([
+      'Nytt recept: Nytt testrecept',
+      '60 nya recept',
+      'Ändrat mål: testmål',
+      'Nytt recept: Testsoppa 1',
+      'Nytt recept: Testsoppa 2',
+      'Nytt recept: Testsoppa 3',
+    ])
+  })
+
   it('Markdown: målen överst och tydligt vad som saknas', () => {
     const text = veckorapportMarkdown(r, 'En testreflektion.', 'En testfråga?')
     const rader = text.split('\n')
     expect(rader[0]).toBe('# Veckorapport vecka 2, 2027')
-    expect(text).toContain('| mån 11 jan | 80,4 | 6 000 | 7,5 h, 4/5 | 3/5 | 2/5 | – | ja | 1 550 kcal (under), 100 g protein (under) |')
-    expect(text).toContain('| tis 12 jan | – | ≈ 7 000 | – | – | – | – | – | ofullständig: minst 500 kcal (frukost saknas, 1 måltid utan näring) |')
+    expect(text).toContain('| mån 11 jan | 80,4 | 6 000 | 7,5 h, 4/5 | 3/5 | 2/5 | – | ja | ≈ 1 550 kcal (under), ≈ 100 g protein (under) |')
+    expect(text).toContain('| tis 12 jan | – | ≈ 7 000 | – | – | – | – | – | ofullständig: minst ≈ 500 kcal (frukost saknas, 1 måltid utan näring) |')
     expect(text).toContain('- 1 planerad måltid från passerade dagar är inte bekräftad')
     // Målen kommer före allt annat innehåll.
     expect(text.indexOf('## Mål')).toBeLessThan(text.indexOf('## Vikt'))
     expect(text).toContain('- **Energi:** 1 800–2 000 kcal/dag')
     expect(text).toContain('- **Protein:** minst 120 g protein/dag')
     expect(text).toContain('- Teststeg: 8 000 steg per dag')
-    expect(text).toContain('**Veckan mot målen:** 3 av 7 dagar har komplett näring – snitt 1 740 kcal/dag (under målet), 84 g protein/dag (under målet) (2 dagar med känt protein).')
+    expect(text).toContain('**Veckan mot målen:** 3 av 7 dagar har komplett näring – snitt ≈ 1 740 kcal/dag (under målet), ≈ 84 g protein/dag (under målet) (2 dagar med känt protein).')
     expect(text).toContain(
       'Jämförs inte: tis (frukost saknas, 1 måltid utan näring), tor (inga måltider registrerade), fre (frukost och lunch saknas, 1 måltid inte bekräftad), sön (frukost och lunch saknas, 1 måltid inte bekräftad).',
     )
-    expect(text).toContain('- Middag: Testgröt (1½ portion) – 530 kcal, 18 g protein · känt')
+    expect(text).toContain('- Middag: Testgröt (1½ portion) – ≈ 530 kcal, ≈ 18 g protein · känt')
     expect(text).toContain('- Extra: Snacks och godis, mellan – testchips – ≈ 300 kcal · uppskattat')
     expect(text).toContain('- Alkohol: Öl 33 cl × 2 – ≈ 280 kcal · uppskattat')
     expect(text).toContain('- Alkohol totalt: 2 drycker (≈ 2,2 standardglas) ≈ 280 kcal')
@@ -195,7 +218,7 @@ describe('veckorapport för en vecka med luckor', () => {
     expect(text).toContain('| tis 12 jan | – | ≈ 7 000 |')
     expect(text).toMatch(/\| sön 17 jan \| 79,9 \| väntar \| – \| väntar \| väntar \| väntar \| väntar \|/)
     expect(text).toContain('- Lunch: Okänt · näring saknas')
-    expect(text).toContain('- Lunch: Matsal, normal – testgryta – ≈ 700 kcal, 40 g protein · uppskattat')
+    expect(text).toContain('- Lunch: Matsal, normal – testgryta – ≈ 700 kcal, ≈ 40 g protein · uppskattat')
     expect(text).toContain('- Middag: Äts ute – testpizza (i stället för planerat: Testgratäng) – ≈ 900 kcal · uppskattat')
     expect(text).toContain('- Frukost: Testgröt · åts inte')
     expect(text).toContain('- Inga måltider registrerade')

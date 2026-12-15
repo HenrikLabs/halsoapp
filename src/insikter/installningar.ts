@@ -12,11 +12,14 @@ export interface Insiktsinstallningar {
 
 export const STANDARD_INSIKTSINSTALLNINGAR: Insiktsinstallningar = { golvKcal: STANDARD_GOLV_KCAL, milstolpar: true }
 
-export const GOLV_MIN = 800
+/** Lägsta golvet är samma som standardvärdet (BESLUT.md 2026-12-15, GRANSKNING.md B4). */
+export const GOLV_MIN = 1500
 export const GOLV_MAX = 4000
 
 export function tolkaInsiktsinstallningar(v: unknown): Insiktsinstallningar {
   const r = (v ?? {}) as Partial<Insiktsinstallningar>
-  const golv = typeof r.golvKcal === 'number' && Number.isFinite(r.golvKcal) && r.golvKcal >= GOLV_MIN && r.golvKcal <= GOLV_MAX ? r.golvKcal : STANDARD_GOLV_KCAL
+  const tal = typeof r.golvKcal === 'number' && Number.isFinite(r.golvKcal) ? r.golvKcal : null
+  // Ett golv under det lägsta (sparat av en äldre version) höjs till det lägsta.
+  const golv = tal === null || tal > GOLV_MAX ? STANDARD_GOLV_KCAL : Math.max(GOLV_MIN, tal)
   return { golvKcal: golv, milstolpar: r.milstolpar !== false }
 }

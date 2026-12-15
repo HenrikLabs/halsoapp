@@ -9,6 +9,7 @@ import { Blad } from '../../komponenter/Blad'
 import { Avsnitt, Huvudbudskap, Lank, Matarblock, Nyckeltal, Radlank, Status, Statusrad, type Nyckeltalscell } from '../../komponenter/Byggstenar'
 import { Viktgraf } from '../../komponenter/Viktgraf'
 import { formateraHeltal, formateraKcal, formateraProtein, formateraVikt } from '../../lib/tal'
+import { formateraDatum } from '../../lib/datum'
 import { forandringstext } from '../../lib/vikt'
 import type { Veckorapport } from '../../rapport/veckodata'
 import { alkoholtext, extratext } from '../../plan/extra'
@@ -50,7 +51,14 @@ export function Veckosammanfattning({ rapport: r, lage }: { rapport: Veckorappor
 
   return (
     <>
-      {r.vikt.trend !== null ? (
+      {r.vikt.trend !== null && r.vikt.medel.antal === 0 ? (
+        // S5: utan vägningar i veckan visas ingen trend som stort tal och ingen jämförelse med planen.
+        <Huvudbudskap etikett="Trendvikt söndag" ikon="vag" rubrik="Inga vägningar den här veckan">
+          <p className="hb-dampad siffror">
+            Senaste trendvikt {formateraVikt(r.vikt.trend)} kg{r.vikt.senasteVagning ? ` (${formateraDatum(r.vikt.senasteVagning, 'kort')})` : ''}
+          </p>
+        </Huvudbudskap>
+      ) : r.vikt.trend !== null ? (
         <Huvudbudskap etikett="Trendvikt söndag" ikon="vag" tal={formateraVikt(r.vikt.trend)} enhet="kg">
           <Statusrad lodrat>
             {r.vikt.forandring !== null && (

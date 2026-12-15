@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs'
 import Ajv2020 from 'ajv/dist/2020'
 import { describe, expect, it } from 'vitest'
+import { VIKTINTERVALL } from '../lib/radformat'
 import { extraheraInstruktion } from './aiInstruktion'
 import { BILDFIL_MONSTER } from './bildfil'
 import { ENHETER } from './enhet'
@@ -50,6 +51,11 @@ describe('import-schema.json', () => {
     expect(recept.naringsstatus?.enum).toEqual([...NARINGSSTATUSAR, null])
     expect(SCHEMA.$defs.enhet as unknown).toEqual({ enum: [...ENHETER, null] })
     expect(new RegExp(recept.bildfil?.pattern ?? '').source).toBe(BILDFIL_MONSTER.source.replace('(?:', '(').replace('(?:', '('))
+  })
+
+  it('vikten i dagsloggen har samma gräns som appen (30–300 kg)', () => {
+    const vikt = (SCHEMA.$defs.dagslogg?.properties.vikt ?? {}) as { minimum?: number; maximum?: number }
+    expect([vikt.minimum, vikt.maximum]).toEqual([VIKTINTERVALL.min, VIKTINTERVALL.max])
   })
 
   it('underkänner okända fält, tal som text och fel bildfil – appen är mer tolerant', () => {

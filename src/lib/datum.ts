@@ -126,6 +126,17 @@ export function formateraDatum(datum: Datum, stil: 'lang' | 'kort' | 'medAr' | '
   }
 }
 
+/**
+ * Veckans datum under rubriken i Vecka: ”mån 11 jan – sön 17 jan”. Året skrivs när veckan går
+ * över ett årsskifte eller inte hör till innevarande år: ”mån 28 dec – sön 3 jan 2027” (S2).
+ */
+export function veckointervall(mandag: Datum, idag: Datum): string {
+  const sondag = laggTillDagar(mandag, 6)
+  const text = `${formateraDatum(mandag, 'kort')} – ${formateraDatum(sondag, 'kort')}`
+  const ar = sondag.slice(0, 4)
+  return mandag.slice(0, 4) !== ar || ar !== idag.slice(0, 4) ? `${text} ${ar}` : text
+}
+
 /** Månadens namn: ”mars”, eller med år: ”mars 2027”. */
 export function formateraManad(datum: Datum, medAr = false): string {
   const { ar, manad } = kravDelar(datum)

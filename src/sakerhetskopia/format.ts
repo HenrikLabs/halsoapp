@@ -15,7 +15,12 @@ export interface Sakerhetskopia {
   schemaversion: number
   exporterad: string
   data: Tabelldata
+  /** false: kopian sparades utan receptbilder (fas 8a). Saknas i kopior med bilder och i äldre kopior. */
+  bilder?: false
 }
+
+/** Tabellerna med receptbilder. En kopia utan bilder saknar dem. */
+export const BILDTABELLER = ['receptbild', 'receptminiatyr'] as const
 
 export function byggSakerhetskopia(data: Tabelldata, schemaversion: number, exporterad: string): Sakerhetskopia {
   return { format: FORMAT, version: FORMATVERSION, schemaversion, exporterad, data }
@@ -23,6 +28,30 @@ export function byggSakerhetskopia(data: Tabelldata, schemaversion: number, expo
 
 export function tillText(kopia: Sakerhetskopia): string {
   return JSON.stringify(kopia, null, 1)
+}
+
+/** Samma kopia utan receptbilder, märkt `"bilder": false`. */
+export function utanBilder(kopia: Sakerhetskopia): Sakerhetskopia {
+  const data: Tabelldata = { ...kopia.data }
+  for (const t of BILDTABELLER) delete data[t]
+  return { ...kopia, bilder: false, data }
+}
+
+/** Filens storlek i byte, som den sparas. */
+export function filstorlek(kopia: Sakerhetskopia): number {
+  return new TextEncoder().encode(tillText(kopia)).length
+}
+
+/**
+ * Vid återställning av en kopia utan bilder: appens egna bilder behålls för de recept som finns i
+ * kopian. Bilder för recept som inte finns i kopian följer inte med. Kopior med bilder ändras inte.
+ */
+export function medBehallnaBilder(kopia: Sakerhetskopia, befintliga: Tabelldata): Tabelldata {
+  if (kopia.bilder !== false) return kopia.data
+  const recept = new Set((kopia.data.recept ?? []).map((r) => (r as { id?: unknown }).id))
+  const data: Tabelldata = { ...kopia.data }
+  for (const t of BILDTABELLER) data[t] = (befintliga[t] ?? []).filter((b) => recept.has((b as { receptId?: unknown }).receptId))
+  return data
 }
 
 export function filnamn(datum: Datum): string {
@@ -55,7 +84,7 @@ export function tolkaSakerhetskopia(
   if (!arObjekt(radata) || radata.format !== FORMAT) {
     return { ok: false, fel: 'Filen är ingen säkerhetskopia från Stadig.' }
   }
-  const { version, schemaversion, exporterad, data } = radata
+  const { version, schemaversion, exporterad, data, bilder } = radata
   if (typeof version !== 'number' || typeof schemaversion !== 'number' || !Number.isInteger(schemaversion)) {
     return { ok: false, fel: 'Säkerhetskopian saknar versionsnummer.' }
   }
@@ -73,6 +102,8 @@ export function tolkaSakerhetskopia(
     tabelldata[namn] = poster
   }
 
+  // En kopia utan bilder: bildtabellerna tas bort även om en migrering skapat dem tomma.
+  const utan = bilder === false
   let migrerad: Tabelldata
   try {
     migrerad = migreraData(tabelldata, schemaversion, aktuellSchema.version, migreringar)
@@ -84,6 +115,7 @@ export function tolkaSakerhetskopia(
   const kanda = new Set(Object.keys(aktuellSchema.tabeller))
   const resultat: Tabelldata = {}
   for (const [namn, poster] of Object.entries(migrerad)) {
+    if (utan && (BILDTABELLER as readonly string[]).includes(namn)) continue
     if (kanda.has(namn)) resultat[namn] = poster
     else varningar.push(`Okänd tabell ”${namn}” hoppas över (${poster.length} poster).`)
   }
@@ -96,6 +128,7 @@ export function tolkaSakerhetskopia(
       schemaversion: aktuellSchema.version,
       exporterad: typeof exporterad === 'string' ? exporterad : '',
       data: resultat,
+      ...(utan ? { bilder: false as const } : {}),
     },
     varningar,
   }
@@ -106,6 +139,8 @@ export interface Sammanfattning {
   tabeller: { namn: string; antal: number }[]
   totalt: number
   datumintervall: { fran: Datum; till: Datum } | null
+  /** Kopian sparades utan receptbilder. */
+  utanBilder: boolean
 }
 
 /** Underlag för förhandsgranskningen före återställning. */
@@ -132,5 +167,6 @@ export function sammanfatta(kopia: Sakerhetskopia): Sammanfattning {
     tabeller,
     totalt: tabeller.reduce((s, t) => s + t.antal, 0),
     datumintervall: fran !== null && till !== null ? { fran, till } : null,
+    utanBilder: kopia.bilder === false,
   }
 }

@@ -11,7 +11,8 @@
  */
 import { laggTillDagar, veckodag, type Datum } from '../lib/datum'
 import type { AterkommandeVara, EgenVara, Enhet, Inkopsstatus, Kategori, Recept, Tillagning } from '../db/typer'
-import { skalaIngredienser, formateraMangd } from '../recept/skalning'
+import { avrundaSked, skalaIngredienser, formateraMangd } from '../recept/skalning'
+import { formateraDecimal } from '../lib/tal'
 import { normaliseraNamn } from '../recept/sok'
 
 export type Enhetsgrupp = 'vikt' | 'volym' | 'st' | 'utan'
@@ -28,23 +29,38 @@ export function normaliseraMangd(mangd: number, enhet: Enhet | null): { grupp: E
   return { grupp: 'utan', mangd }
 }
 
+/** Ett tal med upp till två decimaler, utan nollor på slutet: 1,25 → ”1,25”, 1,20 → ”1,2”, 1,00 → ”1”. */
+function tvaDecimaler(varde: number): string {
+  return formateraDecimal(varde, 2).replace(/(,\d*?)0+$/, '$1').replace(/,$/, '')
+}
+
+/** Halva steg, avrundat uppåt: ⅓ → ½, 1,2 → 1 ½. Små avrundningsfel räknas inte som ett steg till. */
+function uppatTillHalva(varde: number): number {
+  return Math.ceil(varde * 2 - 1e-9) / 2
+}
+
 /**
- * Mängd i läsbar enhet. Volymer summeras i ml men visas i köksmått:
- * 1 000 ml eller mer som l, 50 ml eller mer som dl, 15 ml eller mer som msk, 5 ml eller mer som tsk,
- * annars krm. Skedmått avrundas till halva (”1 ½ msk”). Vikt: 1 000 g eller mer som kg.
+ * Mängd i läsbar enhet. Avrundar först och väljer enhet sedan, så att 999,6 g blir ”1 kg” och
+ * aldrig ”1000 g”. Vikt: 1 000 g eller mer som kg. Volymer summeras i ml men visas i köksmått:
+ * 10 dl eller mer som l, 50 ml eller mer som dl, 3 tsk eller mer som msk, 5 krm eller mer som tsk,
+ * annars krm. kg och l med upp till två decimaler (”1,25 l”), skedmått i halvor (”1 ½ msk”).
+ * Styck avrundas uppåt till närmaste halva (⅓ st → ½ st), så att listan aldrig visar för lite.
  */
 export function visaMangd(grupp: Enhetsgrupp, mangd: number): string {
   switch (grupp) {
-    case 'vikt':
-      return mangd >= 1000 ? formateraMangd(mangd / 1000, 'kg') : formateraMangd(mangd, 'g')
-    case 'volym':
-      if (mangd >= 1000) return formateraMangd(mangd / 1000, 'l')
+    case 'vikt': {
+      const gram = mangd < 10 ? Math.round(mangd * 10) / 10 : Math.round(mangd)
+      return gram >= 1000 ? `${tvaDecimaler(gram / 1000)} kg` : formateraMangd(gram, 'g')
+    }
+    case 'volym': {
+      if (Math.round(mangd / 10) >= 100) return `${tvaDecimaler(mangd / 1000)} l`
       if (mangd >= 50) return formateraMangd(mangd / 100, 'dl')
-      if (mangd >= 15) return formateraMangd(mangd / 15, 'msk')
-      if (mangd >= 5) return formateraMangd(mangd / 5, 'tsk')
+      if (avrundaSked(mangd / 5) >= 3) return formateraMangd(mangd / 15, 'msk')
+      if (avrundaSked(mangd) >= 5) return formateraMangd(mangd / 5, 'tsk')
       return formateraMangd(mangd, 'krm')
+    }
     case 'st':
-      return formateraMangd(mangd, 'st')
+      return formateraMangd(uppatTillHalva(mangd), 'st')
     case 'utan':
       return formateraMangd(mangd, null)
   }

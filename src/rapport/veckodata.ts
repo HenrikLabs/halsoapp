@@ -150,6 +150,8 @@ export interface Veckorapport {
     forraMedel: Medel
     trend: number | null
     forandring: number | null
+    /** Senaste vägningen till och med veckans slut – visar om trenden bygger på äldre vägningar (S5). */
+    senasteVagning: Datum | null
   }
   steg: Medel
   traning: Rapporttraning
@@ -300,6 +302,7 @@ export function samlaVecka(d: Rapportindata, mandag: Datum, idag: Datum): Veckor
       forraMedel: veckomedel(matningar, laggTillDagar(mandag, -7)),
       trend: trendVid(serie, slut),
       forandring: trendforandring(serie, laggTillDagar(mandag, -1), slut),
+      senasteVagning: matningar.filter((m) => m.datum <= slut).at(-1)?.datum ?? null,
     },
     steg: stegmedel(d.dagsloggar, mandag, sondag),
     traning: samlaTraning(d, mandag, sondag, idag),
@@ -369,12 +372,21 @@ function avvikelser(d: Rapportindata, dagar: readonly Rapportdag[], mandag: Datu
   return rader.sort((a, b) => a.datum.localeCompare(b.datum)).map((r) => r.text)
 }
 
+/** Högst så många nya recept samma dag listas ett och ett i Förändringar. */
+export const NYA_RECEPT_PER_RAD = 3
+
 function forandringar(d: Rapportindata, mandag: Datum, sondag: Datum): { datum: Datum; text: string }[] {
   const iVeckan = (x: Datum | null): x is Datum => x !== null && x >= mandag && x <= sondag
   const rader = d.handelser.filter((h) => iVeckan(h.datum)).map((h) => ({ datum: h.datum, text: h.text }))
+  // Nya recept per dag. Fler än tre samma dag (oftast en import) blir en rad (S4).
+  const nyaPerDag = new Map<Datum, string[]>()
   for (const r of d.recept) {
     const dag = datumForTidpunkt(r.skapad)
-    if (!r.arExempel && iVeckan(dag)) rader.push({ datum: dag, text: `Nytt recept: ${r.namn}` })
+    if (!r.arExempel && iVeckan(dag)) nyaPerDag.set(dag, [...(nyaPerDag.get(dag) ?? []), r.namn])
+  }
+  for (const [dag, namn] of nyaPerDag) {
+    if (namn.length > NYA_RECEPT_PER_RAD) rader.push({ datum: dag, text: `${namn.length} nya recept` })
+    else for (const n of namn) rader.push({ datum: dag, text: `Nytt recept: ${n}` })
   }
   for (const p of d.program) {
     if (iVeckan(p.slutdatum)) rader.push({ datum: p.slutdatum, text: `${p.sort === 'huvud' ? 'Programmet' : 'Utmaningen'} ${p.namn} slutar` })

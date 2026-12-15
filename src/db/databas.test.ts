@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { FIKTIVT_RECEPT, fiktivDagslogg, uniktNamn } from '../test/fiktivdata'
 import { lasAllaTabeller, oppnaDatabas, type StadigDatabas } from './databas'
 import { MIGRERINGAR, MIGRERING_1_TILL_2, MIGRERING_2_TILL_3, MIGRERING_3_TILL_4, MIGRERING_4_TILL_5, MIGRERING_5_TILL_6, MIGRERING_6_TILL_7, MIGRERING_7_TILL_8, type Migrering } from './migreringar'
-import { BEHALL_ANTAL, listaOgonblicksbilder, sparaOgonblicksbild } from './ogonblicksbild'
+import { BEHALL_ANTAL, listaOgonblicksbilder, listaOgonblicksbildinfo, rensaOgonblicksbilder, sparaOgonblicksbild } from './ogonblicksbild'
 import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4, SCHEMA_V5, SCHEMA_V6, SCHEMA_V7, SCHEMA_V8, SCHEMAVERSIONER, type Schemaversion } from './schema'
 
 /** Låtsad version 2 som bara finns i testerna: ny tabell och nytt fält i dagsloggen. */
@@ -86,6 +86,51 @@ describe('databasen', () => {
     const bilder = await listaOgonblicksbilder(namn)
     expect(bilder).toHaveLength(BEHALL_ANTAL)
     expect(bilder.map((b) => b.data.nummer?.[0])).toEqual([5, 4, 3])
+  })
+
+  it('S15: en lyckad uppgradering markerar bilden klar, och den tas bort efter 30 dagar om en nyare finns', async () => {
+    const namn = uniktNamn()
+    const v1 = await oppnaDatabas(namn, [SCHEMA_V1], [])
+    await v1.dagslogg.put(fiktivDagslogg('2027-01-11', 80, 6500))
+    v1.close()
+    const v2 = await oppnaDatabas(namn, [SCHEMA_V1, TEST_V2], [TEST_MIGRERING], new Date('2027-01-12T08:00:00'))
+    v2.close()
+
+    const [forsta] = await listaOgonblicksbildinfo(namn)
+    expect(forsta).toMatchObject({ orsak: 'fore-migrering', schemaversion: 1, klar: expect.stringMatching(/^2027-01-12T08:00/) })
+    expect(forsta?.bytes).toBeGreaterThan(0)
+
+    // Den senaste sparas alltid, även långt senare.
+    ;(await oppnaDatabas(namn, [SCHEMA_V1, TEST_V2], [TEST_MIGRERING], new Date('2027-06-01T08:00:00'))).close()
+    expect(await listaOgonblicksbildinfo(namn)).toHaveLength(1)
+
+    // En nyare bild finns: den gamla tas bort på dag 30, inte före.
+    await sparaOgonblicksbild(namn, { orsak: 'fore-aterstallning', schemaversion: 2, data: {} }, new Date('2027-02-01T08:00:00'))
+    expect(await rensaOgonblicksbilder(namn, 2, new Date('2027-02-10T08:00:00'))).toBe(0)
+    expect(await rensaOgonblicksbilder(namn, 2, new Date('2027-02-11T08:00:00'))).toBe(1)
+    expect((await listaOgonblicksbildinfo(namn)).map((b) => b.orsak)).toEqual(['fore-aterstallning'])
+  })
+
+  it('S15: en uppgradering som misslyckas lämnar bilden kvar utan klar, och den tas inte bort', async () => {
+    const namn = uniktNamn()
+    const v1 = await oppnaDatabas(namn, [SCHEMA_V1], [])
+    await v1.dagslogg.put(fiktivDagslogg('2027-01-11', 80, 6500))
+    v1.close()
+    const trasig: Migrering = { ...TEST_MIGRERING, migrera: () => { throw new Error('Testfel') } }
+    await expect(oppnaDatabas(namn, [SCHEMA_V1, TEST_V2], [trasig])).rejects.toThrow()
+    await sparaOgonblicksbild(namn, { orsak: 'fore-aterstallning', schemaversion: 1, data: {} })
+
+    expect(await rensaOgonblicksbilder(namn, 1, new Date('2030-01-01T08:00:00'))).toBe(0)
+    const info = await listaOgonblicksbildinfo(namn)
+    expect(info).toHaveLength(2)
+    expect(info[1]).toMatchObject({ orsak: 'fore-migrering', schemaversion: 1 })
+    expect(info[1]?.klar).toBeUndefined()
+  })
+
+  it('S15: städningen skapar ingen databas för ögonblicksbilder', async () => {
+    const namn = uniktNamn()
+    expect(await rensaOgonblicksbilder(namn, 8)).toBe(0)
+    expect(await Dexie.exists(`${namn}-ogonblicksbilder`)).toBe(false)
   })
 
   it('riktiga version 2: migrerar recept och dagsloggar från version 1 utan att något försvinner', async () => {

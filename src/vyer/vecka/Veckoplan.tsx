@@ -24,7 +24,7 @@ import { Ikon, IkonPil, IkonPlus, IkonVanster } from '../../komponenter/Ikoner'
 import { Receptbild } from '../../komponenter/Illustration'
 import { Litentopp } from '../../komponenter/Litentopp'
 import { Markor, type Markorstatus } from '../../komponenter/Markor'
-import { formateraDatum, isoVecka, laggTillDagar, veckansMandag, type Datum } from '../../lib/datum'
+import { formateraDatum, isoVecka, laggTillDagar, veckansMandag, veckointervall, type Datum } from '../../lib/datum'
 import type { Planlage } from '../../plan/andringar'
 import { MALTIDSNAMN, fyllStandardvecka, kopieraVecka, maltidPa, type Plats } from '../../plan/maltider'
 import { atetSumma, dagsnaring, harPortionsstorlek, maltidsnaring, portionsstorlekText } from '../../plan/naring'
@@ -48,7 +48,8 @@ export function visaVecka(mandag: Datum): void {
 const VISADE_TYPER: Maltidstyp[] = ['frukost', 'lunch', 'middag']
 const KORT_DAG = ['Mån', 'Tis', 'Ons', 'Tor', 'Fre', 'Lör', 'Sön']
 
-const kcalText = (d: Pick<Remsdag, 'kcal' | 'ungefar'>) => (d.kcal === null ? null : `${d.ungefar ? '≈ ' : ''}${formateraKcal(d.kcal)}`)
+/** All näring från måltider är en uppskattning och visas med ≈ (S3). */
+const kcalText = (d: Pick<Remsdag, 'kcal'>) => (d.kcal === null ? null : `≈ ${formateraKcal(d.kcal)}`)
 
 export function Veckoplan({ db }: { db: StadigDatabas }) {
   const idag = useIdag()
@@ -110,7 +111,7 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
   const allaPass = veckanspass ?? []
   const varit = dagar.filter((d) => d < idag)
   const kommande = dagar.filter((d) => d >= idag)
-  const rubrikUnder = `${formateraDatum(mandag, 'kort')} – ${formateraDatum(sondag, 'kort')}`
+  const rubrikUnder = veckointervall(mandag, idag)
 
   function hoppaTill(d: Datum) {
     if (d < idag) setUtfallda((u) => new Set(u).add(d))
@@ -191,7 +192,7 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
               type="button"
               className={`remsdag${r.datum === idag ? ' remsdag-idag' : ''}`}
               onClick={() => hoppaTill(r.datum)}
-              aria-label={`${formateraDatum(r.datum, 'lang')}${r.kcal !== null ? `, ${r.ungefar ? 'ungefär ' : ''}${formateraKcal(r.kcal)} kcal` : ''}. Gå till dagen.`}
+              aria-label={`${formateraDatum(r.datum, 'lang')}${r.kcal !== null ? `, ungefär ${formateraKcal(r.kcal)} kcal` : ''}. Gå till dagen.`}
             >
               <span className="remsdag-namn">{r.datum === idag ? "I dag" : KORT_DAG[i]}</span>
               <span className="remsdag-datum siffror">{Number(r.datum.slice(8))}</span>
@@ -200,9 +201,9 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
                   <Markor key={n} status={m} />
                 ))}
               </span>
-              <span className={`remsdag-kcal siffror${r.ungefar ? ' svag' : ''}`} aria-hidden="true">
-                {/* ≈ och talet bryts isär hellre än att flyta in i grannen vid stor text */}
-                {r.kcal !== null && r.ungefar && <span>≈</span>}
+              <span className={`remsdag-kcal siffror${r.medPlanerat ? ' svag' : ''}`} aria-hidden="true">
+                {/* ≈ står ovanför talet (se stil.css), så att talet får hela dagens bredd */}
+                {r.kcal !== null && <span>≈</span>}
                 {r.kcal !== null && <span>{formateraKcal(r.kcal)}</span>}
               </span>
             </button>
@@ -225,7 +226,6 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
             <Markor status="tom" />
             inget planerat
           </span>
-          <span>≈ planerade kcal</span>
         </div>
         {mandag <= idag && snitt.antal < 2 && (
           <Statusrad>
@@ -312,7 +312,7 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
                         <Markor key={n} status={m} />
                       ))}
                     </span>
-                    <span className={`varitrad-kcal siffror${r.ungefar ? ' svag' : ''}`}>{kcalText(r) ?? '–'}</span>
+                    <span className={`varitrad-kcal siffror${r.medPlanerat ? ' svag' : ''}`}>{kcalText(r) ?? '–'}</span>
                     <Ikon namn={oppen ? 'uppat_pil' : 'nerat'} />
                   </button>
                   {oppen && <Dag {...dagProps} datum={d} pass={allaPass.filter((p) => p.datum === d)} inbaddad />}
@@ -516,7 +516,7 @@ export function Maltidsrad({ typ, maltid, lage, onTryck }: { typ: Maltidstyp; ma
   const klass = !maltid ? 'tom' : maltid.status === 'planerad' ? 'planerat' : maltid.status === 'ej_aten' ? 'ej-aten' : ''
   const n = maltid && maltid.status !== 'ej_aten' ? maltidsnaring(maltid, lage) : null
   const kcal = n?.kcal ?? null
-  const ungefar = maltid?.status === 'planerad' || n?.grupp === 'uppskattat'
+  const dampad = maltid?.status === 'planerad' || n?.grupp === 'uppskattat'
   return (
     <button type="button" className="planrad" onClick={onTryck}>
       <span className="planrad-typ">{MALTIDSNAMN[typ]}</span>
@@ -534,9 +534,8 @@ export function Maltidsrad({ typ, maltid, lage, onTryck }: { typ: Maltidstyp; ma
         <IkonPlus />
       ) : (
         kcal !== null && (
-          <span className={`planrad-kcal siffror${ungefar ? ' svag' : ''}`}>
-            {ungefar ? '≈ ' : ''}
-            {formateraKcal(kcal)}
+          <span className={`planrad-kcal siffror${dampad ? ' svag' : ''}`}>
+            ≈ {formateraKcal(kcal)}
           </span>
         )
       )}

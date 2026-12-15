@@ -25,7 +25,12 @@ export interface Radtolkning {
   fel: Radfel[]
 }
 
-export const VIKTINTERVALL = { min: 25, max: 350 }
+/** Vikt utanför 30–300 kg stoppar raden i importen och i morgonregistreringen (S8). */
+export const VIKTINTERVALL = { min: 30, max: 300 }
+
+export function orimligVikt(vikt: number): string {
+  return `Vikten ${formateraDecimal(vikt)} kg är orimlig (${VIKTINTERVALL.min}–${VIKTINTERVALL.max} kg) och importeras inte.`
+}
 export const STEGINTERVALL = { min: 0, max: 100_000 }
 
 export function tolkaRadformat(text: string, idag: Datum): Radtolkning {
@@ -52,15 +57,13 @@ export function tolkaRadformat(text: string, idag: Datum): Radtolkning {
       return nyttFel(`Stegen ”${stegText}” är inget giltigt heltal.`)
     }
     if (vikt.varde === null && steg.varde === null) return nyttFel('Raden saknar både vikt och steg.')
+    if (vikt.varde !== null && (vikt.varde < VIKTINTERVALL.min || vikt.varde > VIKTINTERVALL.max)) return nyttFel(orimligVikt(vikt.varde))
 
     const tidigare = settaDatum.get(datum)
     if (tidigare !== undefined) return nyttFel(`Datumet finns redan på rad ${tidigare}.`)
     settaDatum.set(datum, radnummer)
 
     const varningar: string[] = []
-    if (vikt.varde !== null && (vikt.varde < VIKTINTERVALL.min || vikt.varde > VIKTINTERVALL.max)) {
-      varningar.push(`Vikten ${formateraDecimal(vikt.varde)} kg ser orimlig ut.`)
-    }
     if (steg.varde !== null && steg.varde > STEGINTERVALL.max) {
       varningar.push(`${formateraDecimal(steg.varde, 0)} steg ser orimligt ut.`)
     }

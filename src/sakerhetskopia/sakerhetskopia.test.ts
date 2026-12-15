@@ -15,7 +15,7 @@ import {
   uniktNamn,
 } from '../test/fiktivdata'
 import { aterstallSakerhetskopia, skapaSakerhetskopia } from './databaskopia'
-import { filnamn, sammanfatta, tillText, tolkaSakerhetskopia } from './format'
+import { filnamn, filstorlek, medBehallnaBilder, sammanfatta, tillText, tolkaSakerhetskopia, utanBilder } from './format'
 
 const oppna: StadigDatabas[] = []
 afterEach(() => {
@@ -314,5 +314,60 @@ describe('säkerhetskopia: sammanfattning för förhandsgranskning', () => {
   it('har inget datumintervall när det inte finns några datum', async () => {
     const db = await nyDatabas()
     expect(sammanfatta(await skapaSakerhetskopia(db)).datumintervall).toBeNull()
+  })
+})
+
+describe('säkerhetskopia utan bilder (S16)', () => {
+  async function nyDb(): Promise<StadigDatabas> {
+    const db = await oppnaDatabas(uniktNamn(), SCHEMAVERSIONER, MIGRERINGAR)
+    oppna.push(db)
+    return db
+  }
+  const ANNAN_BILD = { ...FIKTIV_RECEPTBILD, receptId: 'recept-test-saknas' }
+
+  it('filen saknar bildtabellerna, är märkt "bilder": false och är mindre', async () => {
+    const db = await nyDb()
+    await fyllMedFiktivData(db)
+    await db.receptbild.put(FIKTIV_RECEPTBILD)
+    await db.receptminiatyr.put(FIKTIV_RECEPTMINIATYR)
+    const med = await skapaSakerhetskopia(db)
+    const utan = await skapaSakerhetskopia(db, new Date(), false)
+
+    expect(utan.bilder).toBe(false)
+    expect(utan.version).toBe(1)
+    expect(utan.data.receptbild).toBeUndefined()
+    expect(utan.data.receptminiatyr).toBeUndefined()
+    expect(utan.data.recept).toEqual(med.data.recept)
+    expect(med.bilder).toBeUndefined()
+    expect(JSON.parse(tillText(utan)).bilder).toBe(false)
+    expect(filstorlek(utan)).toBeLessThan(filstorlek(med))
+    expect(filstorlek(med)).toBe(new TextEncoder().encode(tillText(med)).length)
+  })
+
+  it('återställning behåller appens bilder för recepten i kopian, och förhandsgranskningen säger det', async () => {
+    const kalla = await nyDb()
+    await fyllMedFiktivData(kalla)
+    const text = tillText(await skapaSakerhetskopia(kalla, new Date(), false))
+    const tolkad = tolkaSakerhetskopia(text)
+    if (!tolkad.ok) throw new Error(tolkad.fel)
+    expect(tolkad.kopia.bilder).toBe(false)
+    expect(tolkad.kopia.data.receptbild).toBeUndefined()
+    expect(sammanfatta(tolkad.kopia).utanBilder).toBe(true)
+
+    const mal = await nyDb()
+    await mal.receptbild.bulkPut([FIKTIV_RECEPTBILD, ANNAN_BILD])
+    await mal.receptminiatyr.put(FIKTIV_RECEPTMINIATYR)
+    await aterstallSakerhetskopia(mal, tolkad.kopia)
+
+    expect(await mal.receptbild.toArray()).toEqual([FIKTIV_RECEPTBILD])
+    expect(await mal.receptminiatyr.toArray()).toEqual([FIKTIV_RECEPTMINIATYR])
+    expect(await mal.recept.count()).toBe(1)
+  })
+
+  it('en kopia med bilder ersätter bilderna som förut', () => {
+    const kopia = { format: 'halsoapp-sakerhetskopia' as const, version: 1, schemaversion: 8, exporterad: '', data: { recept: [FIKTIVT_RECEPT], receptbild: [] } }
+    expect(medBehallnaBilder(kopia, { receptbild: [FIKTIV_RECEPTBILD] })).toBe(kopia.data)
+    expect(medBehallnaBilder(utanBilder(kopia), { receptbild: [FIKTIV_RECEPTBILD, ANNAN_BILD] })).toEqual({ recept: [FIKTIVT_RECEPT], receptbild: [FIKTIV_RECEPTBILD], receptminiatyr: [] })
+    expect(sammanfatta(kopia).utanBilder).toBe(false)
   })
 })

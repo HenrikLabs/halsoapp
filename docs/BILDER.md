@@ -115,6 +115,7 @@ Bilden görs om i telefonen innan den sparas:
 ## 8. Säkerhetskopia och offline
 
 - Bilden sparas som text (en data-URL, `data:image/webp;base64,…`) i appens databas, tabellerna `receptbild` och `receptminiatyr`. Den följer därför med oförändrad i säkerhetskopian och återställs med den.
+- Säkerhetskopian kan sparas **utan bilder** (från 0.12.0) när den ska vara liten. Då behåller en återställning appens bilder för de recept som finns i kopian. Se `DATAMODELL.md`, avsnittet Säkerhetskopia.
 - Appen sparar aldrig en länk till en bild på nätet och hämtar aldrig något. En bild finns kvar även om originalsidan försvinner, och även i flygplansläge.
 - Fält som `bild` eller `bildUrl` i en importfil ignoreras och listas som okända.
 - Länken till originalreceptet (`receptUrl`) öppnas bara när du trycker på *Originalet ↗*, i webbläsaren. Appen hämtar inget från den.

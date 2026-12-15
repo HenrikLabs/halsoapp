@@ -600,3 +600,53 @@ Listan står i `AI-INSTRUKTION.md`, `IMPORTFORMAT.md` och schemat.
 
 **Beslut:** Rutan Målvikt under Vikt står kvar när inget mål är satt (*inget mål satt*), och dess rubrik är en länk till Inställningar → Mål, som öppnar valet av målvikt direkt. Finns inget aktivt program öppnas sidan Mål.
 **Varför:** Användarens krav från del 1. Den som saknar mål hittar dit med ett tryck.
+
+### 2026-12-15 – Fas 8a: varje migreringssteg rör bara sin versions tabeller (K1)
+
+**Beslut:** När databasen uppgraderas läser och skriver varje steg bara tabellerna i *sin* versions schema, och skriver bara om tabeller som steget ändrat. Ett test (`src/db/uppgradering.test.ts`) öppnar en databas från varje äldre version direkt med det senaste schemat och kontrollerar datan. Varje tabell har påhittade poster i `src/test/fiktivaTabeller.ts`; saknas de för en ny tabell blir testet rött. Testet följer med alla framtida versioner.
+**Varför:** En databas som hoppade över en version kunde inte öppnas alls (appen startade inte). Felet syntes inte, eftersom testerna bara uppgraderade en version åt gången.
+
+### 2026-12-15 – Fas 8a: räddningsknapp på felskärmen (B1)
+
+**Beslut:** Kan databasen inte öppnas visar felskärmen knappen **Spara en kopia av min data**. Den läser databasen direkt med IndexedDB, utan appens schema, och tar den senaste ögonblicksbilden om databasen inte går att läsa. Kopian är en vanlig säkerhetskopia som kan återställas. Den tekniska feltexten ligger i en hopfälld ruta som går att kopiera.
+**Varför:** Användaren ska aldrig stå utan väg att rädda sin data, även om ett fel i appen hindrar den från att starta.
+
+### 2026-12-15 – Fas 8a: förslag räknas om när de godkänns (B3)
+
+**Beslut:** Ett förslag räknas om mot programmets *nuvarande* energimål och golv när det godkänns. Sänkning och höjning lägger samma ändring på dagens mål, aldrig under golvet; stabiliseringen räknas om från dagens mål och från i dag. Kvittot säger om förslaget räknades om. Blir ändringen mindre än 50 kcal ändras inget, och förslaget markeras inaktuellt.
+**Varför:** Ett förslag som legat ett tag byggde på ett mål som kan ha ändrats. Appen ändrar ändå aldrig målet utan att användaren godkänner.
+
+### 2026-12-15 – Fas 8a: golvet för energimålet är lägst 1 500 kcal (B4)
+
+**Beslut:** Golvet för förslagens energimål kan inte sättas under 1 500 kcal, samma som förvalet. Ett sparat golv under 1 500 läses som 1 500.
+**Varför:** Användarens beslut. Ett golv på 800 kcal gick att spara, och appen ska inte kunna föreslå så låga mål.
+
+### 2026-12-15 – Fas 8a: all näring från måltider visas med ≈ (S3)
+
+**Beslut:** All näring från måltider – kcal och protein för en måltid, en dag, en summa eller ett snitt – visas med ≈, i veckoremsan, veckorapporten, Idag och Insikter. Mål, vikt och steg visas utan ≈ (steg bara när de är uppskattade). Förklaringen ”≈ planerade kcal” i remsan tas bort; planerat syns på ringarna. Förtydligar beslutet från 2026-12-14 om ≈ på receptnäring.
+**Varför:** Användarens beslut. All näring från recept är en uppskattning, och samma regel överallt är lättare att lita på.
+
+### 2026-12-15 – Fas 8a: vikt 30–300 kg, både i import och registrering (S8)
+
+**Beslut:** En vikt under 30 eller över 300 kg stoppar raden vid import (radformat och JSON). Morgonregistreringen har samma gräns. Gränsen finns på ett ställe (`VIKTINTERVALL` i `src/lib/radformat.ts`) och i `docs/import-schema.json`, och ett test kontrollerar att de stämmer. Ersätter 25–350 kg från fas 3.
+**Varför:** Användarens beslut. En orimlig vikt (till exempel 800 kg) är nästan alltid ett skrivfel och skulle förstöra trendvikten.
+
+### 2026-12-15 – Fas 8a: inköpslistan avrundar först och väljer enhet sedan (S9)
+
+**Beslut:** Mängden avrundas först och enheten väljs sedan: 999,6 g blir 1 kg och 999,6 ml 1 l. kg och l visas med upp till två decimaler (”1,25 l”). Styck avrundas uppåt till närmaste halva (⅓ st → ½ st).
+**Varför:** ”1 000 g” och ”1,3 l” för 1 250 ml såg konstigt ut. Styck avrundas uppåt så att listan aldrig visar mindre än det som behövs.
+
+### 2026-12-15 – Fas 8a: ögonblicksbilder städas efter 30 dagar (S15)
+
+**Beslut:** En ögonblicksbild markeras klar när uppgraderingen eller återställningen lyckats och tas bort 30 dagar senare, när appen startar. Den senaste sparas alltid. En bild från en uppgradering som inte blev klar tas aldrig bort automatiskt. Bilderna visas under *Inställningar → Lagring*. De nya fälten saknar index, så ingen schemaändring behövs.
+**Varför:** Varje bild innehåller alla receptbilder och tog flera MB. Den senaste behövs om något går fel, de gamla gör det inte.
+
+### 2026-12-15 – Fas 8a: säkerhetskopia utan bilder (S16)
+
+**Beslut:** Användaren väljer **Med bilder** (förvalt) eller **Utan bilder** och ser storleken för båda innan kopian delas. En kopia utan bilder märks `"bilder": false`; filformatet är fortfarande version 1. Återställs den behålls appens bilder för de recept som finns i kopian, och förhandsgranskningen säger det.
+**Varför:** Kopian växer med bilderna (6 MB med 60 bilder). En liten kopia går att mejla och dela snabbt, och bilderna finns kvar i telefonen.
+
+### 2026-12-15 – Fas 8a: smala skärmar och stor text (S10–S12)
+
+**Beslut:** Menyns etiketter krymper med skärmbredden (högst normal storlek), så att ”Recept” och ”Utveckling” inte går ihop. Veckoremsans dagar är minst 48 px breda: mindre mellanrum, och på skärmar under 412 px går kortet nästan ut till kanten. ≈ står ovanför talet i remsan.
+**Varför:** Granskningen fann att flikarna krockade och att dagarna var smalare än 48 px på 360 px skärm.

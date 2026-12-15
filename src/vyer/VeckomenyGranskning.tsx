@@ -6,7 +6,7 @@ import { tidpunkt, formateraDatum } from '../lib/datum'
 import { korPlanandring, lasPlanlage, type Andring } from '../plan/andringar'
 import { MALTIDSNAMN } from '../plan/maltider'
 import { saknarNaring } from '../plan/naring'
-import { formateraKcal, formateraProtein } from '../lib/tal'
+import { formateraKcal, formateraProtein, ungefar } from '../lib/tal'
 import { raknaVeckomeny, tillampaVeckomeny, tolkaVeckomeny, vantarPaRecept, type Krockval, type Veckomenyplan } from '../plan/veckomeny'
 import { Grupp } from './DagsloggGranskning'
 
@@ -158,7 +158,7 @@ function Plan({ plan, krockval }: { plan: Veckomenyplan; krockval: Krockval }) {
               <span className="varningstext">Näring saknas – fyll i under Inställningar → Mat.</span>
             ) : (
               <span className="svag siffror">
-                {formateraKcal(n.naring.kcal)} kcal · {formateraProtein(n.naring.protein)} g protein
+                ≈ {formateraKcal(n.naring.kcal)} kcal · {ungefar(formateraProtein(n.naring.protein))} g protein
               </span>
             )}
             {n.varningar.map((v) => (

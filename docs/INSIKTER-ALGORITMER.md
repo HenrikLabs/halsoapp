@@ -97,7 +97,8 @@ När datan inte räcker visas en rad per insikt: framsteg (”6 av 10 vägningar
 **Regler:**
 
 - Nya förslag skapas bara i söndagsgenomgången. Högst ett väntande åt gången, högst ett nytt var 14:e dag och minst 21 dagars data sedan senaste ändring (programstart, ändrat energimål eller godkänt förslag).
-- Energimålets lägre gräns går **aldrig under golvet** (förval 1 500 kcal, ändras under *Inställningar → Mål*). Blir sänkningen mindre än 50 kcal blir det inget förslag.
+- Energimålets lägre gräns går **aldrig under golvet** (förval 1 500 kcal, ändras under *Inställningar → Mål*, lägst 1 500 kcal). Blir sänkningen mindre än 50 kcal blir det inget förslag.
+- **När ett förslag godkänns räknas det om** mot programmets energimål och golvet just då. Sänk/höj: samma ändring i kcal läggs på dagens mål, och en sänkning går aldrig under golvet. Stabilisering: upptrappningen räknas om från dagens mål mot samma slutvärde och börjar samma dag. Blir ändringen mindre än 50 kcal ändras inget och förslaget blir inaktuellt. Kvittot säger när förslaget räknats om.
 - **Ingen sänkning** när takten redan är 1 % av kroppsvikten per vecka eller snabbare.
 - **Proteinmålet ändras aldrig.**
 - Har energimålet legat högst 100 kcal över golvet i 28 dagar visas en neutral rad om det.

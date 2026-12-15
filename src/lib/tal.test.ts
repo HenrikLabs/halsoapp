@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  ungefar,
   avrundaKcal50,
   formateraBytes,
   formateraForbranning,
@@ -82,5 +83,12 @@ describe('förbränningen', () => {
   it('okänd förbränning visas som streck', () => {
     expect(formateraForbranning(null)).toBe('–')
     expect(formateraForbranning(undefined)).toBe('–')
+  })
+})
+
+describe('ungefar (S3)', () => {
+  it('sätter ≈ före ett värde men inte före ett saknat', () => {
+    expect(ungefar('450')).toBe('≈ 450')
+    expect(ungefar('–')).toBe('–')
   })
 })

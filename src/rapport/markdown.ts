@@ -26,6 +26,9 @@ const enkel = (text: string) => text.replace(/[\u00a0\u202f]/g, ' ')
 const antal = (n: number, en: string, flera: string) => `${n} ${n === 1 ? en : flera}`
 const kcal = (v: number) => `${formateraKcal(v)} kcal`
 const gram = (v: number) => `${formateraProtein(v)} g`
+/** All näring från måltider är en uppskattning och skrivs med ≈ (S3). Mål skrivs utan. */
+const ukcal = (v: number) => `≈ ${kcal(v)}`
+const ugram = (v: number) => `≈ ${gram(v)}`
 /** Tecken som skulle bryta en tabell eller rubrik. */
 const ren = (text: string) => text.replace(/\|/g, '/').replace(/\s*\n\s*/g, ' ').trim()
 
@@ -70,12 +73,12 @@ function sovn(l: Dagslogg | null): string | null {
 function dagensNaring(dag: Rapportdag): string {
   if (dag.kcal !== null) {
     const lage = (l: Malage | null) => (l ? ` (${MALAGE_TEXT[l]})` : '')
-    const p = dag.protein !== null ? `, ${gram(dag.protein)} protein${lage(dag.proteinLage)}` : ', protein delvis okänt'
-    return `${kcal(dag.kcal)}${lage(dag.kcalLage)}${p}`
+    const p = dag.protein !== null ? `, ${ugram(dag.protein)} protein${lage(dag.proteinLage)}` : ', protein delvis okänt'
+    return `${ukcal(dag.kcal)}${lage(dag.kcalLage)}${p}`
   }
   if (dag.maltider.length === 0 && dag.extra.length === 0) return SAKNAS
   const atet = atetSumma(dag.naring).kcal
-  return `ofullständig${atet > 0 ? `: minst ${kcal(atet)}` : ''} (${orsak(dag)})`
+  return `ofullständig${atet > 0 ? `: minst ${ukcal(atet)}` : ''} (${orsak(dag)})`
 }
 
 /** Varför en dag inte har komplett näring. */
@@ -91,7 +94,7 @@ function orsak(dag: Rapportdag): string {
 
 function maltidsrad(m: Rapportmaltid): string {
   const varden =
-    m.kcal !== null ? ` – ${m.grupp === 'uppskattat' ? '≈ ' : ''}${kcal(m.kcal)}${m.protein !== null ? `, ${gram(m.protein)} protein` : ''}` : ''
+    m.kcal !== null ? ` – ${ukcal(m.kcal)}${m.protein !== null ? `, ${ugram(m.protein)} protein` : ''}` : ''
   const status =
     m.status === 'ej_aten' ? 'åts inte' : m.status === 'planerad' ? 'planerad, inte bekräftad' : GRUPP[m.grupp]
   const avsteg = m.planeratNamn ? ` (i stället för planerat: ${ren(m.planeratNamn)})` : ''
@@ -100,7 +103,7 @@ function maltidsrad(m: Rapportmaltid): string {
 }
 
 function extrarad(e: Extra): string {
-  return `- ${e.sort === 'alkohol' ? 'Alkohol' : 'Extra'}: ${ren(extraNamn(e))} – ≈ ${kcal(e.kcal)} · uppskattat`
+  return `- ${e.sort === 'alkohol' ? 'Alkohol' : 'Extra'}: ${ren(extraNamn(e))} – ${ukcal(e.kcal)} · uppskattat`
 }
 
 function passstatus(p: Pass, idag: Datum): string {
@@ -164,7 +167,7 @@ export function veckorapportMarkdown(r: Veckorapport, reflektion: string, fragor
   if (r.program) rad(`**Program:** ${ren(r.program.namn)}${r.program.vecka !== null ? `, vecka ${r.program.vecka}` : ''}  `)
   else rad('**Program:** inget aktivt program  ')
   if (r.utmaningar.length > 0) rad(`**Utmaningar:** ${r.utmaningar.map(ren).join(', ')}  `)
-  rad(`Skapad ${formateraDatum(r.idag, 'kortMedAr')} i appen Stadig. ”–” betyder saknas, ”≈” uppskattat, ”väntar” att det registreras morgonen efter.`, '')
+  rad(`Skapad ${formateraDatum(r.idag, 'kortMedAr')} i appen Stadig. ”–” betyder saknas, ”≈” uppskattat (all näring är en uppskattning), ”väntar” att det registreras morgonen efter.`, '')
 
   // Mål överst, med veckan jämförd mot dem.
   rad('## Mål', '')
@@ -176,9 +179,9 @@ export function veckorapportMarkdown(r: Veckorapport, reflektion: string, fragor
   if (j.kompletta === 0) {
     rad('**Veckan mot målen:** ingen dag har komplett näring (frukost, lunch och middag registrerade och alla måltider bekräftade med värden), så snittet kan inte jämföras.')
   } else {
-    const delar = [`snitt ${kcal(j.kcalSnitt ?? 0)}/dag${lageText(j.kcalLage)}`]
+    const delar = [`snitt ${ukcal(j.kcalSnitt ?? 0)}/dag${lageText(j.kcalLage)}`]
     if (j.proteinSnitt !== null) {
-      delar.push(`${gram(j.proteinSnitt)} protein/dag${lageText(j.proteinLage)}${j.proteinDagar < j.kompletta ? ` (${j.proteinDagar} dagar med känt protein)` : ''}`)
+      delar.push(`${ugram(j.proteinSnitt)} protein/dag${lageText(j.proteinLage)}${j.proteinDagar < j.kompletta ? ` (${j.proteinDagar} dagar med känt protein)` : ''}`)
     } else {
       delar.push('protein okänt')
     }
@@ -202,7 +205,8 @@ export function veckorapportMarkdown(r: Veckorapport, reflektion: string, fragor
   const v = r.vikt
   rad(`- Veckomedel: ${v.medel.medel !== null ? `${formateraVikt(v.medel.medel)} kg (${v.medel.antal} vägningar)` : 'saknas – inga vägningar'}`)
   rad(`- Förra veckan: ${v.forraMedel.medel !== null ? `${formateraVikt(v.forraMedel.medel)} kg (${v.forraMedel.antal} vägningar)` : 'saknas'}`)
-  rad(`- Trendvikt vid veckans slut: ${v.trend !== null ? `${formateraVikt(v.trend)} kg` : 'saknas'}`)
+  const aldre = v.medel.antal === 0 && v.senasteVagning !== null ? ` (inga vägningar i veckan – bygger på äldre vägningar, senast ${formateraDatum(v.senasteVagning, 'kortMedAr')})` : ''
+  rad(`- Trendvikt vid veckans slut: ${v.trend !== null ? `${formateraVikt(v.trend)} kg${aldre}` : 'saknas'}`)
   rad(`- Trendens förändring under veckan: ${v.forandring !== null ? forandringstext(v.forandring) : 'kan inte räknas (för få vägningar)'}`)
   rad('')
 
@@ -241,8 +245,8 @@ export function veckorapportMarkdown(r: Veckorapport, reflektion: string, fragor
   const n = r.naring
   rad('## Näring under veckan', '')
   rad('Summorna gäller bara ätna måltider med värden. Måltider utan näring räknas aldrig som 0.', '')
-  rad(`- Känt (recept och standardmåltider): ${n.kant.antal} måltider, ${kcal(n.kant.kcal)}, ${gram(n.kant.protein)} protein${n.kant.proteinOkant > 0 ? ` (protein okänt för ${n.kant.proteinOkant})` : ''}`)
-  rad(`- Uppskattat (matsal och äts ute): ${n.uppskattat.antal} måltider, ${kcal(n.uppskattat.kcal)}, ${gram(n.uppskattat.protein)} protein${n.uppskattat.proteinOkant > 0 ? ` (protein okänt för ${n.uppskattat.proteinOkant})` : ''}`)
+  rad(`- Känt (recept och standardmåltider): ${n.kant.antal} måltider, ${ukcal(n.kant.kcal)}, ${ugram(n.kant.protein)} protein${n.kant.proteinOkant > 0 ? ` (protein okänt för ${n.kant.proteinOkant})` : ''}`)
+  rad(`- Uppskattat (matsal och äts ute): ${n.uppskattat.antal} måltider, ${ukcal(n.uppskattat.kcal)}, ${ugram(n.uppskattat.protein)} protein${n.uppskattat.proteinOkant > 0 ? ` (protein okänt för ${n.uppskattat.proteinOkant})` : ''}`)
   rad(`- Saknas: ${antal(n.saknas, 'äten måltid', 'ätna måltider')} utan näring`)
   if (n.planerat.antal + n.planerat.saknas > 0) rad(`- Planerat men inte bekräftat: ${n.planerat.antal + n.planerat.saknas} måltider (räknas inte som ätna)`)
   if (n.ejAten > 0) rad(`- Åts inte: ${antal(n.ejAten, 'måltid', 'måltider')} (0 kcal)`)

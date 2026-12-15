@@ -23,8 +23,8 @@ describe('veckoremsan', () => {
     expect(markorFor(undefined)).toBe('tom')
   })
 
-  it('räknar ätet plus planerat för dagar som varit, med ≈ när något är planerat', () => {
-    expect(remsdag(lage, '2031-03-03', '2031-03-04')).toMatchObject({ kcal: 1100, ungefar: true })
+  it('räknar ätet plus planerat för dagar som varit och säger om något är planerat (visas dämpat)', () => {
+    expect(remsdag(lage, '2031-03-03', '2031-03-04')).toMatchObject({ kcal: 1100, medPlanerat: true })
   })
 
   it('visar inga kcal för kommande dagar eller dagar utan något', () => {
@@ -47,7 +47,7 @@ describe('veckoremsan', () => {
 describe('veckoremsan visar kcal bara för dagar som varit och i dag', () => {
   const lage = { ...TOMT_PLANLAGE, maltider: [matsal('a', '2031-03-04', 'lunch', 'planerad', 700), matsal('b', '2031-03-06', 'lunch', 'planerad', 650)] }
   it('i dag med planerat får ≈ kcal, en kommande dag inga', () => {
-    expect(remsdag(lage, '2031-03-04', '2031-03-04')).toMatchObject({ kcal: 700, ungefar: true })
+    expect(remsdag(lage, '2031-03-04', '2031-03-04')).toMatchObject({ kcal: 700, medPlanerat: true })
     expect(remsdag(lage, '2031-03-06', '2031-03-04').kcal).toBeNull()
   })
 })
