@@ -1,6 +1,6 @@
 /**
  * Veckoremsan i Vecka (designrunda 2): tre markörer per dag för frukost, lunch och middag, och kcal
- * för dagar som varit och i dag. Planerade kcal är ungefärliga (≈). Rena funktioner.
+ * för dagar som varit och i dag. All näring är en uppskattning och visas med ≈ (S3). Rena funktioner.
  */
 import type { Maltid } from '../db/typer'
 import type { Datum } from '../lib/datum'
@@ -23,17 +23,17 @@ export interface Remsdag {
   markorer: Remsmarkor[]
   /** Ätet plus planerat för dagar som varit och i dag. null för kommande dagar och dagar utan något. */
   kcal: number | null
-  /** Något av dagens kcal är planerat, inte bekräftat. */
-  ungefar: boolean
+  /** Något av dagens kcal är planerat, inte bekräftat (visas dämpat). */
+  medPlanerat: boolean
 }
 
 export function remsdag(lage: Planlage, datum: Datum, idag: Datum): Remsdag {
   const markorer = (['frukost', 'lunch', 'middag'] as const).map((typ) => markorFor(maltidPa(lage, { datum, typ })))
-  if (datum > idag) return { datum, markorer, kcal: null, ungefar: false }
+  if (datum > idag) return { datum, markorer, kcal: null, medPlanerat: false }
   const s = dagsnaring(lage, datum)
   const atet = atetSumma(s)
   const har = atet.antal + s.planerat.antal > 0
-  return { datum, markorer, kcal: har ? atet.kcal + s.planerat.kcal : null, ungefar: s.planerat.antal > 0 }
+  return { datum, markorer, kcal: har ? atet.kcal + s.planerat.kcal : null, medPlanerat: s.planerat.antal > 0 }
 }
 
 /** Snitt per dag över kompletta dagar. Protein bara från dagar där det är känt. null utan kompletta dagar. */

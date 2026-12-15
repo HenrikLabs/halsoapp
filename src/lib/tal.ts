@@ -47,6 +47,11 @@ export function formateraVikt(kg: number | null | undefined): string {
   return formateraDecimal(kg, 1)
 }
 
+/** ”≈ 450” för en uppskattning (S3). Ett saknat värde (”–”) får inget ≈. */
+export function ungefar(text: string): string {
+  return text === SAKNAS ? text : `≈ ${text}`
+}
+
 /** Energi avrundad till tiotal (ingen falsk precision). */
 export function formateraKcal(kcal: number | null | undefined): string {
   if (kcal === null || kcal === undefined || !Number.isFinite(kcal)) return SAKNAS
