@@ -21,7 +21,7 @@ function medBrak(varde: number): string {
 }
 
 /** Avrundar till närmaste kvart (under 1) eller halva (1 och mer). */
-function avrundaSked(varde: number): number {
+export function avrundaSked(varde: number): number {
   return varde < 1 ? Math.round(varde * 4) / 4 : Math.round(varde * 2) / 2
 }
 

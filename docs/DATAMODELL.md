@@ -331,7 +331,7 @@ Alla är rena funktioner med tester.
   5. Okänd mängd (`mangd: null`) visas som ”efter behov”, aldrig som 0.
   6. Lägg till återkommande och egna varor. Basvaror hamnar under ”Kolla hemma”.
   7. Kategori: användarens val i `varukategori` först, annars ingrediensens `kategori`, annars *Övrigt*. Sektionerna visas i butikens ordning.
-  8. Visa i lämplig enhet: 1 000 g eller mer som kg. Volymer räknas i ml men visas i köksmått: 1 000 ml eller mer som l, 50 ml eller mer som dl, 15 ml eller mer som msk, 5 ml eller mer som tsk, annars krm. Skedmått avrundas till halva.
+  8. Visa i lämplig enhet. Mängden avrundas först och enheten väljs sedan, så att 999,6 g blir ”1 kg” och 999,6 ml ”1 l”, aldrig ”1000 g”. 1 000 g eller mer som kg. Volymer räknas i ml men visas i köksmått: 1 000 ml eller mer som l, 50 ml eller mer som dl, 15 ml eller mer som msk, 5 ml eller mer som tsk, annars krm. kg och l med upp till två decimaler (”1,25 l”). Skedmått avrundas till halva. Styck avrundas uppåt till närmaste halva (⅓ st → ½ st), så att listan aldrig visar mindre än det som behövs.
   9. Ingen omräkning mellan styck och vikt eller mellan volym och vikt – appen har inga omräkningsvärden. Ingrediens utan enhet räknas som en egen grupp. Se `IMPORTFORMAT.md`, avsnitt 10.
 - **Insikter** (takt, förbränning, band, platå, prognos, observationer, stabilisering, milstolpar, förslag): se `docs/INSIKTER-ALGORITMER.md`.
 - **Påminnelser:** portion i frysen kopplad till en måltid i dag eller i morgon → ”ta fram”. Planerad tillagning i dag, eller försenad högst 7 dagar → ”laga”. Tillgänglig kylportion som legat `kylHallbarhetDagar` dagar eller mer (räknat från tining eller tillagning) → ”ät eller frys”.
