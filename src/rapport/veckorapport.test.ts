@@ -167,6 +167,29 @@ describe('veckorapport för en vecka med luckor', () => {
     ])
   })
 
+  it('en vecka utan vägningar säger att trenden bygger på äldre vägningar (S5)', () => {
+    const v = samlaVecka(indata, '2027-01-18', '2027-01-24')
+    expect(v.vikt.medel.antal).toBe(0)
+    expect(v.vikt.trend).not.toBeNull()
+    expect(v.vikt.senasteVagning).toBe(r.vikt.senasteVagning)
+    expect(veckorapportMarkdown(v, '', '')).toMatch(/- Trendvikt vid veckans slut: \d+,\d kg \(inga vägningar i veckan – bygger på äldre vägningar, senast \d+ jan 2027\)/)
+    expect(veckorapportMarkdown(r, '', '')).not.toContain('bygger på äldre vägningar')
+  })
+
+  it('många nya recept samma dag blir en rad (S4)', () => {
+    const sextio = Array.from({ length: 60 }, (_, i) => ({ namn: `Testrätt ${i + 1}`, skapad: '2027-01-13T20:00:00+01:00', arExempel: false }))
+    const tre = Array.from({ length: 3 }, (_, i) => ({ namn: `Testsoppa ${i + 1}`, skapad: '2027-01-15T20:00:00+01:00', arExempel: false }))
+    const v = samlaVecka({ ...indata, recept: [...indata.recept, ...sextio, ...tre] }, MANDAG, SONDAG)
+    expect(v.forandringar.map((f) => f.text)).toEqual([
+      'Nytt recept: Nytt testrecept',
+      '60 nya recept',
+      'Ändrat mål: testmål',
+      'Nytt recept: Testsoppa 1',
+      'Nytt recept: Testsoppa 2',
+      'Nytt recept: Testsoppa 3',
+    ])
+  })
+
   it('Markdown: målen överst och tydligt vad som saknas', () => {
     const text = veckorapportMarkdown(r, 'En testreflektion.', 'En testfråga?')
     const rader = text.split('\n')

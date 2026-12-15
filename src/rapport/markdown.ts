@@ -205,7 +205,8 @@ export function veckorapportMarkdown(r: Veckorapport, reflektion: string, fragor
   const v = r.vikt
   rad(`- Veckomedel: ${v.medel.medel !== null ? `${formateraVikt(v.medel.medel)} kg (${v.medel.antal} vägningar)` : 'saknas – inga vägningar'}`)
   rad(`- Förra veckan: ${v.forraMedel.medel !== null ? `${formateraVikt(v.forraMedel.medel)} kg (${v.forraMedel.antal} vägningar)` : 'saknas'}`)
-  rad(`- Trendvikt vid veckans slut: ${v.trend !== null ? `${formateraVikt(v.trend)} kg` : 'saknas'}`)
+  const aldre = v.medel.antal === 0 && v.senasteVagning !== null ? ` (inga vägningar i veckan – bygger på äldre vägningar, senast ${formateraDatum(v.senasteVagning, 'kortMedAr')})` : ''
+  rad(`- Trendvikt vid veckans slut: ${v.trend !== null ? `${formateraVikt(v.trend)} kg${aldre}` : 'saknas'}`)
   rad(`- Trendens förändring under veckan: ${v.forandring !== null ? forandringstext(v.forandring) : 'kan inte räknas (för få vägningar)'}`)
   rad('')
 
