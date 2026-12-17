@@ -11,6 +11,12 @@ export const TAKT_FONSTER_DAGAR = 21
 export const TAKT_MIN_SPANN_DAGAR = 14
 /** Minsta antal vägningar i fönstret. */
 export const TAKT_MIN_VAGNINGAR = 10
+/**
+ * Golv för vägningarnas spridning kring linjen, kg (en standardavvikelse), när intervallet räknas (D2).
+ * Kroppsvikten varierar med vätska från dag till dag och vägs med en decimal, så likadana vägningar
+ * bevisar inte att takten är exakt känd. Vanlig data (0,3–0,5 kg) ligger över golvet och påverkas inte.
+ */
+export const TAKT_MIN_SD_KG = 0.2
 
 /** z-värdet för ett tvåsidigt 80-procentigt intervall (normalfördelning). */
 export const Z80 = 1.2816
@@ -31,6 +37,12 @@ export const STOR_ANDRING_KCAL = 300
 export const FORBRANNING_MAX_ANDRING_VECKA = 150
 /** Osäkerheten (en standardavvikelse) i formelns startvärde. */
 export const FORBRANNING_STARTOSAKERHET = 250
+/**
+ * Golv för osäkerheten i förbränningen från data, kcal (en standardavvikelse) (D2). Förbränningen visas
+ * avrundad till 50 kcal, så datan får inte påstå större precision än så. Utan golv gav helt jämna data
+ * spridningen 0 och sammanvägningen NaN.
+ */
+export const FORBRANNING_DATA_MIN_SD = 50
 /** Serien vecka för vecka börjar som tidigast så här många veckor bakåt. */
 export const FORBRANNING_HISTORIK_VECKOR = 16
 

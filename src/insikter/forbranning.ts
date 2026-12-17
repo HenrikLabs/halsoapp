@@ -19,6 +19,7 @@ import { dagarI, type Dagsdata } from './dagdata'
 import {
   AKTIVITETSFAKTORER,
   ENERGITATHET_KCAL_PER_KG,
+  FORBRANNING_DATA_MIN_SD,
   FORBRANNING_FONSTER_DAGAR,
   FORBRANNING_HISTORIK_VECKOR,
   FORBRANNING_MAX_ANDRING_VECKA,
@@ -133,7 +134,9 @@ export function dataskattning(
   const snitt = medel(intag)
   if (!r || r.seLutning === null || sdIntag === null || snitt === null) return null
   const kcal = snitt - r.lutning * ENERGITATHET_KCAL_PER_KG
-  const sd = Math.sqrt((sdIntag / Math.sqrt(intag.length)) ** 2 + (r.seLutning * ENERGITATHET_KCAL_PER_KG) ** 2)
+  // Golvet (D2): likadana observationer ger spridningen 0, men bevisar inte perfekt precision.
+  const sd = Math.max(FORBRANNING_DATA_MIN_SD, Math.sqrt((sdIntag / Math.sqrt(intag.length)) ** 2 + (r.seLutning * ENERGITATHET_KCAL_PER_KG) ** 2))
+  if (!Number.isFinite(kcal) || !Number.isFinite(sd)) return null
   return { kcal, sd, dagar: intag.length, vagningar: vagningar.length }
 }
 
@@ -166,17 +169,15 @@ export function ravarde(u: Forbranningsunderlag, datum: Datum): Forbranningspunk
   const start = trend === null ? null : startvarde(u.kropp, trend, stegsnittFore(u.dagdata, datum), datum)
   const data = dataskattning(u.dagdata, u.serie, datum, u.uteslutna)
   if (start === null && data === null) return null
-  if (data === null) return { datum, kcal: start as number, sd: FORBRANNING_STARTOSAKERHET, kalla: 'start', dataDagar: 0 }
+  if (data === null) return Number.isFinite(start) ? { datum, kcal: start as number, sd: FORBRANNING_STARTOSAKERHET, kalla: 'start', dataDagar: 0 } : null
   if (start === null) return { datum, kcal: data.kcal, sd: data.sd, kalla: 'data', dataDagar: data.dagar }
   const vStart = 1 / FORBRANNING_STARTOSAKERHET ** 2
   const vData = 1 / data.sd ** 2
-  return {
-    datum,
-    kcal: (start * vStart + data.kcal * vData) / (vStart + vData),
-    sd: Math.sqrt(1 / (vStart + vData)),
-    kalla: 'blandad',
-    dataDagar: data.dagar,
-  }
+  const kcal = (start * vStart + data.kcal * vData) / (vStart + vData)
+  const sd = Math.sqrt(1 / (vStart + vData))
+  // Extra skydd: ett ogiltigt tal blir aldrig en uppskattning. Då gäller startvärdet ensamt.
+  if (!Number.isFinite(kcal) || !Number.isFinite(sd)) return { datum, kcal: start, sd: FORBRANNING_STARTOSAKERHET, kalla: 'start', dataDagar: 0 }
+  return { datum, kcal, sd, kalla: 'blandad', dataDagar: data.dagar }
 }
 
 /** Datum för serien: varje söndag från starten, och sist `idag`. */
