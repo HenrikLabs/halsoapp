@@ -5,6 +5,7 @@
 import { arGiltigtDatum, type Datum } from '../lib/datum'
 import { MIGRERINGAR, migreraData, type Migrering, type Tabelldata } from '../db/migreringar'
 import { SCHEMAVERSIONER, TABELLER_MED_DATUM, senasteVersion, type Schemaversion } from '../db/schema'
+import { kontrolleraTabelldata, nycklarForSchema, type Kontrollfel } from './kontroll'
 
 export const FORMAT = 'halsoapp-sakerhetskopia'
 export const FORMATVERSION = 1
@@ -60,7 +61,19 @@ export function filnamn(datum: Datum): string {
 
 export type Tolkningsresultat =
   | { ok: true; kopia: Sakerhetskopia; varningar: string[] }
-  | { ok: false; fel: string }
+  /** detaljer: en rad per fel som hittades i innehållet, med tabellens namn (S1). */
+  | { ok: false; fel: string; detaljer: string[] }
+
+/** Rubriken när innehållet inte klarar kontrollen (S1). */
+export const KONTROLLFEL = 'Säkerhetskopian är ofullständig eller skadad och kan inte återställas. Ingenting har ändrats.'
+
+function stopp(fel: string, detaljer: string[] = []): Tolkningsresultat {
+  return { ok: false, fel, detaljer }
+}
+
+function kontrollstopp(fel: Kontrollfel[]): Tolkningsresultat {
+  return stopp(KONTROLLFEL, fel.map((f) => f.text))
+}
 
 function arObjekt(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -79,36 +92,42 @@ export function tolkaSakerhetskopia(
   try {
     radata = JSON.parse(text)
   } catch {
-    return { ok: false, fel: 'Filen är ingen giltig säkerhetskopia (kan inte läsas som JSON).' }
+    return stopp('Filen är ingen giltig säkerhetskopia (kan inte läsas som JSON).')
   }
   if (!arObjekt(radata) || radata.format !== FORMAT) {
-    return { ok: false, fel: 'Filen är ingen säkerhetskopia från Stadig.' }
+    return stopp('Filen är ingen säkerhetskopia från Stadig.')
   }
   const { version, schemaversion, exporterad, data, bilder } = radata
   if (typeof version !== 'number' || typeof schemaversion !== 'number' || !Number.isInteger(schemaversion)) {
-    return { ok: false, fel: 'Säkerhetskopian saknar versionsnummer.' }
+    return stopp('Säkerhetskopian saknar versionsnummer.')
   }
   const aktuellSchema = senasteVersion(versioner)
   if (version > FORMATVERSION || schemaversion > aktuellSchema.version) {
-    return { ok: false, fel: 'Säkerhetskopian kommer från en nyare version av appen. Uppdatera appen och försök igen.' }
+    return stopp('Säkerhetskopian kommer från en nyare version av appen. Uppdatera appen och försök igen.')
   }
-  if (schemaversion < 1) return { ok: false, fel: 'Säkerhetskopian har ett ogiltigt versionsnummer.' }
-  if (!arObjekt(data)) return { ok: false, fel: 'Säkerhetskopian saknar data.' }
+  if (schemaversion < 1) return stopp('Säkerhetskopian har ett ogiltigt versionsnummer.')
+  if (!arObjekt(data)) return stopp('Säkerhetskopian saknar data.')
 
   const tabelldata: Tabelldata = {}
   for (const [namn, poster] of Object.entries(data)) {
-    if (!Array.isArray(poster)) return { ok: false, fel: `Tabellen ”${namn}” är skadad.` }
-    if (!poster.every(arObjekt)) return { ok: false, fel: `Tabellen ”${namn}” innehåller skadade poster.` }
+    if (!Array.isArray(poster)) return stopp(`Tabellen ”${namn}” är skadad.`)
+    if (!poster.every(arObjekt)) return stopp(`Tabellen ”${namn}” innehåller skadade poster.`)
     tabelldata[namn] = poster
   }
 
-  // En kopia utan bilder: bildtabellerna tas bort även om en migrering skapat dem tomma.
+  // S1: kontroll mot filens eget schema före migreringen.
   const utan = bilder === false
+  const filensSchema = versioner.find((v) => v.version === schemaversion)
+  if (!filensSchema) return stopp(`Säkerhetskopian har en okänd databasversion (${schemaversion}).`)
+  const fore = kontrolleraTabelldata(tabelldata, nycklarForSchema(filensSchema), { utanBilder: utan })
+  if (fore.fel.length > 0) return kontrollstopp(fore.fel)
+
+  // En kopia utan bilder: bildtabellerna tas bort även om en migrering skapat dem tomma.
   let migrerad: Tabelldata
   try {
     migrerad = migreraData(tabelldata, schemaversion, aktuellSchema.version, migreringar)
   } catch (e) {
-    return { ok: false, fel: `Säkerhetskopian kunde inte uppdateras till appens version: ${(e as Error).message}` }
+    return stopp(`Säkerhetskopian kunde inte uppdateras till appens version: ${(e as Error).message}`)
   }
 
   const varningar: string[] = []
@@ -119,6 +138,11 @@ export function tolkaSakerhetskopia(
     if (kanda.has(namn)) resultat[namn] = poster
     else varningar.push(`Okänd tabell ”${namn}” hoppas över (${poster.length} poster).`)
   }
+
+  // S1: samma kontroll mot appens schema efter migreringen.
+  const efter = kontrolleraTabelldata(resultat, nycklarForSchema(aktuellSchema), { utanBilder: utan })
+  if (efter.fel.length > 0) return kontrollstopp(efter.fel)
+  varningar.push(...efter.varningar)
 
   return {
     ok: true,

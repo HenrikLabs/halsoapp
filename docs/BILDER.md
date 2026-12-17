@@ -77,6 +77,7 @@ Ger bildfilen ingen träff jämförs filnamnet med receptens namn, på ett förl
 
 4. Ligger de två bästa recepten inom 0,05 poäng från varandra visas *Flera möjliga – välj*. Ingen träff ger *Ingen träff – välj eller hoppa över*.
 5. Matchar två bilder samma recept väljs bara den första. Två valda bilder till samma recept måste väljas bort innan något sparas.
+6. **Förval (från 0.13.0):** bara en säker träff till ett recept som saknar foto är förvald. Ett förslag, flera möjliga, en andra fil till samma recept och en bild som skulle ersätta ett befintligt foto kräver att du själv bockar i. Raden visar då receptets nuvarande bild och hela filnamnet. Ett recept som väljs för hand kopplas utan att filen byter namn; `bildfil` på receptet ändras inte.
 
 Det betyder att `Kycklinggratäng.JPG`, `kycklinggratang.jpg`, `KYCKLINGGRATÄNG.png` och `kyckling-gratang.webp` alla hittar ”Kycklinggratäng” i steg 2 – men bara en fil enligt standarden är säker i steg 1 även när två recept har nästan samma namn.
 
@@ -107,7 +108,7 @@ Bilden görs om i telefonen innan den sparas:
 
 ## 7. Ersätta och ta bort
 
-- **Ersätta:** lägg till en ny bild på receptet (eller via *Lägg till bilder*, där raden visar ”ersätter nuvarande bild”). Den nya bilden skriver över den gamla – det finns aldrig två. När bilden lades till första gången står kvar.
+- **Ersätta:** lägg till en ny bild på receptet (eller via *Lägg till bilder*, där raden visar nuvarande bild och ”ersätter nuvarande bild” när du har bockat i). Den nya bilden skriver över den gamla – det finns aldrig två. När bilden lades till första gången står kvar.
 - **Ta bort:** ⋮ → *Ta bort bilden*, med Ångra.
 - **Recept som ersätts vid import** behåller sin bild, eftersom bilden hör till receptets id. `bildfil` och `bildkalla` behålls om importen saknar dem.
 - **Duplicera** kopierar bilden. **Arkivera** behåller den.

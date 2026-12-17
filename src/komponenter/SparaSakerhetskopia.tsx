@@ -2,13 +2,14 @@
  * Spara säkerhetskopia: dela via Androids delningsmeny, eller ladda ner.
  * Används i Inställningar och i söndagsgenomgångens sista steg (BESLUT.md, ”Säkerhetskopia: dela eller ladda ner”).
  */
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { useFraga, useIdag } from '../app/hooks'
 import type { StadigDatabas } from '../db/databas'
 import { sedanText } from '../lib/text'
 import { META_SENASTE_SAKERHETSKOPIA, markeraSakerhetskopiaSparad, skapaSakerhetskopia } from '../sakerhetskopia/databaskopia'
 import { delaFil, laddaNer, skapaTextfil } from '../sakerhetskopia/dela'
 import { filnamn, filstorlek, tillText, utanBilder } from '../sakerhetskopia/format'
+import { STARTLAGE, innehallstext, kopiaReducer, type Kopialage } from '../sakerhetskopia/kopialage'
 import { formateraBytes } from '../lib/tal'
 
 /** Tidpunkten för senaste säkerhetskopian. null = aldrig. undefined medan den läses. */
@@ -20,12 +21,15 @@ export function useSenasteSakerhetskopia(db: StadigDatabas): string | null | und
 export function SparaSakerhetskopia({ db, onSparad, kompakt = false, children }: { db: StadigDatabas; onSparad?: () => void; kompakt?: boolean; children?: ReactNode }) {
   const datum = useIdag()
   const senaste = useSenasteSakerhetskopia(db)
-  const [meddelande, setMeddelande] = useState<string | null>(null)
   const [arbetar, setArbetar] = useState(false)
-  /** Färdig fil som väntar på ett nytt tryck, om delningen nekades eller inte stöds. */
-  const [vantande, setVantande] = useState<{ fil: File; kanDela: boolean } | null>(null)
-  /** S16: med eller utan receptbilder. Förvalt med. Valet visas inte i den kompakta varianten. */
-  const [medBilder, setMedBilder] = useState(true)
+  /**
+   * S16: med eller utan receptbilder (förvalt med; valet visas inte i den kompakta varianten).
+   * S2: den väntande filen hör till ett bildläge. Byte av läge tömmer den, och svar från före bytet ignoreras.
+   */
+  const [lage, skicka] = useReducer(kopiaReducer<File>, STARTLAGE as Kopialage<File>)
+  const { medBilder, vantande, meddelande } = lage
+  /** Samma generation som i lage, men uppdaterad direkt i trycket, så att en gammal fil aldrig delas. */
+  const generation = useRef(0)
   const [storlek, setStorlek] = useState<{ med: number; utan: number } | null>(null)
 
   // Storleken räknas när rutan visas, så att den stämmer med det som finns just nu.
@@ -43,38 +47,44 @@ export function SparaSakerhetskopia({ db, onSparad, kompakt = false, children }:
     }
   }, [db, kompakt])
 
-  async function sparad(text: string) {
-    setVantande(null)
+  function valjLage(med: boolean) {
+    if (med === medBilder) return
+    generation.current++
+    skicka({ typ: 'valjLage', medBilder: med })
+  }
+
+  async function sparad(gen: number, text: string) {
     await markeraSakerhetskopiaSparad(db)
-    setMeddelande(text)
+    skicka({ typ: 'besked', generation: gen, meddelande: text })
     onSparad?.()
   }
 
-  async function dela(fil: File) {
+  async function dela(gen: number, fil: File, med: boolean) {
+    const innehall = innehallstext(med, fil.size)
     const resultat = await delaFil(fil)
     if (resultat === 'delad') {
-      await sparad('Säkerhetskopian är skickad. Kontrollera att den hamnade där du valde, t.ex. i Google Drive.')
+      await sparad(gen, `Säkerhetskopian (${innehall}) är skickad. Kontrollera att den hamnade där du valde, t.ex. i Google Drive.`)
     } else if (resultat === 'avbruten') {
-      setVantande({ fil, kanDela: true })
-      setMeddelande(null)
+      skicka({ typ: 'vantar', generation: gen, vantande: { fil, kanDela: true, medBilder: med }, meddelande: null })
     } else if (resultat === 'nekad') {
-      setVantande({ fil, kanDela: true })
-      setMeddelande('Säkerhetskopian är klar. Tryck på Dela nu för att öppna delningsmenyn.')
+      skicka({ typ: 'vantar', generation: gen, vantande: { fil, kanDela: true, medBilder: med }, meddelande: `Säkerhetskopian är klar (${innehall}). Tryck på Dela nu för att öppna delningsmenyn.` })
     } else {
-      setVantande({ fil, kanDela: false })
-      setMeddelande('Den här webbläsaren kan inte dela filer. Ladda ner säkerhetskopian i stället.')
+      skicka({ typ: 'vantar', generation: gen, vantande: { fil, kanDela: false, medBilder: med }, meddelande: `Den här webbläsaren kan inte dela filer. Ladda ner säkerhetskopian (${innehall}) i stället.` })
     }
   }
 
   async function exportera() {
+    const gen = ++generation.current
+    const med = kompakt || medBilder
+    skicka({ typ: 'start' })
     setArbetar(true)
-    setMeddelande(null)
-    setVantande(null)
     try {
-      const kopia = await skapaSakerhetskopia(db, new Date(), kompakt || medBilder)
-      await dela(skapaTextfil(filnamn(datum), tillText(kopia)))
+      const kopia = await skapaSakerhetskopia(db, new Date(), med)
+      // S2: läget byttes medan filen skapades – den här filen får inte delas.
+      if (gen !== generation.current) return
+      await dela(gen, skapaTextfil(filnamn(datum), tillText(kopia)), med)
     } catch (e) {
-      setMeddelande(`Det gick inte att skapa säkerhetskopian: ${(e as Error).message}`)
+      skicka({ typ: 'besked', generation: gen, meddelande: `Det gick inte att skapa säkerhetskopian: ${(e as Error).message}` })
     } finally {
       setArbetar(false)
     }
@@ -91,10 +101,10 @@ export function SparaSakerhetskopia({ db, onSparad, kompakt = false, children }:
       {!kompakt && (
         <div className="kopia-val">
           <div className="segment segment-litet" role="group" aria-label="Receptbilder i säkerhetskopian">
-            <button type="button" className="segment-knapp" aria-pressed={medBilder} onClick={() => setMedBilder(true)}>
+            <button type="button" className="segment-knapp" aria-pressed={medBilder} onClick={() => valjLage(true)}>
               Med bilder
             </button>
-            <button type="button" className="segment-knapp" aria-pressed={!medBilder} onClick={() => setMedBilder(false)}>
+            <button type="button" className="segment-knapp" aria-pressed={!medBilder} onClick={() => valjLage(false)}>
               Utan bilder
             </button>
           </div>
@@ -121,7 +131,7 @@ export function SparaSakerhetskopia({ db, onSparad, kompakt = false, children }:
           </p>
         )}
         {vantande?.kanDela && (
-          <button type="button" className="knapp knapp-primar" onClick={() => void dela(vantande.fil)}>
+          <button type="button" className="knapp knapp-primar" onClick={() => void dela(lage.generation, vantande.fil, vantande.medBilder)}>
             Dela nu
           </button>
         )}
@@ -131,7 +141,7 @@ export function SparaSakerhetskopia({ db, onSparad, kompakt = false, children }:
             className="knapp knapp-text"
             onClick={() => {
               laddaNer(vantande.fil)
-              void sparad('Säkerhetskopian är nedladdad. Du hittar den i Nedladdningar.')
+              void sparad(lage.generation, `Säkerhetskopian (${innehallstext(vantande.medBilder, vantande.fil.size)}) är nedladdad. Du hittar den i Nedladdningar.`)
             }}
           >
             Ladda ner i stället

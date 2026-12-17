@@ -10,6 +10,7 @@ Personlig PWA för kost, matlagning, träning och hälsa. Appen heter **Stadig**
 - Datamodell: `docs/DATAMODELL.md`
 - Importformat och AI-instruktion: `docs/IMPORTFORMAT.md`, `docs/import-schema.json`, `docs/AI-INSTRUKTION.md`
 - Receptbilder (filnamn, matchning, komprimering): `docs/BILDER.md`
+- Utvecklingsuppdrag (krav E1–E11 med krav-ID): `docs/UTVECKLINGSUPPDRAG.md`
 
 ## Om användaren
 

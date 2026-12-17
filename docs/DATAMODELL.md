@@ -367,6 +367,12 @@ Alla är rena funktioner med tester.
 ```
 
 - `version` är filformatets version, `schemaversion` databasens.
-- Återställning: läs filen → migrera till aktuell schemaversion → förhandsgranska (antal poster per tabell, datumintervall) → bekräfta → ögonblicksbild av nuvarande data → ersätt.
+- Återställning: läs filen → kontrollera mot filens schemaversion → migrera till aktuell schemaversion → kontrollera igen → förhandsgranska (antal poster nu → i kopian, vad som försvinner, datumintervall) → bekräfta → kontrollera i skrivfunktionen → ögonblicksbild av nuvarande data → ersätt i en transaktion.
+- **Kontrollen** (från 0.13.0, `src/sakerhetskopia/kontroll.ts`) stoppar återställningen och namnger tabellen när:
+  - en tabell i schemat saknas (en tom lista är giltig; en kopia med `"bilder": false` får sakna bildtabellerna),
+  - en post saknar sin nyckel eller två poster har samma nyckel (också sammansatta nycklar),
+  - en portion pekar på en tillagning, en måltid (innehåll eller planerat) på en portion eller en tillagning på ett recept som saknas i kopian.
+  Övriga referenser (en bild utan recept, en vanregistrering utan vana) ger bara en varning. Appens egna exporter har alltid haft med alla tabeller (`lasAllaTabeller`).
+- **Ögonblicksbilder** kan sparas som säkerhetskopia under *Inställningar → Lagring*. Texten går igenom samma kontroll innan den delas eller laddas ner.
 - Säkerhetskopior från en *nyare* version av appen avvisas med uppmaningen att uppdatera appen.
 - **Utan bilder** (från 0.12.0): användaren väljer *Med bilder* (förvalt) eller *Utan bilder* och ser storleken på båda innan kopian delas. En kopia utan bilder saknar tabellerna `receptbild` och `receptminiatyr` och har fältet `"bilder": false`. Filformatet är fortfarande version 1; kopior utan fältet har bilder. Återställs en kopia utan bilder behålls appens bilder för de recept som finns i kopian; bilder till andra recept tas bort. Förhandsgranskningen säger det.
