@@ -650,3 +650,28 @@ Listan står i `AI-INSTRUKTION.md`, `IMPORTFORMAT.md` och schemat.
 
 **Beslut:** Menyns etiketter krymper med skärmbredden (högst normal storlek), så att ”Recept” och ”Utveckling” inte går ihop. Veckoremsans dagar är minst 48 px breda: mindre mellanrum, och på skärmar under 412 px går kortet nästan ut till kanten. ≈ står ovanför talet i remsan.
 **Varför:** Granskningen fann att flikarna krockade och att dagarna var smalare än 48 px på 360 px skärm.
+
+### 2026-12-17 – Utvecklingsuppdraget: ordning och avgränsning
+
+**Beslut:** Utvecklingsuppdraget (`docs/UTVECKLINGSUPPDRAG.md`) genomförs etapp för etapp, en session och en PR per etapp. E1–E4 och K2 är fel som rättas nu. K2 (mängder i kokläget) görs i E3 tillsammans med portionerna. P2 (fördela samma sats) skjuts upp och står under *Senare* i `FASER.md`. Beslut om navigation och design tas före E5.
+**Varför:** Ägarens beslut efter nulägesbilden. P2 behövs inte för att P1 och P3 ska bli rätt, och det kräver ett nytt fält på tillagningen.
+
+### 2026-12-17 – E1: säkerhetskopian kontrolleras innan något skrivs (S1)
+
+**Beslut:** En säkerhetskopia kontrolleras mot filens eget schema före migreringen, mot appens schema efter och en gång till i skrivfunktionen. Den stoppas, med tabellens namn, när en tabell saknas (en tom lista är giltig), när en post saknar nyckel eller två poster har samma nyckel, och när en portion, måltid eller tillagning pekar på en tillagning, portion eller ett recept som saknas. Andra trasiga referenser ger bara en varning. Vid stopp skrivs ingenting, inte ens en ögonblicksbild. Förhandsgranskningen visar antal *nu → i kopian* och vad som försvinner. Ingen schemaändring.
+**Varför:** En kopia utan recepttabellen tömde alla recept. Bara de referenser som appens egna skrivvägar alltid håller ihop får stoppa, så att en giltig äldre kopia aldrig låses ute. Appens exporter har alltid haft med alla tabeller.
+
+### 2026-12-17 – E1: ögonblicksbilder kan sparas som säkerhetskopia (S1)
+
+**Beslut:** Under *Inställningar → Lagring* har varje ögonblicksbild *Spara som säkerhetskopia*. Filen heter `stadig-ogonblicksbild-<datum>.backup.txt`, behåller bildens databasversion och går igenom samma kontroll som en återställning innan den delas eller laddas ner. *Senaste säkerhetskopia* ändras inte, eftersom datan är äldre än appens.
+**Varför:** En sparad intern kopia ska gå att få ut även när appen startar, inte bara från felskärmen.
+
+### 2026-12-17 – E1: filen följer valt bildläge (S2)
+
+**Beslut:** Byte mellan *Med bilder* och *Utan bilder* tömmer en väntande fil (Dela nu, Ladda ner i stället). En fil som skapades före bytet delas aldrig. Beskedet säger filens faktiska innehåll och storlek, till exempel ”med bilder, 6,4 MB”.
+**Varför:** Efter bytet kunde den gamla filen delas, med fel innehåll.
+
+### 2026-12-17 – E1: förval i Lägg till bilder (S3)
+
+**Beslut:** Bara en säker träff till ett recept utan foto är förvald. Förslag, flera möjliga, en andra fil till samma recept och ersättning av ett befintligt foto kräver ett eget val. Raden visar då nuvarande bild och hela filnamnet. Manuell koppling ändrar inte receptets `bildfil`.
+**Varför:** Ett osäkert förslag kunde tyst ersätta ett foto.

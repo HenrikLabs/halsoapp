@@ -11,6 +11,17 @@ export interface Nyhet {
 
 export const NYHETER: readonly Nyhet[] = [
   {
+    version: '0.13.0',
+    datum: '2026-12-17',
+    punkter: [
+      'Säkerhetskopia: en kopia som saknar en del, till exempel alla recept, går inte längre att återställa. Appen säger vad som saknas och ändrar ingenting.',
+      'Innan du återställer ser du hur många poster du har nu och hur många kopian har, och vad som blir färre eller försvinner.',
+      'Under Lagring kan varje ögonblicksbild sparas som säkerhetskopia.',
+      'Byter du mellan Med bilder och Utan bilder skapas filen på nytt, och beskedet säger vad filen innehåller och hur stor den är.',
+      'Lägg till bilder: bara säkra träffar till recept utan bild är förvalda. Ska en bild ersätta en befintlig ser du den gamla bredvid och bockar i själv.',
+    ],
+  },
+  {
     version: '0.12.0',
     datum: '2026-12-15',
     punkter: [

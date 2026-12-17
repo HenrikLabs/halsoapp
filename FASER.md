@@ -219,3 +219,4 @@ Resonemangsnivå: hög.
 - Streckkodsläsning för förpackade livsmedel (kräver nätverk).
 - Påminnelser som notiser (kräver en riktig Android-app).
 - Framstegsbilder.
+- Fördela samma sats (krav P2 i `docs/UTVECKLINGSUPPDRAG.md`): laga receptet som det är men dela det i fler lådor än receptet anger (meal prep), så att näringen per låda blir mindre. Kräver ett nytt fält på tillagningen, eftersom satsens storlek och antalet lådor då skiljer sig. Skjuts upp efter beslut 2026-12-17; tills vidare går det att använda portionsstorleken ¾ eller en kopia av receptet.
