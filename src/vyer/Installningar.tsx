@@ -22,8 +22,11 @@ import { datumForTidpunkt, formateraDatum } from '../lib/datum'
 import { formateraBytes, formateraHeltal } from '../lib/tal'
 import { tabellnamn } from '../lib/text'
 import { SparaSakerhetskopia, useSenasteSakerhetskopia } from '../komponenter/SparaSakerhetskopia'
-import { aterstallSakerhetskopia } from '../sakerhetskopia/databaskopia'
+import { aterstallSakerhetskopia, kopiaFranOgonblicksbild } from '../sakerhetskopia/databaskopia'
+import { delaFil, laddaNer, skapaTextfil } from '../sakerhetskopia/dela'
+import { jamforAterstallning } from '../sakerhetskopia/kontroll'
 import {
+  BILDTABELLER,
   sammanfatta,
   tolkaSakerhetskopia,
   type Sakerhetskopia,
@@ -32,10 +35,12 @@ import {
 
 type Aterstallning =
   | { steg: 'vila' }
-  | { steg: 'granska'; kopia: Sakerhetskopia; sammanfattning: Sammanfattning; varningar: string[] }
+  /** nu: antal poster per tabell i appen just nu, för jämförelsen (S1). */
+  | { steg: 'granska'; kopia: Sakerhetskopia; sammanfattning: Sammanfattning; varningar: string[]; nu: Record<string, number> }
   | { steg: 'arbetar' }
   | { steg: 'klar' }
-  | { steg: 'fel'; fel: string }
+  /** detaljer: en rad per fel i kopians innehåll, med tabellens namn (S1). */
+  | { steg: 'fel'; fel: string; detaljer?: string[] }
 
 export function Installningar({ db }: { db: StadigDatabas }) {
   const [sida, undersida] = undervagFranHash(useHash())
@@ -189,14 +194,16 @@ function Kopiasida({ db }: { db: StadigDatabas }) {
     const resultat = tolkaSakerhetskopia(await fil.text())
     if (filval.current) filval.current.value = ''
     if (!resultat.ok) {
-      setAterstallning({ steg: 'fel', fel: resultat.fel })
+      setAterstallning({ steg: 'fel', fel: resultat.fel, detaljer: resultat.detaljer })
       return
     }
+    const nu = Object.fromEntries(await Promise.all(db.tables.map(async (t) => [t.name, await t.count()] as const)))
     setAterstallning({
       steg: 'granska',
       kopia: resultat.kopia,
       sammanfattning: sammanfatta(resultat.kopia),
       varningar: resultat.varningar,
+      nu,
     })
   }
 
@@ -230,12 +237,30 @@ function Lagringssida({ db }: { db: StadigDatabas }) {
   const [lagring, setLagring] = useState<Lagringsstatus | null>(null)
   const [bilder, setBilder] = useState<{ antal: number; bytes: number } | null>(null)
   const [ogonblick, setOgonblick] = useState<Ogonblicksbildinfo[] | null>(null)
+  /** S1: besked per ögonblicksbild efter Spara som säkerhetskopia. */
+  const [ogonblickBesked, setOgonblickBesked] = useState<Record<number, { text: string; detaljer: string[] }>>({})
 
   useEffect(() => {
     void lasLagringsstatus().then(setLagring)
     void bildstatistik(db).then(setBilder)
     void listaOgonblicksbildinfo(db.name).then(setOgonblick, () => setOgonblick([]))
   }, [db])
+
+  /**
+   * S1: sparar en ögonblicksbild som vanlig säkerhetskopia efter samma kontroll som en återställning.
+   * Markerar inte Senaste säkerhetskopia, eftersom datan är äldre än appens.
+   */
+  async function sparaOgonblick(b: Ogonblicksbildinfo) {
+    const besked = (text: string, detaljer: string[] = []) => setOgonblickBesked((f) => ({ ...f, [b.id]: { text, detaljer } }))
+    const r = await kopiaFranOgonblicksbild(db.name, b.id)
+    if (!r.ok) return besked(r.fel, r.detaljer)
+    const fil = skapaTextfil(`stadig-ogonblicksbild-${datumForTidpunkt(b.tidpunkt) ?? 'okant'}.backup.txt`, r.text)
+    const delning = await delaFil(fil)
+    if (delning === 'delad') return besked('Kopian av ögonblicksbilden är skickad.')
+    if (delning === 'avbruten') return besked('')
+    laddaNer(fil)
+    besked('Kopian av ögonblicksbilden är nedladdad. Du hittar den i Nedladdningar.')
+  }
 
   async function bestandig() {
     await begarBestandigLagring()
@@ -279,7 +304,7 @@ function Lagringssida({ db }: { db: StadigDatabas }) {
             {ogonblick.map((b, i) => {
               const dag = datumForTidpunkt(b.tidpunkt)
               return (
-                <div key={b.id} className="rad siffror">
+                <div key={b.id} className="rad siffror ogonblick-rad">
                   <span>
                     {dag ? formateraDatum(dag, 'kortMedAr') : 'Okänt datum'} · {b.orsak === 'fore-migrering' ? 'före uppgradering' : 'före återställning'}
                     <small className="ogonblick-under">
@@ -287,6 +312,19 @@ function Lagringssida({ db }: { db: StadigDatabas }) {
                     </small>
                   </span>
                   <span>≈ {formateraBytes(b.bytes)}</span>
+                  <button type="button" className="knapp knapp-text" onClick={() => void sparaOgonblick(b)}>
+                    Spara som säkerhetskopia
+                  </button>
+                  {ogonblickBesked[b.id]?.text && (
+                    <span className="ogonblick-besked" role="status">
+                      {ogonblickBesked[b.id]?.text}
+                      {ogonblickBesked[b.id]?.detaljer.map((d) => (
+                        <small key={d} className="ogonblick-under">
+                          {d}
+                        </small>
+                      ))}
+                    </span>
+                  )}
                 </div>
               )
             })}
@@ -348,6 +386,11 @@ function Aterstallningsvy({
           <p className="felmeddelande" role="alert">
             {tillstand.fel}
           </p>
+          {tillstand.detaljer?.map((d) => (
+            <p key={d} className="brodtext">
+              {d}
+            </p>
+          ))}
           <button type="button" className="knapp knapp-text" onClick={onAvbryt}>
             Stäng
           </button>
@@ -365,8 +408,14 @@ function Aterstallningsvy({
         </div>
       )
     case 'granska': {
-      const { sammanfattning: s, varningar, kopia } = tillstand
+      const { sammanfattning: s, varningar, kopia, nu } = tillstand
       const exportdag = datumForTidpunkt(s.exporterad)
+      // S1: antal nu → i kopian. Utan bilder avgörs bildernas antal vid återställningen (rutan nedan).
+      const hoppaOver = (namn: string) => s.utanBilder && (BILDTABELLER as readonly string[]).includes(namn)
+      const jamforelse = jamforAterstallning(
+        Object.fromEntries(Object.entries(nu).filter(([n]) => !hoppaOver(n))),
+        Object.fromEntries(s.tabeller.filter((t) => !hoppaOver(t.namn)).map((t) => [t.namn, t.antal])),
+      )
       return (
         <div style={{ marginTop: 24 }} aria-labelledby="rubrik-granska" role="group">
           <h3 id="rubrik-granska" className="sektionsrubrik">
@@ -386,15 +435,21 @@ function Aterstallningsvy({
                   : `${formateraDatum(s.datumintervall.fran, 'kortMedAr')} – ${formateraDatum(s.datumintervall.till, 'kortMedAr')}`}
             </span>
           </div>
-          {s.tabeller
+          {jamforelse.rader
             .map((t) => ({ ...t, svensktNamn: tabellnamn(t.namn) }))
             .sort((a, b) => a.svensktNamn.localeCompare(b.svensktNamn, 'sv'))
             .map((t) => (
               <div className="rad siffror" key={t.namn}>
                 <span className="etikett">{t.svensktNamn}</span>
-                <span>{formateraHeltal(t.antal)}</span>
+                <span>{t.nu === t.efter ? formateraHeltal(t.efter) : `nu ${formateraHeltal(t.nu)} → ${formateraHeltal(t.efter)}`}</span>
               </div>
             ))}
+          {jamforelse.fallerBort.length > 0 && (
+            <p className="ruta">
+              Det här blir färre eller försvinner:{' '}
+              {jamforelse.fallerBort.map((t) => `${tabellnamn(t.namn)} ${formateraHeltal(t.nu)} → ${formateraHeltal(t.efter)}`).join(', ')}.
+            </p>
+          )}
           {s.totalt === 0 && <p className="brodtext">Säkerhetskopian är tom.</p>}
           {s.utanBilder && (
             <p className="ruta ruta-info">

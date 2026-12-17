@@ -113,6 +113,12 @@ export async function rensaOgonblicksbilder(huvudnamn: string, databasversion: n
   )
 }
 
+/** En ögonblicksbild med data, eller undefined om den inte finns (S1: spara som säkerhetskopia). */
+export async function hamtaOgonblicksbild(huvudnamn: string, id: number): Promise<Ogonblicksbild | undefined> {
+  if (!(await Dexie.exists(ogonblicksbildDatabasnamn(huvudnamn)))) return undefined
+  return medDatabas(huvudnamn, (db) => db.bilder.get(id))
+}
+
 /** Alla sparade ögonblicksbilder, nyast först. */
 export async function listaOgonblicksbilder(huvudnamn: string): Promise<Ogonblicksbild[]> {
   return medDatabas(huvudnamn, async (db) => (await db.bilder.orderBy('id').toArray()).reverse())

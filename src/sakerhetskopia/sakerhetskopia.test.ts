@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { lasAllaTabeller, oppnaDatabas, type StadigDatabas } from '../db/databas'
-import type { Migrering } from '../db/migreringar'
+import type { Migrering, Tabelldata } from '../db/migreringar'
 import { listaOgonblicksbilder } from '../db/ogonblicksbild'
 import { MIGRERINGAR } from '../db/migreringar'
 import { SCHEMA_V1, SCHEMAVERSIONER, type Schemaversion } from '../db/schema'
@@ -39,6 +39,13 @@ async function fyllMedFiktivData(db: StadigDatabas): Promise<void> {
     fiktivDagslogg('2027-01-11', 79.8, 7200),
   ])
   await db.meta.put({ nyckel: 'onboardingKlar', varde: true })
+}
+
+/** S1: en riktig export har alltid alla tabeller. Testkopior får tomma listor för tabeller de inte handlar om. */
+function allaTabeller(version: number, data: Tabelldata): Tabelldata {
+  const schema = SCHEMAVERSIONER.find((v) => v.version === version)
+  if (!schema) throw new Error(`Schemaversion ${version} saknas`)
+  return { ...Object.fromEntries(Object.keys(schema.tabeller).map((t) => [t, []])), ...data }
 }
 
 function tolkaOk(text: string) {
@@ -83,7 +90,7 @@ describe('säkerhetskopia: export och återställning', () => {
   })
 
   it('en kopia sparad som .backup.json i fas 2 går fortfarande att tolka', () => {
-    // Exakt det format som skrevs till .json-filer i fas 2. Påhittade värden.
+    // Det format som skrevs till .json-filer i fas 2: alla tabeller, de flesta tomma. Påhittade värden.
     const gammal = `{
  "format": "halsoapp-sakerhetskopia",
  "version": 1,
@@ -93,7 +100,11 @@ describe('säkerhetskopia: export och återställning', () => {
   "dagslogg": [
    {"skapad": "2027-01-10T19:30:00+01:00", "andrad": "2027-01-10T19:30:00+01:00", "datum": "2027-01-10", "vikt": 80, "steg": null, "stegStatus": "uppmatt", "sovnTimmar": null, "sovnKvalitet": null, "energi": null, "hunger": null, "mattnad": null, "foljsamhet": null, "kommentar": null}
   ],
-  "meta": [{"nyckel": "onboardingKlar", "varde": true}]
+  "meta": [{"nyckel": "onboardingKlar", "varde": true}],
+  "profil": [], "program": [], "kroppsmatt": [], "recept": [], "tillagning": [], "portion": [], "maltid": [],
+  "standardmaltid": [], "inkopsperiod": [], "inkopsstatus": [], "egenVara": [], "aterkommandeVara": [], "basvara": [],
+  "kategori": [], "varukategori": [], "traningsprogram": [], "pass": [], "fysisktTest": [], "vana": [],
+  "vanregistrering": [], "handelse": []
  }
 }`
     const resultat = tolkaSakerhetskopia(gammal, [SCHEMA_V1], [])
@@ -124,7 +135,7 @@ describe('säkerhetskopia: kontroll', () => {
   it('varnar för okända tabeller och hoppar över dem', () => {
     const text = JSON.stringify({
       format: 'halsoapp-sakerhetskopia', version: 1, schemaversion: 1, exporterad: '',
-      data: { dagslogg: [fiktivDagslogg('2027-01-11', 80, null)], konstig: [{ a: 1 }] },
+      data: allaTabeller(1, { dagslogg: [fiktivDagslogg('2027-01-11', 80, null)], konstig: [{ a: 1 }] }),
     })
     const resultat = tolkaOk(text)
     expect(resultat.varningar).toHaveLength(1)
@@ -142,7 +153,7 @@ describe('säkerhetskopia: kontroll', () => {
     }
     const text = JSON.stringify({
       format: 'halsoapp-sakerhetskopia', version: 1, schemaversion: 1, exporterad: '',
-      data: { dagslogg: [fiktivDagslogg('2027-01-11', 80, null)] },
+      data: allaTabeller(1, { dagslogg: [fiktivDagslogg('2027-01-11', 80, null)] }),
     })
     const resultat = tolkaSakerhetskopia(text, [SCHEMA_V1, v2], [migrering])
     expect(resultat.ok).toBe(true)
@@ -199,10 +210,12 @@ describe('säkerhetskopia: version 2 till 3', () => {
   it('en kopia från version 2 med portioner och måltider får de nya fälten som null', () => {
     const text = JSON.stringify({
       format: 'halsoapp-sakerhetskopia', version: 1, schemaversion: 2, exporterad: '',
-      data: {
+      data: allaTabeller(2, {
+        recept: [{ id: 'r1', namn: 'Testgratäng' }],
+        tillagning: [{ id: 't1', receptId: 'r1' }],
         portion: [{ id: 'p1', tillagningId: 't1', plats: 'kyl', status: 'tillganglig', frystDatum: null }],
         maltid: [{ id: 'm1', datum: '2027-01-11', typ: 'lunch', innehall: { sort: 'okant' }, status: 'planerad' }],
-      },
+      }),
     })
     const tolkad = tolkaSakerhetskopia(text)
     if (!tolkad.ok) throw new Error(tolkad.fel)
@@ -216,7 +229,7 @@ describe('säkerhetskopia: version 3 till 4', () => {
   it('en kopia från version 3 får intervall och giltighetsdag på programmens mål', () => {
     const text = JSON.stringify({
       format: 'halsoapp-sakerhetskopia', version: 1, schemaversion: 3, exporterad: '',
-      data: { program: [{ ...FIKTIVT_PROGRAM, mal: [{ id: 'm', typ: 'kcal', varde: 1900, enhet: 'kcal', text: '' }] }] },
+      data: allaTabeller(3, { program: [{ ...FIKTIVT_PROGRAM, mal: [{ id: 'm', typ: 'kcal', varde: 1900, enhet: 'kcal', text: '' }] }] }),
     })
     const tolkad = tolkaSakerhetskopia(text)
     if (!tolkad.ok) throw new Error(tolkad.fel)
@@ -229,10 +242,10 @@ describe('säkerhetskopia: version 4 till 5', () => {
   it('en kopia från version 4 får simning, källa och testtyp', () => {
     const text = JSON.stringify({
       format: 'halsoapp-sakerhetskopia', version: 1, schemaversion: 4, exporterad: '',
-      data: {
+      data: allaTabeller(4, {
         pass: [{ id: 'p1', datum: '2027-01-11', typ: 'promenad', namn: 'Testpromenad', status: 'genomford', passmallId: null }],
         fysisktTest: [{ id: 't1', datum: '2027-01-11', namn: 'Testtest', varde: 10, enhet: 'st' }],
-      },
+      }),
     })
     const tolkad = tolkaSakerhetskopia(text)
     if (!tolkad.ok) throw new Error(tolkad.fel)
@@ -246,11 +259,12 @@ describe('säkerhetskopia: version 5 till 6', () => {
   it('en kopia från version 5 får portionsstorlek, låsta värden, betyg, koppling och de nya tabellerna', () => {
     const text = JSON.stringify({
       format: 'halsoapp-sakerhetskopia', version: 1, schemaversion: 5, exporterad: '',
-      data: {
+      data: allaTabeller(5, {
+        recept: [{ id: 'r1', namn: 'Testgratäng' }],
         maltid: [{ id: 'm1', datum: '2027-01-11', typ: 'frukost', innehall: { sort: 'standard', standardmaltidId: 's1' }, status: 'genomford', planerat: null }],
         tillagning: [{ id: 't1', receptId: 'r1', receptNamn: 'Testgratäng', status: 'lagad' }],
         vana: [{ id: 'v1', namn: 'Testvana' }],
-      },
+      }),
     })
     const tolkad = tolkaSakerhetskopia(text)
     if (!tolkad.ok) throw new Error(tolkad.fel)
@@ -267,10 +281,10 @@ describe('säkerhetskopia: version 6 till 7', () => {
   it('en kopia från version 6 får kön, programtyp och tabellen förslag', () => {
     const text = JSON.stringify({
       format: 'halsoapp-sakerhetskopia', version: 1, schemaversion: 6, exporterad: '',
-      data: {
+      data: allaTabeller(6, {
         profil: [{ id: 'profil', langdCm: 180, fodelsear: 1990 }],
         program: [{ id: 'p1', sort: 'huvud', namn: 'Testprogram', mal: [] }, { id: 'p2', sort: 'utmaning', namn: 'Testutmaning', mal: [] }],
-      },
+      }),
     })
     const tolkad = tolkaSakerhetskopia(text)
     if (!tolkad.ok) throw new Error(tolkad.fel)
@@ -286,10 +300,10 @@ describe('säkerhetskopia: version 7 till 8', () => {
   it('en kopia från version 7 får receptens källa delad och de nya receptfälten', () => {
     const text = JSON.stringify({
       format: 'halsoapp-sakerhetskopia', version: 1, schemaversion: 7, exporterad: '',
-      data: {
+      data: allaTabeller(7, {
         recept: [{ id: 'r1', namn: 'Testgratäng', kalla: 'AI-coach, näring från Matvaretabellen' }],
         receptbild: [{ receptId: 'r1', bild: 'data:image/webp;base64,VGVzdA==' }],
-      },
+      }),
     })
     const tolkad = tolkaSakerhetskopia(text)
     if (!tolkad.ok) throw new Error(tolkad.fel)

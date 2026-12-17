@@ -5840,3 +5840,18 @@ span.laga-bild {
 .obruten {
   white-space: nowrap;
 }
+
+/* E1 · S1: Spara som säkerhetskopia på en ögonblicksbild. Knappen och beskedet på egen rad. */
+.ogonblick-rad {
+  flex-wrap: wrap;
+}
+
+.ogonblick-rad .knapp-text,
+.ogonblick-besked {
+  flex-basis: 100%;
+}
+
+.ogonblick-rad .knapp-text {
+  justify-content: flex-start;
+  padding-inline: 0;
+}
