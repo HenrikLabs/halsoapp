@@ -5859,6 +5859,11 @@ span.laga-bild {
   flex-basis: 100%;
 }
 
+.ogonblick-rad > .ogonblick-besked {
+  margin-left: 0;
+  text-align: left;
+}
+
 .ogonblick-rad .knapp-text {
   justify-content: flex-start;
   padding-inline: 0;
