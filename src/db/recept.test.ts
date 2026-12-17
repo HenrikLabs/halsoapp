@@ -3,7 +3,11 @@ import type { Recept } from './typer'
 import { EXEMPELRECEPT } from '../recept/exempelrecept'
 import { exporteraRecept, planeradPaverkan, planeraReceptimport, tillampaReceptval, tolkaImporttext, valideraRecept } from '../recept/import'
 import { rimlighetskontroll } from '../recept/naring'
-import { FIKTIV_RECEPTBILD, FIKTIVT_RECEPT, fiktivtRecept, uniktNamn } from '../test/fiktivdata'
+import { FIKTIV_RECEPTBILD, FIKTIV_TESTGRYTA, FIKTIVT_RECEPT, fiktivtRecept, uniktNamn } from '../test/fiktivdata'
+import { korPlanandring, lasPlanlage } from '../plan/andringar'
+import { bekraftaMaltid, maltidPa, sattPortionsstorlek } from '../plan/maltider'
+import { dagsnaring } from '../plan/naring'
+import { foreslaFordelning, markeraLagad, planeraTillagning } from '../plan/tillagning'
 import { oppnaDatabas, type StadigDatabas } from './databas'
 import {
   bildstatistik,
@@ -245,5 +249,44 @@ describe('fas 7d: ett recept ersätts vid import', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+})
+
+describe('E3: portioner och låst näring i databasen', () => {
+  const SON = '2027-01-10'
+  const MAN = '2027-01-11'
+  let n = 0
+  const id = () => `e3-${++n}`
+
+  it('P1: en tillagning med 6 portioner ändrar inte grundreceptet, som har kvar 4 portioner och 600 g', async () => {
+    const db = await nyDatabas()
+    await db.recept.put(FIKTIV_TESTGRYTA)
+    await korPlanandring(db, NU, (k) => void planeraTillagning(k, FIKTIV_TESTGRYTA, SON, 6, foreslaFordelning(k.lage(), SON, 6, 3), id))
+    expect((await db.tillagning.toArray()).map((t) => t.portioner)).toEqual([6])
+    expect(await db.portion.count()).toBe(6)
+    expect(await db.recept.get(FIKTIV_TESTGRYTA.id)).toEqual(FIKTIV_TESTGRYTA)
+  })
+
+  it('P3: näringen i en lagad sats är låst – en ätna måltid behåller sina 900 kcal när receptet ändras', async () => {
+    const db = await nyDatabas()
+    await db.recept.put(FIKTIV_TESTGRYTA)
+    await korPlanandring(db, NU, (k) => {
+      const t = planeraTillagning(k, FIKTIV_TESTGRYTA, SON, 4, foreslaFordelning(k.lage(), SON, 4, 3), id)
+      markeraLagad(k, t.id, SON, FIKTIV_TESTGRYTA)
+      const m = maltidPa(k.lage(), { datum: MAN, typ: 'middag' })!
+      sattPortionsstorlek(k, m.id, 1.5)
+      bekraftaMaltid(k, m.id, MAN)
+    })
+    // En planerad tillagning av samma recept, senare.
+    await korPlanandring(db, NU, (k) => void planeraTillagning(k, FIKTIV_TESTGRYTA, '2027-01-17', 2, { maltider: [], frys: 0 }, id))
+    expect(dagsnaring(await lasPlanlage(db), MAN).kant.kcal).toBe(900)
+
+    const nyNaring = { ...FIKTIV_TESTGRYTA.naringPerPortion, kcal: 800 }
+    await sparaRecept(db, { ...FIKTIV_TESTGRYTA, naringPerPortion: nyNaring, andrad: '2027-01-12T08:00:00+01:00' })
+
+    const lage = await lasPlanlage(db)
+    expect(dagsnaring(lage, MAN).kant.kcal).toBe(900)
+    expect(lage.tillagningar.find((t) => t.status === 'lagad')?.naringPerPortion.kcal).toBe(600)
+    expect(lage.tillagningar.find((t) => t.status === 'planerad')?.naringPerPortion.kcal).toBe(800)
   })
 })
