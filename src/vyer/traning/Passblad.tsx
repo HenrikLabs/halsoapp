@@ -1,10 +1,12 @@
 /**
  * Bladet för ett pass: nytt (välj typ med ett tryck, sedan tid och det som passar typen) eller ett
  * befintligt pass (ändra, Blev inte av, Ta bort). Tomma fält sparas som okända.
+ * D1: ett nytt pass efter i dag planeras, och rubriken visar valt datum. Ett pass markeras som klart
+ * tidigast på sin dag (`passbladVal`); skrivvägen stoppar dessutom genomförda pass efter i dag.
  */
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { StadigDatabas } from '../../db/databas'
-import { markeraPass, registreraPass, senasteBassang, sparaPass, taBortPass } from '../../db/traning'
+import { FramtidaPassFel, markeraPass, planeraPass, registreraPass, senasteBassang, sparaPass, taBortPass } from '../../db/traning'
 import type { Pass, Passtyp, Skala } from '../../db/typer'
 import { Blad } from '../../komponenter/Blad'
 import { IkonPasstyp } from '../../komponenter/Ikoner'
@@ -12,12 +14,12 @@ import { Val } from '../../komponenter/Val'
 import { formateraDatum, laggTillDagar, tidpunkt, type Datum } from '../../lib/datum'
 import { formateraDecimal } from '../../lib/tal'
 import type { Andring } from '../../plan/andringar'
-import { ANSTRANGNING_TEXT, HAR_DISTANS, PASSTYP_TEXT, PASSTYPER, STANDARD_BASSANG_M, tolkaPass, type Passfalt } from '../../traning/pass'
+import { ANSTRANGNING_TEXT, HAR_DISTANS, misstanktGenomfort, PASSTYP_TEXT, PASSTYPER, passbladVal, STANDARD_BASSANG_M, tolkaPass, type Passfalt } from '../../traning/pass'
 import { Faltrad } from '../Registrering'
 
 export const ANSTRANGNING = ([1, 2, 3, 4, 5] as const).map((v) => ({ varde: v as Skala, text: String(v) }))
 
-type Lage = { sort: 'nytt'; datum: Datum; idag: Datum } | { sort: 'befintligt'; pass: Pass }
+type Lage = { sort: 'nytt'; datum: Datum; idag: Datum } | { sort: 'befintligt'; pass: Pass; idag: Datum }
 
 export function Passblad({
   db,
@@ -32,13 +34,23 @@ export function Passblad({
 }) {
   const befintligt = lage.sort === 'befintligt' ? lage.pass : null
   const [typ, setTyp] = useState<Passtyp | null>(befintligt?.typ ?? null)
-  const rubrik = befintligt ? befintligt.namn : typ ? PASSTYP_TEXT[typ] : 'Ny aktivitet'
+  const [datum, setDatum] = useState<Datum>(lage.sort === 'nytt' ? lage.datum : lage.pass.datum)
+  const { rubrik } = passbladVal(befintligt ? { sort: 'befintligt', status: befintligt.status, namn: befintligt.namn } : { sort: 'nytt', oppnat: lage.sort === 'nytt' ? lage.datum : datum }, typ, datum, lage.idag)
   return (
     <Blad rubrik={rubrik} onStang={onStang}>
       {typ === null ? (
         <Typval onVal={setTyp} />
       ) : (
-        <Passformular key={typ} db={db} lage={lage} typ={typ} onBytTyp={befintligt ? undefined : () => setTyp(null)} onSparad={onSparad} />
+        <Passformular
+          key={typ}
+          db={db}
+          lage={lage}
+          typ={typ}
+          datum={datum}
+          setDatum={setDatum}
+          onBytTyp={befintligt ? undefined : () => setTyp(null)}
+          onSparad={onSparad}
+        />
       )}
     </Blad>
   )
@@ -63,12 +75,16 @@ function Passformular({
   db,
   lage,
   typ,
+  datum,
+  setDatum,
   onBytTyp,
   onSparad,
 }: {
   db: StadigDatabas
   lage: Lage
   typ: Passtyp
+  datum: Datum
+  setDatum: (datum: Datum) => void
   onBytTyp?: () => void
   onSparad: (text: string, andringar: Andring[]) => void
 }) {
@@ -81,7 +97,8 @@ function Passformular({
     bassangM: falttext(pass?.simning?.bassangM ?? STANDARD_BASSANG_M),
     anstrangning: pass?.anstrangning ?? null,
   })
-  const [datum, setDatum] = useState<Datum>(lage.sort === 'nytt' ? lage.datum : lage.pass.datum)
+  const idag = lage.idag
+  const val = passbladVal(pass ? { sort: 'befintligt', status: pass.status, namn: pass.namn } : { sort: 'nytt', oppnat: lage.sort === 'nytt' ? lage.datum : datum }, typ, datum, idag)
   const [fel, setFel] = useState<Partial<Record<string, string>>>({})
   const [sparar, setSparar] = useState(false)
   const forsta = useRef<HTMLInputElement>(null)
@@ -99,11 +116,19 @@ function Passformular({
     if (!t.ok) return setFel(t.fel)
     setFel({})
     setSparar(true)
-    if (pass) {
-      const andringar = await sparaPass(db, { ...pass, ...t.varden, datum, status: 'genomford', andrad: tidpunkt() })
-      onSparad(pass.status === 'planerad' ? 'Passet är klart' : 'Sparat', andringar)
-    } else {
-      onSparad('Aktiviteten är sparad', await registreraPass(db, datum, t.varden))
+    try {
+      if (pass) {
+        const andringar = await sparaPass(db, { ...pass, ...t.varden, datum, status: val.status, andrad: tidpunkt() }, idag)
+        onSparad(val.status === 'planerad' ? 'Planen är sparad' : pass.status === 'planerad' ? 'Passet är klart' : 'Sparat', andringar)
+      } else if (val.status === 'planerad') {
+        onSparad(`Planerat ${formateraDatum(datum, 'kort')}`, await planeraPass(db, datum, t.varden))
+      } else {
+        onSparad('Aktiviteten är sparad', await registreraPass(db, datum, t.varden, tidpunkt(), idag))
+      }
+    } catch (e) {
+      if (!(e instanceof FramtidaPassFel)) throw e
+      setFel({ datum: e.message })
+      setSparar(false)
     }
   }
 
@@ -112,8 +137,6 @@ function Passformular({
     onSparad(status === 'planerad' ? 'Tillbaka som planerat' : 'Markerat: blev inte av', await markeraPass(db, pass.id, status))
   }
 
-  const idag = lage.sort === 'nytt' ? lage.idag : null
-
   return (
     <form onSubmit={(e) => void spara(e)} noValidate>
       {onBytTyp && (
@@ -121,7 +144,7 @@ function Passformular({
           <IkonPasstyp typ={typ} /> Byt typ
         </button>
       )}
-      {idag && (
+      {val.dagval && (
         <div className="segment segment-litet" role="group" aria-label="Dag">
           {[idag, laggTillDagar(idag, -1)].map((d, i) => (
             <button key={d} type="button" className="segment-knapp" aria-pressed={datum === d} onClick={() => setDatum(d)}>
@@ -131,6 +154,12 @@ function Passformular({
         </div>
       )}
       {pass && pass.status !== 'planerad' && <p className="datumrubrik">{formateraDatum(pass.datum, 'lang')}</p>}
+      {pass && misstanktGenomfort(pass) && (
+        <p className="falt-hjalp varning">
+          Att granska: passet markerades som genomfört innan dagen hade kommit.{' '}
+          {pass.datum > idag ? 'Spara det som planerat, eller ta bort det.' : 'Stämmer det, tryck Spara. Annars ändra eller ta bort det.'}
+        </p>
+      )}
       {pass && pass.status === 'planerad' && (
         <label className="falt">
           <span className="falt-etikett">Dag – ändra för att flytta passet</span>
@@ -200,9 +229,14 @@ function Passformular({
           </button>
         </div>
       )}
+      {fel.datum && (
+        <p className="felmeddelande" role="alert">
+          {fel.datum}
+        </p>
+      )}
       <div className="blad-fot">
         <button type="submit" className="knapp knapp-primar knapp-bred" disabled={sparar}>
-          {pass?.status === 'planerad' ? 'Klar' : 'Spara'}
+          {val.knapp}
         </button>
       </div>
     </form>

@@ -246,7 +246,10 @@ export function Rutatal({ varde, enhet, children }: { varde: string | null; enhe
 
 /* ---------- Mätare ---------- */
 
-/** Vågrät mätare: fylld del = känt, randig = planerat, ram (intervall) eller streck (ett värde) = mål. */
+/**
+ * Vågrät mätare: fylld del = känt, randig = planerat, ram (intervall) eller streck (ett värde) = mål.
+ * Utan mål och max finns ingen meningsfull skala, och då ritas ingen mätare (D3).
+ */
 export function Matare({
   tunn = false,
   paBakgrund = false,
@@ -254,6 +257,7 @@ export function Matare({
   ...varden
 }: Matarvarden & { tunn?: boolean; paBakgrund?: boolean; etikett?: string }) {
   const l = matarlage(varden)
+  if (!l) return null
   return (
     <div
       className={`matare${tunn ? ' matare-tunn' : ''}${paBakgrund ? ' matare-pa-bakgrund' : ''}`}

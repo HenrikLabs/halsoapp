@@ -50,6 +50,8 @@ export function LaggTill({
   onStang: () => void
 }) {
   const [val, setVal] = useState<Val | null>(null)
+  // D1: en kommande dag planeras ett pass, i dag och bakåt registreras det som genomfört.
+  const valen = datum > idag ? VAL.map((v) => (v.val === 'aktivitet' ? { ...v, sub: 'Planera ett pass' } : v)) : VAL
   const { extra, alkohol } = dagensExtra(lage, datum)
   const harTillagt = extra.length + alkohol.length > 0
 
@@ -76,7 +78,7 @@ export function LaggTill({
   return (
     <Blad rubrik={`Lägg till · ${datum === idag ? 'i dag' : formateraDatum(datum, 'kort')}`} onStang={onStang}>
       <ul className="lista radlista blad-val">
-        {VAL.map((v) => (
+        {valen.map((v) => (
           <li key={v.val}>
             <Radlank ikon={v.ikon} handling titel={v.titel} sub={v.sub} pil="ingen" onClick={() => setVal(v.val)} />
           </li>

@@ -7,7 +7,7 @@
  */
 import { dagarMellan, laggTillDagar, type Datum } from '../lib/datum'
 import type { Trendpunkt } from '../lib/vikt'
-import { TAKT_FONSTER_DAGAR, TAKT_MIN_SPANN_DAGAR, TAKT_MIN_VAGNINGAR } from './konstanter'
+import { TAKT_FONSTER_DAGAR, TAKT_MIN_SD_KG, TAKT_MIN_SPANN_DAGAR, TAKT_MIN_VAGNINGAR } from './konstanter'
 import { linjarRegression, robustRegression, t80, t95 } from './statistik'
 
 export interface Takt {
@@ -58,6 +58,16 @@ function otillrackligt(punkter: readonly Trendpunkt[]): TaktSaknas {
   return { ok: false, vagningar: punkter.length, spannDagar: forsta && sista ? dagarMellan(forsta, sista) + 1 : 0, forsta }
 }
 
+/**
+ * Lutningens standardfel med golv (D2): spridningen kring linjen räknas som minst `TAKT_MIN_SD_KG`,
+ * alltså standardfelet minst golvet / √Sxx. Helt likadana vägningar ger då ett intervall med bredd.
+ */
+export function seMedGolv(seLutning: number, x: readonly number[]): number {
+  const mx = x.reduce((a, b) => a + b, 0) / x.length
+  const sxx = x.reduce((s, v) => s + (v - mx) ** 2, 0)
+  return sxx > 0 ? Math.max(seLutning, TAKT_MIN_SD_KG / Math.sqrt(sxx)) : seLutning
+}
+
 /** Takten som gällde `datum`, räknad på fönstret som slutar då. `serie` ska vara utan bortraknade dagar. */
 export function beraknaTakt(serie: readonly Trendpunkt[], datum: Datum, fonster: number = TAKT_FONSTER_DAGAR): Taktresultat {
   const { fran, punkter, saknas } = fonsterFor(serie, datum, fonster)
@@ -67,7 +77,7 @@ export function beraknaTakt(serie: readonly Trendpunkt[], datum: Datum, fonster:
   const raa = linjarRegression(punkter.map((p) => ({ x: x(p), y: p.vikt })))
   if (!trend || !raa || raa.seLutning === null) return otillrackligt(punkter)
   const kgPerVecka = trend.lutning * 7
-  const halv = t80(punkter.length - 2) * raa.seLutning * 7
+  const halv = t80(punkter.length - 2) * seMedGolv(raa.seLutning, punkter.map(x)) * 7
   const senasteTrend = punkter.at(-1)?.trend ?? 0
   return {
     ok: true,
@@ -94,10 +104,11 @@ export type RaTakt =
 export function beraknaRaTakt(serie: readonly Trendpunkt[], datum: Datum, fonster: number = TAKT_FONSTER_DAGAR, t: (df: number) => number = t95): RaTakt {
   const { fran, punkter, saknas } = fonsterFor(serie, datum, fonster)
   if (saknas) return saknas
-  const r = robustRegression(punkter.map((p) => ({ x: dagarMellan(fran, p.datum), y: p.vikt })))
+  const xy = punkter.map((p) => ({ x: dagarMellan(fran, p.datum), y: p.vikt }))
+  const r = robustRegression(xy)
   if (!r || r.seLutning === null || r.n < 3) return otillrackligt(punkter)
   const kgPerVecka = r.lutning * 7
-  const halv = t(r.n - 2) * r.seLutning * 7
+  const halv = t(r.n - 2) * seMedGolv(r.seLutning, xy.map((p) => p.x)) * 7
   return { ok: true, kgPerVecka, lag: kgPerVecka - halv, hog: kgPerVecka + halv, vagningar: punkter.length, uteslutna: r.uteslutna }
 }
 

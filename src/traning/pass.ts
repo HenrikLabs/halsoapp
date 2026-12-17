@@ -2,9 +2,9 @@
  * Pass: typer, simdistans, inmatning och utläggning av planerade pass från träningsprogrammet.
  * Rena funktioner. Saknat värde är null – aldrig 0.
  */
-import { laggTillDagar, veckodag, type Datum } from '../lib/datum'
+import { datumForTidpunkt, formateraDatum, laggTillDagar, veckodag, type Datum } from '../lib/datum'
 import { formateraDecimal, formateraHeltal, tolkaDecimal } from '../lib/tal'
-import type { Pass, Passkalla, Passmall, Passtyp, Simning, Skala, Traningsprogram } from '../db/typer'
+import type { Pass, Passkalla, Passmall, Passstatus, Passtyp, Simning, Skala, Traningsprogram } from '../db/typer'
 
 export const PASSTYPER: readonly Passtyp[] = ['promenad', 'simning', 'kroppsvikt', 'styrka', 'kondition', 'annat']
 
@@ -101,7 +101,10 @@ export function tolkaPass(f: Passfalt): Passtolkning {
   return { ok: true, varden: { typ: f.typ, varaktighetMin: minuter.varde, distansKm, simning, anstrangning: f.anstrangning } }
 }
 
-/** Ett nytt pass. Planerade pass från programmet har status planerad, egna är genomförda. */
+/**
+ * Ett nytt pass. Utan angiven status är det genomfört. Pass från programmet och egna pass som planeras
+ * framåt (D1) har status planerad.
+ */
 export function nyttPass(
   id: string,
   datum: Datum,
@@ -173,6 +176,59 @@ export function passFranMall(mall: Passmall, datum: Datum, id: string, nu: strin
 /** Markera ett planerat pass som genomfört med ett tryck: de planerade värdena används. */
 export function markeraGenomfort(pass: Pass, nu: string): Pass {
   return { ...pass, status: 'genomford', andrad: nu }
+}
+
+/* ---------- Passbladet (D1): planera, flytta och registrera hålls isär ---------- */
+
+/** ”i dag”, ”i går” eller ”mån 21 dec”. */
+export function dagtext(datum: Datum, idag: Datum): string {
+  if (datum === idag) return 'i dag'
+  if (datum === laggTillDagar(idag, -1)) return 'i går'
+  return formateraDatum(datum, 'kort')
+}
+
+export type Passbladslage = { sort: 'nytt'; oppnat: Datum } | { sort: 'befintligt'; status: Passstatus; namn: string }
+
+export interface Passbladsval {
+  /** Bladets rubrik. Ett nytt pass har alltid valt datum i rubriken. */
+  rubrik: string
+  /** Visa valet I dag / I går. Bara när bladet öppnats för i dag och passet inte planeras. */
+  dagval: boolean
+  /** Text på huvudknappen. */
+  knapp: string
+  /** Status som huvudknappen sparar. Aldrig genomfört efter i dag. */
+  status: Passstatus
+}
+
+/**
+ * Vad passbladet visar och sparar för valt `datum`, räknat mot `idag` (lokal kalenderdag).
+ * Nytt pass efter i dag planeras. Ett planerat pass kan markeras klart först på sin dag; dessförinnan
+ * sparas ändringar och flytt som planerat. Ett genomfört pass efter i dag (äldre data) sparas som planerat.
+ */
+export function passbladVal(lage: Passbladslage, typ: Passtyp | null, datum: Datum, idag: Datum): Passbladsval {
+  const framat = datum > idag
+  if (lage.sort === 'nytt') {
+    const handling = framat ? (typ ? `Planera ${PASSTYP_TEXT[typ].toLowerCase()}` : 'Planera pass') : typ ? PASSTYP_TEXT[typ] : 'Ny aktivitet'
+    return {
+      rubrik: `${handling} · ${dagtext(datum, idag)}`,
+      dagval: !framat && lage.oppnat === idag,
+      knapp: framat ? 'Planera' : 'Spara',
+      status: framat ? 'planerad' : 'genomford',
+    }
+  }
+  if (lage.status === 'planerad') return { rubrik: lage.namn, dagval: false, knapp: framat ? 'Spara plan' : 'Klar', status: framat ? 'planerad' : 'genomford' }
+  return { rubrik: lage.namn, dagval: false, knapp: framat ? 'Spara som planerat' : 'Spara', status: framat ? 'planerad' : 'genomford' }
+}
+
+/**
+ * Äldre post att granska (D1): ett genomfört pass vars datum ligger efter dagen då det senast sparades,
+ * alltså markerat klart innan dagen hade kommit. Inget ändras automatiskt. När passet sparas igen på
+ * eller efter sin dag är det bekräftat.
+ */
+export function misstanktGenomfort(pass: Pick<Pass, 'status' | 'datum' | 'andrad'>): boolean {
+  if (pass.status !== 'genomford') return false
+  const sparad = datumForTidpunkt(pass.andrad)
+  return sparad !== null && pass.datum > sparad
 }
 
 /** Gårdagens planerade pass som ännu inte är markerade – frågas i morgonregistreringen. */

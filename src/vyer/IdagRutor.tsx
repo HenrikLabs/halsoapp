@@ -18,8 +18,8 @@ import { laggTillDagar, type Datum } from '../lib/datum'
 import { formateraHeltal, formateraKcal, formateraProtein } from '../lib/tal'
 import { vibrera } from '../lib/vibration'
 import { MALTIDSNAMN, nastaMaltid, type Plats } from '../plan/maltider'
-import { atetSumma, dagsnaring, maltidsnaring } from '../plan/naring'
-import { passdetaljer, PASSTYP_TEXT, sorteraPass } from '../traning/pass'
+import { atetSumma, dagsnaring, maltidsnaring, registreratUtanNaring, registreratUtanNaringText } from '../plan/naring'
+import { misstanktGenomfort, passdetaljer, PASSTYP_TEXT, sorteraPass } from '../traning/pass'
 import { stegsnitt } from '../traning/statistik'
 import { stegmalVid } from '../traning/stegmal'
 import { Passblad } from './traning/Passblad'
@@ -55,6 +55,8 @@ export function Idagrutor({ db, idag, loggar }: { db: StadigDatabas; idag: Datum
   const kcalText = harAtet ? `≈ ${formateraKcal(atet.kcal)}` : '–'
   const proteinText = harAtet && proteinKant ? `≈ ${formateraProtein(atet.protein)} g` : '–'
   const planKcal = atet.kcal + s.planerat.kcal
+  // D3: en bekräftad måltid utan näring är registrerad, inte ”inget ätet”. Summan blir då en delsumma.
+  const okand = registreratUtanNaringText(registreratUtanNaring(lage, idag))
 
   /* Steg */
   const igarLogg = loggar.find((l) => l.datum === igar) ?? null
@@ -77,13 +79,14 @@ export function Idagrutor({ db, idag, loggar }: { db: StadigDatabas; idag: Datum
             fyll={harAtet ? atet.kcal : null}
             plan={planKcal > 0 ? planKcal : null}
             mal={mal.kcal ? [mal.kcal.min, mal.kcal.max] : null}
-            etikett={`Energi: ${harAtet ? `ungefär ${formateraKcal(atet.kcal)} kcal ätet` : 'inget ätet ännu'}${planKcal > 0 ? `, ungefär ${formateraKcal(planKcal)} kcal med det planerade` : ''}${mal.kcal ? `, mål ${maltext('kcal', mal.kcal)}` : ''}`}
+            etikett={`Energi: ${harAtet ? `ungefär ${formateraKcal(atet.kcal)} kcal ätet` : okand ? 'okänt' : 'inget ätet ännu'}${planKcal > 0 ? `, ungefär ${formateraKcal(planKcal)} kcal med det planerade` : ''}${mal.kcal ? `, mål ${maltext('kcal', mal.kcal)}` : ''}${okand ? `. ${okand}` : ''}`}
           >
             <span className={`rutatal-mitt${harAtet ? '' : ' rutatal-okant'}`}>
               <GlidandeTal text={kcalText} />
             </span>
-            <span className="rundmatare-under">{harAtet ? 'kcal ätet' : 'inget ätet'}</span>
+            <span className="rundmatare-under">{harAtet ? 'kcal ätet' : okand ? 'okänt' : 'inget ätet'}</span>
           </Rundmatare>
+          {okand && <p className="ruta-under ruta-centrerad">{okand}</p>}
           <p className="ruta-under ruta-centrerad">{mal.kcal ? `mål ${utanPerDag(maltext('kcal', mal.kcal)).replace(/ kcal$/, '')}` : 'inget mål'}</p>
           <div className="ruta-proteinrad">
             <span>Protein</span>
@@ -96,7 +99,7 @@ export function Idagrutor({ db, idag, loggar }: { db: StadigDatabas; idag: Datum
             fyll={harAtet && proteinKant ? atet.protein : null}
             plan={(proteinKant ? atet.protein : 0) + s.planerat.protein || null}
             mal={mal.protein ? [mal.protein.min, mal.protein.max] : null}
-            etikett={`Protein: ${proteinText === '–' ? (harAtet ? 'okänt' : 'inget ätet ännu') : `ungefär ${formateraProtein(atet.protein)} g ätet`}${mal.protein ? `, mål ${maltext('protein', mal.protein)}` : ''}`}
+            etikett={`Protein: ${proteinText === '–' ? (harAtet || okand ? 'okänt' : 'inget ätet ännu') : `ungefär ${formateraProtein(atet.protein)} g ätet`}${mal.protein ? `, mål ${maltext('protein', mal.protein)}` : ''}`}
           />
           {mal.protein && <p className="ruta-under">mål {utanPerDag(maltext('protein', mal.protein))}</p>}
         </Ruta>
@@ -163,6 +166,7 @@ export function Idagrutor({ db, idag, loggar }: { db: StadigDatabas; idag: Datum
                     <span className="ruta-text siffror">
                       {p.status === 'ej_genomford' ? 'Blev inte av' : passdetaljer(p).join(' · ') || PASSTYP_TEXT[p.typ]}
                       {p.status === 'genomford' && ' · klart'}
+                      {misstanktGenomfort(p) && <span className="varningstext"> · granska</span>}
                     </span>
                   </button>
                   {p.status === 'planerad' && (
@@ -187,7 +191,7 @@ export function Idagrutor({ db, idag, loggar }: { db: StadigDatabas; idag: Datum
       {blad && (
         <Passblad
           db={db}
-          lage={blad.sort === 'nytt' ? { sort: 'nytt', datum: idag, idag } : blad}
+          lage={blad.sort === 'nytt' ? { sort: 'nytt', datum: idag, idag } : { ...blad, idag }}
           onStang={() => setBlad(null)}
           onSparad={(text, andringar) => {
             setBlad(null)

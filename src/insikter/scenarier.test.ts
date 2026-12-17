@@ -7,7 +7,11 @@ import { laggTillDagar } from '../lib/datum'
 import { byggUnderlag, jamn, testmidja, testtagg, type Scenario } from '../test/insiktsdata'
 import { beraknaInsikter } from './insikter'
 import { bedomPlata, dagarMedNoll } from './plata'
-import { beraknaRaTakt } from './takt'
+import { beraknaRaTakt, beraknaTakt } from './takt'
+import { byggDagdata } from './dagdata'
+import { dataskattning } from './forbranning'
+import { rapportinsikter } from '../rapport/insikter'
+import { trendserie, viktmatningar } from '../lib/vikt'
 
 const START = '2027-01-04'
 const DAGAR = 70
@@ -258,5 +262,53 @@ describe('observationer som tal', () => {
     const steg = beraknaInsikter(byggUnderlag(s), IDAG).observationer.find((o) => o.id === 'steg')
     expect(steg?.jamforelse).toEqual({ namn: 'Steg per dag', fore: 9000, nu: 6000, foreText: '9 000', nuText: '6 000', enhet: 'steg' })
     expect(steg?.text).toContain('9 000 → 6 000')
+  })
+})
+
+/* D2: helt likadana observationer bevisar inte perfekt precision. Påhittad profil: exakt 90 kg och 2 200 kcal varje dag. */
+describe('D2: konstant vikt och konstant intag', () => {
+  const konstant: Scenario = { ...bas, vikt: () => 90, brus: 0, intag: () => 2200, malvikt: 85 }
+
+  /** Alla tal i ett värde (även inuti objekt och listor) – för att hitta NaN och oändligt. */
+  const allaTal = (v: unknown): number[] =>
+    typeof v === 'number' ? [v] : Array.isArray(v) ? v.flatMap(allaTal) : v !== null && typeof v === 'object' ? Object.values(v).flatMap(allaTal) : []
+
+  for (const [namn, profil] of [['med profil', undefined], ['utan profil', null]] as const) {
+    it(`D2: alla tal är ändliga och förbränningen har ett intervall med bredd (${namn})`, () => {
+      const i = beraknaInsikter(byggUnderlag({ ...konstant, profil }), IDAG)
+      const tal = allaTal({ f: i.forbranning, s: i.forbranningsserie, b: i.band, p: i.prognos, t: i.takt, v: i.forvantadTakt })
+      expect(tal.length).toBeGreaterThan(0)
+      expect(tal.filter((x) => !Number.isFinite(x))).toEqual([])
+      expect(i.forbranning).not.toBeNull()
+      expect((i.forbranning?.hog ?? 0) - (i.forbranning?.lag ?? 0)).toBeGreaterThan(100)
+      const rapport = rapportinsikter(i, [], laggTillDagar(IDAG, -6), IDAG).join('\n')
+      expect(`${i.status}\n${rapport}`).not.toMatch(/NaN|Infinity|undefined/)
+    })
+  }
+
+  it('D2: förbränningen från data får aldrig en spridning under golvet', () => {
+    const u = byggUnderlag(konstant)
+    const dagdata = byggDagdata({ lage: u.lage, dagsloggar: u.dagsloggar, taggar: u.taggar, regler: u.regler }, START, IDAG, IDAG)
+    const d = dataskattning(dagdata, trendserie(viktmatningar(u.dagsloggar)), IDAG, [])
+    expect(d?.kcal).toBe(2200)
+    expect(d?.sd).toBeGreaterThanOrEqual(50)
+  })
+
+  it('D2: takten har ett intervall med bredd, men platån hittas fortfarande', () => {
+    const i = beraknaInsikter(byggUnderlag(konstant), IDAG)
+    if (!i.takt.ok) throw new Error('takten saknas')
+    expect(i.takt.kgPerVecka).toBe(0)
+    expect(i.takt.hog - i.takt.lag).toBeGreaterThan(0.1)
+    expect(i.status).not.toContain('±0,0 till ±0,0')
+    const ra = beraknaRaTakt(i.serie, IDAG)
+    expect(ra.ok && ra.hog - ra.lag > 0.1).toBe(true)
+    expect(i.plata?.sort).toBe('plata')
+  })
+
+  it('D2: golvet ändrar inte takten när vägningarna varierar som vanligt', () => {
+    const i = beraknaInsikter(byggUnderlag(bas), IDAG)
+    const t = beraknaTakt(i.serie, IDAG)
+    if (!t.ok) throw new Error('takten saknas')
+    expect(t.hog - t.lag).toBeGreaterThan(0.2)
   })
 })

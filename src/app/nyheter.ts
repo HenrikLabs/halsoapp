@@ -11,6 +11,17 @@ export interface Nyhet {
 
 export const NYHETER: readonly Nyhet[] = [
   {
+    version: '0.14.0',
+    datum: '2026-12-17',
+    punkter: [
+      'Pass på en kommande dag planeras i stället för att sparas som gjorda. Bladet visar vilket datum det gäller, och Klar går att trycka först på passets dag.',
+      'Pass som tidigare markerats som klara innan dagen kom ändras inte, men visas med ”granska”. Under Aktivitet finns en lista med dem.',
+      'Insikter: förbränningen och takten får alltid ett rimligt intervall, även när vikten och maten är exakt likadana flera veckor i rad.',
+      'Idag: en registrerad måltid utan näring visas som till exempel ”Lunch registrerad. Näring okänd.” i stället för ”inget ätet”.',
+      'Mätare utan mål visas inte längre. Utan stegmål såg 1 000 och 10 000 steg likadana ut.',
+    ],
+  },
+  {
     version: '0.13.0',
     datum: '2026-12-17',
     punkter: [

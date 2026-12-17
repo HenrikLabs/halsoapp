@@ -13,6 +13,7 @@ En serie per dag byggs en gång: vikt, steg, datakvalitet (komplett / delvis / b
 - Linjär regression på trendvikten vid vägningsdagarna de senaste **21 dagarna**.
 - Kräver **minst 10 vägningar** och **minst 14 dagars spann**. Annars: ”X av 10 vägningar”.
 - **Intervallet (80 %)** tas från de råa vägningarnas spridning kring sin regressionslinje: standardfelet för lutningen × t-värdet för n − 2 frihetsgrader × 7. Trendvärden hänger ihop med varandra och skulle ge ett för smalt intervall.
+- **Golv för spridningen (`TAKT_MIN_SD_KG` = 0,2 kg):** spridningen kring linjen räknas som minst 0,2 kg, alltså standardfelet minst 0,2 / √Sxx (Sxx = summan av (dag − snittdag)²). Kroppsvikten varierar med vätska från dag till dag och vägs med en decimal, så helt likadana vägningar bevisar inte att takten är exakt känd. Vanlig data (0,3–0,5 kg) ligger över golvet. Samma golv gäller takten på de enskilda vägningarna (platån). Utan golvet gav konstant vikt ”±0,0 till ±0,0”; med golvet blir det ungefär −0,1 till +0,1 kg/vecka med 21 vägningar, och platån hittas fortfarande.
 - Visas i kg/vecka och i procent av kroppsvikten.
 
 ## Följsamhet (`foljsamhet.ts`)
@@ -24,6 +25,8 @@ En serie per dag byggs en gång: vikt, steg, datakvalitet (komplett / delvis / b
 
 - **Startvärde:** Mifflin–St Jeor (kön, ålder, längd, trendvikt) × aktivitetsfaktor efter stegsnittet de 14 dagarna före: under 5 000 → 1,2 · 5 000–7 499 → 1,3 · 7 500–9 999 → 1,4 · 10 000 eller mer → 1,5. Osäkerhet ±250 kcal (en standardavvikelse). Saknas kön, ålder eller längd finns inget startvärde.
 - **Data:** snittintaget på dagar med komplett intag − lutningen på de råa vägningarna × 7 700 kcal/kg, de senaste 28 dagarna. Kräver minst 14 kompletta dagar. Osäkerheten kommer från intagets spridning och lutningens standardfel.
+- **Golv för osäkerheten (`FORBRANNING_DATA_MIN_SD` = 50 kcal):** datans osäkerhet (en standardavvikelse) är aldrig mindre än 50 kcal. Förbränningen visas avrundad till 50 kcal, så datan får inte påstå större precision än så. Med golvet väger god data cirka 96 % mot startvärdets ±250, och 80-intervallet blir minst ±64 kcal. Utan golvet gav helt jämna data (samma vikt och samma intag varje dag) spridningen 0, och sammanvägningen nedan blev NaN.
+- **Ogiltigt tal:** blir resultatet ändå inte ett ändligt tal används startvärdet ensamt, eller inget värde (okänt).
 - **Uppstart räknas bort:** 14 dagar efter varje start av ett huvudprogram, och efter varje ändring av energimålets mitt med minst 300 kcal. Vätska ger då stora viktförändringar som inte är fett.
 - **Sammanvägning:** start och data vägs ihop efter osäkerhet (inverterad varians). Med mer data tar datan gradvis över.
 - **Vecka för vecka:** en punkt varje söndag (och i dag), högst 16 veckor bakåt. Varje punkt får ändras högst ±150 kcal från föregående. Allt räknas om från historiken – inget sparas.

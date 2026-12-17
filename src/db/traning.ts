@@ -2,7 +2,7 @@
  * Träning, stegmål och vanor i databasen. Beräkningarna finns som rena funktioner i src/traning.
  * Ändringar som kan ångras returneras i det gemensamma formatet (src/plan/andringar.ts).
  */
-import { tidpunkt, type Datum } from '../lib/datum'
+import { arGiltigtDatum, idag as dagensDatum, tidpunkt, type Datum } from '../lib/datum'
 import { tillampa, type Andring } from '../plan/andringar'
 import { laggUtPass, markeraGenomfort, nyttPass } from '../traning/pass'
 import { tillampaProgression, type Progressionsforslag } from '../traning/progression'
@@ -88,27 +88,59 @@ const passandring = (fore: Pass | undefined, efter: Pass | undefined): Andring =
   efter,
 })
 
-/** Sparar ett nytt eller ändrat pass. Returnerar ändringen för Ångra. */
-export async function sparaPass(db: StadigDatabas, pass: Pass): Promise<Andring[]> {
+/**
+ * Ett genomfört pass måste ha ett giltigt datum senast i dag (D1). Kastas av skrivvägen; inget sparas.
+ * Planerade pass och ”Blev inte av” får ligga framåt i tiden.
+ */
+export class FramtidaPassFel extends Error {
+  constructor(datum: Datum) {
+    super(`Ett genomfört pass kan inte ha datumet ${datum}. Det kan markeras som klart tidigast den dagen.`)
+    this.name = 'FramtidaPassFel'
+  }
+}
+
+/** Kan passet sparas som det är? Ett genomfört pass får inte ligga efter `idag` (lokal kalenderdag). */
+export function kontrolleraPass(pass: Pick<Pass, 'status' | 'datum'>, idag: Datum): void {
+  if (pass.status === 'genomford' && (!arGiltigtDatum(pass.datum) || pass.datum > idag)) throw new FramtidaPassFel(pass.datum)
+}
+
+/**
+ * Sparar ett nytt eller ändrat pass. Returnerar ändringen för Ångra. Ett genomfört pass efter i dag
+ * stoppas (`FramtidaPassFel`). `idag` är enhetens lokala kalenderdag, aldrig UTC.
+ */
+export async function sparaPass(db: StadigDatabas, pass: Pass, idag: Datum = dagensDatum()): Promise<Andring[]> {
+  kontrolleraPass(pass, idag)
   const fore = await db.pass.get(pass.id)
   const andringar = [passandring(fore, pass)]
   await tillampa(db, andringar)
   return andringar
 }
 
-/** Nytt eget pass (genomfört). */
-export async function registreraPass(db: StadigDatabas, datum: Datum, varden: Partial<Pass> & Pick<Pass, 'typ'>, nu: string = tidpunkt()): Promise<Andring[]> {
-  const pass = nyttPass(crypto.randomUUID(), datum, varden, nu)
+/** Nytt eget pass (genomfört). Datumet måste vara senast i dag. */
+export async function registreraPass(
+  db: StadigDatabas,
+  datum: Datum,
+  varden: Partial<Pass> & Pick<Pass, 'typ'>,
+  nu: string = tidpunkt(),
+  idag: Datum = dagensDatum(),
+): Promise<Andring[]> {
+  const pass = nyttPass(crypto.randomUUID(), datum, { ...varden, status: 'genomford' }, nu)
+  kontrolleraPass(pass, idag)
   if (pass.simning) await sattMeta(db, META_BASSANG, pass.simning.bassangM)
-  return sparaPass(db, pass)
+  return sparaPass(db, pass, idag)
+}
+
+/** Nytt eget pass som planeras (D1). Kan markeras som klart den dagen. Kan ångras. */
+export async function planeraPass(db: StadigDatabas, datum: Datum, varden: Partial<Pass> & Pick<Pass, 'typ'>, nu: string = tidpunkt()): Promise<Andring[]> {
+  return sparaPass(db, nyttPass(crypto.randomUUID(), datum, { ...varden, status: 'planerad' }, nu))
 }
 
 /** Markerar ett pass: Klar (genomfört med de planerade värdena), Blev inte av, eller tillbaka till planerat. */
-export async function markeraPass(db: StadigDatabas, id: string, status: Passstatus, nu: string = tidpunkt()): Promise<Andring[]> {
+export async function markeraPass(db: StadigDatabas, id: string, status: Passstatus, nu: string = tidpunkt(), idag: Datum = dagensDatum()): Promise<Andring[]> {
   const fore = await db.pass.get(id)
   if (!fore) return []
   const efter = status === 'genomford' ? markeraGenomfort(fore, nu) : { ...fore, status, andrad: nu }
-  return sparaPass(db, efter)
+  return sparaPass(db, efter, idag)
 }
 
 /** Tar bort ett pass på riktigt (framtida plan, eller ett felregistrerat pass). Kan ångras. */

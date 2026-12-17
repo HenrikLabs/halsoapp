@@ -279,7 +279,7 @@ Passtyper: `'promenad' | 'kroppsvikt' | 'styrka' | 'kondition' | 'simning' | 'an
 `anstrangning` är upplevd intensitet 1–5. Saknad tid, distans eller ansträngning är `null`, aldrig 0.
 Testtyper (schemaversion 5): `'armhavningar' | 'knaboj30s' | 'planka' | 'promenad2km' | 'sim100m' | 'annat'`. Samma typ kan följas över tid; `annat` grupperas på namnet. Om ett högre eller lägre värde är bättre följer av typen och sparas inte.
 
-Planerade pass läggs ut från träningsprogrammet en gång per vecka (innevarande och nästa), så att ett flyttat eller borttaget pass inte kommer tillbaka.
+Planerade pass läggs ut från träningsprogrammet en gång per vecka (innevarande och nästa), så att ett flyttat eller borttaget pass inte kommer tillbaka. Ett eget pass på en kommande dag sparas också som `planerad` (med `kalla: 'eget'` och `passmallId: null`). Ett pass med status `genomford` får aldrig ha ett datum efter i dag (enhetens lokala dag); skrivvägen (`sparaPass`) stoppar det. Äldre sådana poster ändras inte utan flaggas för granskning (0.14.0).
 Progressionsförslag och stegförslag räknas fram och sparas först när användaren godkänt dem (som en ändrad passmall respektive ett nytt stegmål med `fran`). Båda loggas som *Händelse*.
 
 ### Vanor

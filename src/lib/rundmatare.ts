@@ -38,6 +38,8 @@ export function bage(procent: number, mitt: number, radie: number): string {
 
 export function rundmatarlage(varden: Matarvarden, storlek: number, tjocklek = 14): Rundmatarlage {
   const l = matarlage(varden)
+  // D3: utan mål finns ingen skala – då ritas ingen ring alls.
+  if (!l) return { spar: '', plan: '', fyll: '', streck: [] }
   const mitt = storlek / 2
   const radie = mitt - tjocklek / 2 - 5
   const streckVid = (p: number) => {

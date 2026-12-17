@@ -18,7 +18,7 @@ export function Rundmatare({ storlek = 140, etikett, children, ...varden }: Mata
             <rect width="3" height="6" fill="var(--data-svag)" />
           </pattern>
         </defs>
-        <path d={l.spar} className="rundmatare-spar" />
+        {l.spar && <path d={l.spar} className="rundmatare-spar" />}
         {l.plan && <path d={l.plan} className="rundmatare-plan" stroke={`url(#${rand})`} />}
         {l.fyll && <path d={l.fyll} className="rundmatare-fyll" />}
         {l.streck.map((s, i) => (
