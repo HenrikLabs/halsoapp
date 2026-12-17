@@ -395,6 +395,7 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
           idag={idag}
           startdatum={idag}
           receptId={r.id}
+          portioner={portioner}
           kor={kor}
           onStang={() => setPlanera(false)}
         />
