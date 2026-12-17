@@ -11,7 +11,7 @@ import { IkonTillbaka } from '../../komponenter/Ikoner'
 import { formateraBytes } from '../../lib/tal'
 import { komprimeraBild } from '../../recept/bildkomprimering'
 import { bildvarningar } from '../../recept/bildfil'
-import { matchaBilder, type Bildmatchning } from '../../recept/bildmatchning'
+import { forvaltBildval, matchaBilder, type Bildmatchning } from '../../recept/bildmatchning'
 
 interface Rad {
   fil: File
@@ -55,7 +55,8 @@ export function Bilder({ db }: { db: StadigDatabas }) {
     setRader(
       filer.map((fil, i) => {
         const m = matchningar[i] as Bildmatchning
-        return { fil, matchning: m, receptId: m.receptId, vald: m.receptId !== null && m.sammaReceptSom === null }
+        // S3: bara en säker träff till ett recept utan foto är förvald.
+        return { fil, matchning: m, receptId: m.receptId, vald: forvaltBildval(m, (id) => harBild.has(id)) }
       }),
     )
   }
@@ -154,11 +155,13 @@ export function Bilder({ db }: { db: StadigDatabas }) {
               <Bildrad
                 key={`${rad.fil.name}-${i}`}
                 rad={rad}
+                db={db}
                 recept={sorterade}
                 namn={namn}
                 harBild={rad.receptId !== null && harBild.has(rad.receptId)}
                 krock={rad.vald && rad.receptId !== null && (receptRaknare.get(rad.receptId) ?? 0) > 1}
                 onAndra={(a) => andra(i, a)}
+                onValjRecept={(id) => andra(i, { receptId: id, vald: id !== null && !harBild.has(id) })}
               />
             ))}
           </ul>
@@ -195,20 +198,32 @@ function Forhandsbild({ fil }: { fil: File }) {
   return <img ref={bild} className="miniatyr" alt="" decoding="async" />
 }
 
+/** S3: receptets nuvarande bild, så att den kan jämföras med den nya innan den ersätts. */
+function NuvarandeBild({ db, receptId, receptnamn }: { db: StadigDatabas; receptId: string; receptnamn: string }) {
+  const miniatyr = useFraga(useCallback(() => db.receptminiatyr.get(receptId), [db, receptId]))
+  if (!miniatyr) return null
+  return <img className="miniatyr" src={miniatyr.bild} alt={`Nuvarande bild för ${receptnamn}`} decoding="async" />
+}
+
 function Bildrad({
+  db,
   rad,
   recept,
   namn,
   harBild,
   krock,
   onAndra,
+  onValjRecept,
 }: {
+  db: StadigDatabas
   rad: Rad
   recept: { id: string; namn: string }[]
   namn: Map<string, string>
   harBild: boolean
   krock: boolean
   onAndra: (a: Partial<Rad>) => void
+  /** S3: ett manuellt valt recept som redan har foto bockas inte i automatiskt. */
+  onValjRecept: (receptId: string | null) => void
 }) {
   const { matchning: m } = rad
   const andratt = rad.receptId !== m.receptId
@@ -228,7 +243,7 @@ function Bildrad({
         <select
           aria-label={`Recept för ${rad.fil.name}`}
           value={rad.receptId ?? ''}
-          onChange={(e) => onAndra({ receptId: e.target.value || null, vald: e.target.value !== '' })}
+          onChange={(e) => onValjRecept(e.target.value || null)}
         >
           <option value="">Inget recept – hoppa över</option>
           {kandidater.length > 0 && (
@@ -252,8 +267,15 @@ function Bildrad({
           {andratt ? 'Valt av dig' : m.via === 'bildfil' && m.status === 'saker' ? 'Samma bildfil' : STATUSTEXT[m.status]}
           {m.sammaReceptSom !== null && !andratt ? ' · samma recept som en annan bild' : ''}
           {harBild && rad.vald ? ' · ersätter nuvarande bild' : ''}
+          {harBild && !rad.vald ? ' · har redan en bild – bocka i för att ersätta den' : ''}
           {krock ? ' · två bilder till samma recept' : ''}
         </span>
+        {harBild && rad.receptId !== null && (
+          <span className="bildrad-nuvarande">
+            <NuvarandeBild db={db} receptId={rad.receptId} receptnamn={namn.get(rad.receptId) ?? ''} />
+            <span className="svag">Nuvarande bild för {namn.get(rad.receptId)}</span>
+          </span>
+        )}
         {m.notis && !andratt && (
           <span className="svag" style={{ display: 'block' }}>
             {m.notis}

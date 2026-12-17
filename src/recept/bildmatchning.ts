@@ -145,3 +145,12 @@ export function matchaBilder(filnamn: readonly string[], recept: readonly Matchn
     return { ...m, sammaReceptSom }
   })
 }
+
+/**
+ * E1 · S3: är bilden förvald när matchningen visas? Bara en säker träff till ett recept utan foto,
+ * och bara den första filen till samma recept. Ett förslag, flera möjliga, en namnkonflikt eller
+ * ersättning av ett befintligt foto kräver att användaren själv bockar i.
+ */
+export function forvaltBildval(m: Pick<Bildmatchning, 'status' | 'receptId' | 'sammaReceptSom'>, harBild: (receptId: string) => boolean): boolean {
+  return m.status === 'saker' && m.receptId !== null && m.sammaReceptSom === null && !harBild(m.receptId)
+}

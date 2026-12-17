@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matchaBilder, matchaFilnamn, rensaFilnamn } from './bildmatchning'
+import { forvaltBildval, matchaBilder, matchaFilnamn, rensaFilnamn } from './bildmatchning'
 
 const RECEPT = [
   { id: 'gratang', namn: 'Kycklinggratäng med potatis' },
@@ -64,5 +64,45 @@ describe('matchaBilder', () => {
       ['ingen', null, null],
       ['saker', 'chili', 0],
     ])
+  })
+})
+
+/** E1 · S3: inget tyst bildbyte. Krav i docs/UTVECKLINGSUPPDRAG.md, avsnitt 05. */
+describe('S3: förval i Lägg till bilder', () => {
+  const ingenHarBild = () => false
+
+  it('S3: en säker träff till ett recept utan foto är förvald', () => {
+    const [m] = matchaBilder(['chili-con-carne.jpg'], RECEPT)
+    expect(forvaltBildval(m!, ingenHarBild)).toBe(true)
+  })
+
+  it('S3: ett förslag (osäker träff) kräver eget val', () => {
+    const [m] = matchaBilder(['kycklingtacos.jpg'], RECEPT)
+    expect(m?.status).toBe('forslag')
+    expect(forvaltBildval(m!, ingenHarBild)).toBe(false)
+  })
+
+  it('S3: flera möjliga och ingen träff är aldrig förvalda', () => {
+    const [flera, ingen] = matchaBilder(['lasagne-vegetarisk-lasagne-mix.jpg', 'IMG_4711.jpg'], RECEPT)
+    expect(forvaltBildval(flera!, ingenHarBild)).toBe(false)
+    expect(forvaltBildval(ingen!, ingenHarBild)).toBe(false)
+  })
+
+  it('S3: en säker träff till ett recept som redan har foto kräver eget val (ersättning)', () => {
+    const [m] = matchaBilder(['chili-con-carne.jpg'], RECEPT)
+    expect(forvaltBildval(m!, (id) => id === 'chili')).toBe(false)
+  })
+
+  it('S3: namnkonflikt – den andra filen till samma recept är inte förvald', () => {
+    const [forsta, andra] = matchaBilder(['chili-con-carne.jpg', 'Chili con carne (1).jpg'], RECEPT)
+    expect(forvaltBildval(forsta!, ingenHarBild)).toBe(true)
+    expect(forvaltBildval(andra!, ingenHarBild)).toBe(false)
+  })
+
+  it('S3 godkänt: ett tvetydigt förslag mot ett recept med foto lämnar fotot orört (inget väljs)', () => {
+    const matchningar = matchaBilder(['kycklinggratang.jpg', 'lasagne.jpg'], RECEPT.filter((r) => r.id !== 'gratang2'))
+    const harBild = (id: string) => id === 'gratang' || id === 'lasagne'
+    const valda = matchningar.filter((m) => forvaltBildval(m, harBild)).map((m) => m.receptId)
+    expect(valda).toEqual([])
   })
 })

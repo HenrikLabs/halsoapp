@@ -1950,11 +1950,19 @@ select.inmatning {
 
 .bildrad-fil {
   display: block;
-  overflow: hidden;
   color: var(--text-svag);
   font-size: var(--t-liten);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* S3: hela filnamnet syns, även långa namn */
+  overflow-wrap: anywhere;
+}
+
+/* S3: nuvarande bild bredvid när en bild skulle ersättas */
+.bildrad-nuvarande {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: var(--s-1);
+  font-size: var(--t-liten);
 }
 
 .forlopp {
