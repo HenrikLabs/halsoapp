@@ -675,3 +675,18 @@ Listan står i `AI-INSTRUKTION.md`, `IMPORTFORMAT.md` och schemat.
 
 **Beslut:** Bara en säker träff till ett recept utan foto är förvald. Förslag, flera möjliga, en andra fil till samma recept och ersättning av ett befintligt foto kräver ett eget val. Raden visar då nuvarande bild och hela filnamnet. Manuell koppling ändrar inte receptets `bildfil`.
 **Varför:** Ett osäkert förslag kunde tyst ersätta ett foto.
+
+### 2026-12-17 – E2: framtida pass planeras och stoppas som genomförda (D1)
+
+**Beslut:** Ett nytt pass på en kommande dag sparas som **planerat** (eget pass, `kalla: 'eget'`). Passbladet visar valt datum i rubriken (”Planera promenad · mån 21 dec”, ”Promenad · i dag”), och I dag/I går visas bara när bladet öppnas för i dag. Ett planerat pass kan markeras **Klar** först på sin dag; före dess heter knappen *Spara plan* och passet förblir planerat, även när det flyttas. Skrivvägen (`sparaPass`, och därmed `registreraPass` och `markeraPass`) stoppar ett genomfört pass med ett datum efter i dag. ”I dag” är enhetens lokala dag (`idag()` i `src/lib/datum.ts`), aldrig UTC. Äldre genomförda pass som sparades före sin dag flaggas med ”granska” i Vecka, Idag och passbladet, och listas under *Aktivitet → Mer* som ”N pass att granska”. De ändras inte automatiskt och räknas som förut tills användaren sparar, ändrar eller tar bort dem. Ingen schemaändring.
+**Varför:** Från Vecka kunde en promenad den 21 december sparas som genomförd den 17 december och räknas i statistik och export. Ångra, återställning och programmets utläggning går inte via stoppet, så äldre data låses aldrig ute.
+
+### 2026-12-17 – E2: golv för spridningen i förbränning och takt (D2)
+
+**Beslut:** Förbränningen från data har minst 50 kcal i osäkerhet (en standardavvikelse), och takten räknar vägningarnas spridning kring linjen som minst 0,2 kg. Ett tal som ändå inte är ändligt blir aldrig en uppskattning. Formlerna står i `docs/INSIKTER-ALGORITMER.md`.
+**Varför:** Helt jämna data (samma vikt och samma intag varje dag) gav spridningen 0. Förbränningen blev NaN och takten ”±0,0 till ±0,0”. Likadana observationer bevisar inte perfekt precision. 50 kcal är samma steg som förbränningen visas med; 0,2 kg ligger under vanlig daglig variation (0,3–0,5 kg), så vanlig data påverkas inte.
+
+### 2026-12-17 – E2: okänd näring syns, ingen mätare utan skala (D3)
+
+**Beslut:** En bekräftad måltid utan känd energi visas på Idag som ”Lunch registrerad. Näring okänd.” (flera: ”Frukost och lunch registrerade. Näring okänd.”), i stället för ”inget ätet”. Finns känd energi samma dag står summan kvar, och raden visar att den är en delsumma. Skärmläsaren får samma text. En mätare utan mål och utan max har ingen meningsfull skala och ritas inte (`matarlage` ger `null`); talet och texten står kvar. Det gäller Steg i går utan stegmål, protein utan mål, Energi-ringen utan energimål och söndagens veckosnitt utan mål.
+**Varför:** Skalan räknades från värdet självt, så 1 000, 6 500 och 10 000 steg fyllde alla 87 %. En registrerad lunch utan näring såg ut som att inget ätits. Okänt är inte noll och inte inget.
