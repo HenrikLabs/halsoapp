@@ -41,3 +41,9 @@ describe('rundmätaren', () => {
     expect(rundmatarlage({ fyll: 1000, plan: 900, mal: 2000 }, 132).plan).toBe('')
   })
 })
+
+describe('D3: rundmätaren utan meningsfull skala', () => {
+  it('D3: utan mål ritas ingen ring – varken spår, ätet eller planerat', () => {
+    expect(rundmatarlage({ fyll: 1200, plan: 1800, mal: null }, 132)).toEqual({ spar: '', plan: '', fyll: '', streck: [] })
+  })
+})

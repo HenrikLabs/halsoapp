@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FIKTIVT_PROGRAM, uniktNamn } from '../test/fiktivdata'
 import { angra, tillampa } from '../plan/andringar'
 import { progressionsforslag } from '../traning/progression'
@@ -12,11 +12,13 @@ import {
   markeraPass,
   registreraPass,
   sakerstallVeckansPass,
+  sparaPass,
   sparaStegmal,
   taBortPass,
   vanandringar,
 } from './traning'
-import type { Traningsprogram } from './typer'
+import type { Pass, Traningsprogram } from './typer'
+import { nyttPass } from '../traning/pass'
 
 const NU = '2027-01-10T19:30:00+01:00'
 const MANDAG = '2027-01-11'
@@ -157,5 +159,52 @@ describe('vanor i databasen', () => {
     expect(await db.vana.get(vana.id)).toMatchObject({ arkiverad: true, aktivTill: '2027-01-10' })
     expect(await db.vanregistrering.count()).toBe(1)
     expect(await laggTillVana(db, 'Ny testvana', 'Testfråga?', MANDAG, NU)).toBeNull()
+  })
+})
+
+/* D1: ett genomfört pass får aldrig ligga efter i dag. Testdagen är torsdag 17 december 2026 (som i uppdraget). */
+describe('D1: genomförda pass i skrivvägen', () => {
+  const PROMENAD = { typ: 'promenad' as const, varaktighetMin: 30, distansKm: null, simning: null, anstrangning: null }
+  const klocka = (manad: number, dag: number, timme: number, minut = 0) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, manad - 1, dag, timme, minut))
+  }
+  afterEach(() => vi.useRealTimers())
+
+  it('D1: registreraPass sparar inte ett genomfört pass på måndag 21 december när det är 17 december', async () => {
+    klocka(12, 17, 9)
+    const db = await ny()
+    await expect(registreraPass(db, '2026-12-21', PROMENAD)).rejects.toThrow()
+    expect((await db.pass.toArray()).filter((p) => p.status === 'genomford')).toEqual([])
+  })
+
+  it('D1: markeraPass stoppar Klar på ett planerat pass 23 december, och passet förblir planerat', async () => {
+    klocka(12, 17, 9)
+    const db = await ny()
+    const plan: Pass = nyttPass('p-23', '2026-12-23', { typ: 'promenad', status: 'planerad' }, '2026-12-17T09:00:00+01:00')
+    await db.pass.put(plan)
+    await expect(markeraPass(db, 'p-23', 'genomford')).rejects.toThrow()
+    expect(await db.pass.get('p-23')).toEqual(plan)
+  })
+
+  it('D1: sparaPass stoppar ett genomfört pass med datum efter i dag', async () => {
+    klocka(12, 17, 9)
+    const db = await ny()
+    await expect(sparaPass(db, nyttPass('p-18', '2026-12-18', { typ: 'styrka' }, '2026-12-17T09:00:00+01:00'))).rejects.toThrow()
+    expect(await db.pass.count()).toBe(0)
+  })
+
+  it('D1: klockan 23.30 lokal tid sparas dagens pass som genomfört samma dag', async () => {
+    klocka(12, 17, 23, 30)
+    const db = await ny()
+    await registreraPass(db, '2026-12-17', PROMENAD)
+    expect((await db.pass.toArray()).map((p) => [p.datum, p.status])).toEqual([['2026-12-17', 'genomford']])
+  })
+
+  it('D1: klockan 00.30 lokal tid (då UTC fortfarande är 17 december) sparas den 18:e som genomfört', async () => {
+    klocka(12, 18, 0, 30)
+    const db = await ny()
+    await registreraPass(db, '2026-12-18', PROMENAD)
+    expect((await db.pass.toArray()).map((p) => [p.datum, p.status])).toEqual([['2026-12-18', 'genomford']])
   })
 })

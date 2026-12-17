@@ -29,3 +29,17 @@ describe('matarlage', () => {
     expect(matarMax({})).toBe(1)
   })
 })
+
+describe('D3: mätare utan meningsfull skala', () => {
+  it('D3: utan mål och max finns ingen skala – 1 000, 6 500 och 10 000 steg får inte samma fyllnad', () => {
+    for (const steg of [1000, 6500, 10000]) expect(matarlage({ fyll: steg })).toBeNull()
+    expect(matarlage({ fyll: 1200, plan: 1800 })).toBeNull()
+  })
+
+  it('D3: med ett mål eller ett max finns skalan kvar och värdena skiljs åt', () => {
+    const fyll = (steg: number) => matarlage({ fyll: steg, mal: 8000 })?.fyll
+    expect(fyll(1000)).toBeLessThan(fyll(6500) ?? 0)
+    expect(fyll(6500)).toBeLessThan(fyll(10000) ?? 0)
+    expect(matarlage({ fyll: 3, max: 12 })?.fyll).toBe(25)
+  })
+})
