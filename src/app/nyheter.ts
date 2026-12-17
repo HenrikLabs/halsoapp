@@ -11,6 +11,16 @@ export interface Nyhet {
 
 export const NYHETER: readonly Nyhet[] = [
   {
+    version: '0.15.0',
+    datum: '2026-12-17',
+    punkter: [
+      'Antalet portioner du väljer på receptet följer med till Planera. Väljer du 6 i stället för 4 räknar inköpslistan 900 g i stället för 600 g. Receptet ändras inte, nästa gång visar det 4 igen.',
+      'Kokläget: en ingrediens som används i flera steg visas som ”Totalt i receptet”, i stället för hela mängden i varje steg.',
+      'Mängder i stegtexten gäller grundreceptet. När du har ändrat antalet portioner står det under steget.',
+      'Kokläget visar rätt ingredienser i steget: ”tomat” tar inte längre med både tomatpuré och krossade tomater.',
+    ],
+  },
+  {
     version: '0.14.0',
     datum: '2026-12-17',
     punkter: [
