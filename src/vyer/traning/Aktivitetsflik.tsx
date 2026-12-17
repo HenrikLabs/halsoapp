@@ -9,7 +9,7 @@ import { hashForVy } from '../../app/navigering'
 import type { StadigDatabas } from '../../db/databas'
 import { aktivtHuvudprogram } from '../../db/program'
 import { avbojProgression, godkannProgression, lasProgressionsbeslut, lasStegforslagAvbojt, laggUtProgramPaNytt, sparaTest, taBortTest } from '../../db/traning'
-import type { Passmall, Testtyp, Traningsprogram } from '../../db/typer'
+import type { Pass, Passmall, Testtyp, Traningsprogram } from '../../db/typer'
 import { Blad } from '../../komponenter/Blad'
 import { Ikon, IkonPasstyp, IkonPil } from '../../komponenter/Ikoner'
 import { Avsnitt, Huvudbudskap, Lank, Nyckeltal, Radlank, Status, Statusrad } from '../../komponenter/Byggstenar'
@@ -17,14 +17,14 @@ import { Stapelgraf } from '../../komponenter/Stapelgraf'
 import { Tomt } from '../../komponenter/Tomt'
 import { formateraDatum, isoVecka, laggTillDagar, tidpunkt, type Datum } from '../../lib/datum'
 import { formateraDecimal, formateraHeltal, tolkaDecimal } from '../../lib/tal'
-import { formateraDistans, PASSTYP_TEXT, PASSTYPER } from '../../traning/pass'
+import { formateraDistans, misstanktGenomfort, passdetaljer, PASSTYP_TEXT, PASSTYPER } from '../../traning/pass'
 import { progressionsforslag, type Progressionsforslag } from '../../traning/progression'
 import { aktivitetsvecka, senasteVeckor, testgrupper, TESTTYPER, type Aktivitetsvecka } from '../../traning/statistik'
 import { forslagITur } from '../../traning/forslag'
 import { stegforslag, stegmalVid } from '../../traning/stegmal'
 import { useAngra } from '../vecka/stod'
 import { Stegforslagskort } from './Stegforslag'
-import { ovningstext } from './Passblad'
+import { ovningstext, Passblad } from './Passblad'
 
 const ANTAL_VECKOR = 8
 const VECKODAGAR = ['mån', 'tis', 'ons', 'tor', 'fre', 'lör', 'sön']
@@ -53,7 +53,8 @@ export function Aktivitetsflik({ db }: { db: StadigDatabas }) {
   const { visa, kvitto } = useAngra(db)
   const [mall, setMall] = useState<{ program: Traningsprogram; mall: Passmall } | null>(null)
   const [nyttTest, setNyttTest] = useState(false)
-  const [blad, setBlad] = useState<'veckor' | 'program' | null>(null)
+  const [blad, setBlad] = useState<'veckor' | 'program' | 'granska' | null>(null)
+  const [granskas, setGranskas] = useState<Pass | null>(null)
   if (!data) return null
 
   const huvud = aktivtHuvudprogram(data.program, idag)
@@ -78,6 +79,8 @@ export function Aktivitetsflik({ db }: { db: StadigDatabas }) {
     .sort((a, b) => (a.datum < b.datum ? -1 : 1))
     .at(-1)
   const passAv = nu ? nu.genomforda + nu.planerade : 0
+  // D1: äldre pass som markerades som genomförda innan dagen kom. Flaggas, ändras inte.
+  const attGranska = data.allaPass.filter(misstanktGenomfort).sort((a, b) => a.datum.localeCompare(b.datum))
   const antalProgrampass = data.aktiva.reduce((n, p) => n + p.pass.length, 0)
 
   return (
@@ -166,6 +169,17 @@ export function Aktivitetsflik({ db }: { db: StadigDatabas }) {
 
       <Avsnitt id="mer" titel="Mer">
         <ul className="lista radlista radlista-kort">
+          {attGranska.length > 0 && (
+            <li>
+              <Radlank
+                ikon="pass"
+                titel={`${attGranska.length} pass att granska`}
+                sub={<span className="varningstext">Markerade som genomförda innan dagen kom</span>}
+                pil="hogre"
+                onClick={() => setBlad('granska')}
+              />
+            </li>
+          )}
           <li>
             <Radlank ikon="kalender" titel="Vecka för vecka" sub="Steg, pass och minuter" pil="hogre" onClick={() => setBlad('veckor')} />
           </li>
@@ -201,6 +215,38 @@ export function Aktivitetsflik({ db }: { db: StadigDatabas }) {
           </ul>
           <p className="fotnot">Steg: snitt per dag och antal dagar med steg. Ofullständiga veckor räknas på de dagar som finns.</p>
         </Blad>
+      )}
+      {blad === 'granska' && (
+        <Blad rubrik="Pass att granska" onStang={() => setBlad(null)}>
+          <p className="falt-hjalp">Passen markerades som genomförda innan dagen hade kommit. Inget har ändrats. Öppna ett pass för att spara, ändra eller ta bort det.</p>
+          <ul className="lista radlista blad-val">
+            {attGranska.map((p) => (
+              <li key={p.id}>
+                <Radlank
+                  ikon="pass"
+                  titel={p.namn}
+                  sub={[formateraDatum(p.datum, 'kort'), ...passdetaljer(p)].join(' · ')}
+                  pil="hogre"
+                  onClick={() => {
+                    setBlad(null)
+                    setGranskas(p)
+                  }}
+                />
+              </li>
+            ))}
+          </ul>
+        </Blad>
+      )}
+      {granskas && (
+        <Passblad
+          db={db}
+          lage={{ sort: 'befintligt', pass: granskas, idag }}
+          onStang={() => setGranskas(null)}
+          onSparad={(text, andringar) => {
+            setGranskas(null)
+            visa(text, andringar)
+          }}
+        />
       )}
       {blad === 'program' && (
         <Blad rubrik="Träningsprogram" onStang={() => setBlad(null)}>

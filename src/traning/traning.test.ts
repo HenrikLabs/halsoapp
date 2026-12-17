@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { fiktivDagslogg, FIKTIVT_PROGRAM } from '../test/fiktivdata'
 import type { Pass, Passmall, Traningsprogram, Vana, Vanregistrering } from '../db/typer'
 import { forslagITur } from './forslag'
-import { formateraDistans, laggUtPass, nyttPass, omarkeradePass, passdetaljer, simDistansKm, tolkaPass, type Passfalt } from './pass'
+import { dagtext, formateraDistans, laggUtPass, misstanktGenomfort, nyttPass, omarkeradePass, passbladVal, passdetaljer, simDistansKm, tolkaPass, type Passfalt } from './pass'
 import { nastaSteg, progressionsforslag, tillampaProgression } from './progression'
 import { aktivitetsvecka, senasteVeckor, testgrupper } from './statistik'
 import { sattStegmal, stegforslag, stegmalVid } from './stegmal'
@@ -265,5 +265,60 @@ describe('alkoholfri dag', () => {
     ])
     // Utan alkohol frågas vanan som vanligt – ett Ja lämnas orört.
     expect(alkoholfriaAndringar([vana('v1', 'alkoholfri')], [ja], [], '2027-01-11', NU2)).toEqual([])
+  })
+})
+
+/* D1: passbladet håller isär planera, flytta och registrera. Testdagen är torsdag 17 december 2026. */
+describe('D1: passbladet', () => {
+  const IDAG = '2026-12-17'
+
+  it('D1: ett nytt pass på en kommande dag planeras, med datumet i rubriken och utan I dag/I går', () => {
+    expect(passbladVal({ sort: 'nytt', oppnat: '2026-12-21' }, 'promenad', '2026-12-21', IDAG)).toEqual({
+      rubrik: 'Planera promenad · mån 21 dec',
+      dagval: false,
+      knapp: 'Planera',
+      status: 'planerad',
+    })
+    expect(passbladVal({ sort: 'nytt', oppnat: '2026-12-21' }, null, '2026-12-21', IDAG).rubrik).toBe('Planera pass · mån 21 dec')
+  })
+
+  it('D1: från i dag visas I dag/I går och rubriken följer valet', () => {
+    const fran = { sort: 'nytt', oppnat: IDAG } as const
+    expect(passbladVal(fran, 'promenad', IDAG, IDAG)).toEqual({ rubrik: 'Promenad · i dag', dagval: true, knapp: 'Spara', status: 'genomford' })
+    expect(passbladVal(fran, 'promenad', '2026-12-16', IDAG).rubrik).toBe('Promenad · i går')
+  })
+
+  it('D1: en tidigare dag från Vecka registreras med datumet i rubriken, utan I dag/I går', () => {
+    expect(passbladVal({ sort: 'nytt', oppnat: '2026-12-14' }, 'styrka', '2026-12-14', IDAG)).toEqual({
+      rubrik: 'Styrka · mån 14 dec',
+      dagval: false,
+      knapp: 'Spara',
+      status: 'genomford',
+    })
+  })
+
+  it('D1: ett planerat pass kan bli Klar först på sin dag; innan dess sparas det som planerat', () => {
+    const plan = { sort: 'befintligt', status: 'planerad', namn: 'Testpromenad' } as const
+    expect(passbladVal(plan, 'promenad', IDAG, IDAG)).toMatchObject({ rubrik: 'Testpromenad', knapp: 'Klar', status: 'genomford' })
+    expect(passbladVal(plan, 'promenad', '2026-12-23', IDAG)).toMatchObject({ knapp: 'Spara plan', status: 'planerad' })
+  })
+
+  it('D1: ett genomfört pass efter i dag (äldre data) sparas som planerat', () => {
+    const klart = { sort: 'befintligt', status: 'genomford', namn: 'Testpromenad' } as const
+    expect(passbladVal(klart, 'promenad', '2026-12-23', IDAG)).toMatchObject({ knapp: 'Spara som planerat', status: 'planerad' })
+    expect(passbladVal(klart, 'promenad', '2026-12-10', IDAG)).toMatchObject({ knapp: 'Spara', status: 'genomford' })
+  })
+
+  it('D1: dagtext', () => {
+    expect([dagtext(IDAG, IDAG), dagtext('2026-12-16', IDAG), dagtext('2027-01-04', IDAG)]).toEqual(['i dag', 'i går', 'mån 4 jan'])
+  })
+
+  it('D1: ett genomfört pass som sparades före sin dag flaggas för granskning', () => {
+    const pass = (datum: string, andrad: string, status: Pass['status'] = 'genomford') => ({ datum, andrad, status })
+    expect(misstanktGenomfort(pass('2026-12-21', '2026-12-17T09:00:00+01:00'))).toBe(true)
+    expect(misstanktGenomfort(pass('2026-12-17', '2026-12-17T23:30:00+01:00'))).toBe(false)
+    expect(misstanktGenomfort(pass('2026-12-16', '2026-12-17T07:00:00+01:00'))).toBe(false)
+    expect(misstanktGenomfort(pass('2026-12-21', '2026-12-17T09:00:00+01:00', 'planerad'))).toBe(false)
+    expect(misstanktGenomfort(pass('2026-12-21', 'okänd tid'))).toBe(false)
   })
 })

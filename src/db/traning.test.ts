@@ -10,6 +10,7 @@ import {
   importeraTraningsprogram,
   laggTillVana,
   markeraPass,
+  planeraPass,
   registreraPass,
   sakerstallVeckansPass,
   sparaPass,
@@ -19,9 +20,13 @@ import {
 } from './traning'
 import type { Pass, Traningsprogram } from './typer'
 import { nyttPass } from '../traning/pass'
+import { aktivitetsvecka } from '../traning/statistik'
+import { traningCsv } from '../rapport/csv'
 
 const NU = '2027-01-10T19:30:00+01:00'
 const MANDAG = '2027-01-11'
+/** Dagen då passen markeras: efter veckans pass, så att de inte ligger i framtiden (D1). */
+const EFTER = '2027-01-17'
 const oppna: StadigDatabas[] = []
 afterEach(() => {
   for (const db of oppna.splice(0)) db.close()
@@ -69,7 +74,7 @@ describe('pass i databasen', () => {
     await db.traningsprogram.put(PROGRAM)
     await sakerstallVeckansPass(db, MANDAG, MANDAG, NU)
     const [pass] = await db.pass.orderBy('datum').toArray()
-    const andringar = await markeraPass(db, pass?.id ?? '', 'genomford', NU)
+    const andringar = await markeraPass(db, pass?.id ?? '', 'genomford', NU, EFTER)
     expect((await db.pass.get(pass?.id ?? ''))?.status).toBe('genomford')
     await angra(db, andringar)
     expect((await db.pass.get(pass?.id ?? ''))?.status).toBe('planerad')
@@ -77,7 +82,7 @@ describe('pass i databasen', () => {
 
   it('ett simpass sparas med distans och bassängen minns', async () => {
     const db = await ny()
-    await registreraPass(db, MANDAG, { typ: 'simning', varaktighetMin: 30, distansKm: 1, simning: { langder: 40, bassangM: 25 } }, NU)
+    await registreraPass(db, MANDAG, { typ: 'simning', varaktighetMin: 30, distansKm: 1, simning: { langder: 40, bassangM: 25 } }, NU, EFTER)
     expect(await db.pass.toArray()).toMatchObject([{ typ: 'simning', status: 'genomford', kalla: 'eget', distansKm: 1 }])
     expect((await db.meta.get('bassangM'))?.varde).toBe(25)
   })
@@ -87,7 +92,7 @@ describe('pass i databasen', () => {
     await db.traningsprogram.put(PROGRAM)
     await sakerstallVeckansPass(db, MANDAG, MANDAG, NU)
     const [mandag] = await db.pass.orderBy('datum').toArray()
-    await markeraPass(db, mandag?.id ?? '', 'genomford', NU)
+    await markeraPass(db, mandag?.id ?? '', 'genomford', NU, EFTER)
     const mall = PROGRAM.pass[0]
     if (!mall) throw new Error('mall saknas')
     const genomforda = ['2027-01-04', '2027-01-07', '2027-01-11'].map((datum) => ({ passmallId: mall.id, status: 'genomford' as const, anstrangning: 2 as const, datum }))
@@ -107,7 +112,7 @@ describe('import av träningsprogram i databasen', () => {
     await db.traningsprogram.put(PROGRAM)
     await sakerstallVeckansPass(db, MANDAG, MANDAG, NU)
     const [mandag] = await db.pass.orderBy('datum').toArray()
-    await markeraPass(db, mandag?.id ?? '', 'genomford', NU)
+    await markeraPass(db, mandag?.id ?? '', 'genomford', NU, EFTER)
     const nytt: Traningsprogram = {
       ...PROGRAM,
       id: 'nytt-id',
@@ -192,6 +197,34 @@ describe('D1: genomförda pass i skrivvägen', () => {
     const db = await ny()
     await expect(sparaPass(db, nyttPass('p-18', '2026-12-18', { typ: 'styrka' }, '2026-12-17T09:00:00+01:00'))).rejects.toThrow()
     expect(await db.pass.count()).toBe(0)
+  })
+
+  it('D1: ett planerat pass förblir planerat i export, statistik och efter omstart, och kan ångras', async () => {
+    klocka(12, 17, 9)
+    const namn = uniktNamn()
+    const db = await oppnaDatabas(namn)
+    const andringar = await planeraPass(db, '2026-12-21', PROMENAD)
+    db.close()
+    const igen = await oppnaDatabas(namn)
+    oppna.push(igen)
+    const alla = await igen.pass.toArray()
+    expect(alla.map((p) => [p.datum, p.status, p.kalla])).toEqual([['2026-12-21', 'planerad', 'eget']])
+    expect(traningCsv(alla).split('\n')[1]).toContain(';planerad;')
+    const vecka = aktivitetsvecka([], alla, '2026-12-21', '2026-12-27')
+    expect([vecka.genomforda, vecka.planerade]).toEqual([0, 1])
+    await angra(igen, andringar)
+    expect(await igen.pass.count()).toBe(0)
+  })
+
+  it('D1: Blev inte av och flytt av ett planerat pass framåt stoppas inte', async () => {
+    klocka(12, 17, 9)
+    const db = await ny()
+    await planeraPass(db, '2026-12-21', PROMENAD)
+    const [plan] = await db.pass.toArray()
+    await sparaPass(db, { ...plan!, datum: '2026-12-22' })
+    expect((await db.pass.get(plan!.id))?.status).toBe('planerad')
+    await markeraPass(db, plan!.id, 'ej_genomford')
+    expect((await db.pass.get(plan!.id))?.status).toBe('ej_genomford')
   })
 
   it('D1: klockan 23.30 lokal tid sparas dagens pass som genomfört samma dag', async () => {

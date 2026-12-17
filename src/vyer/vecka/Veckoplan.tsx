@@ -8,7 +8,7 @@ import { useFraga, useIdag } from '../../app/hooks'
 import { gaTill, hashForVy } from '../../app/navigering'
 import type { StadigDatabas } from '../../db/databas'
 import type { Maltid, Maltidstyp, Pass } from '../../db/typer'
-import { PASSTYP_TEXT, passdetaljer, sorteraPass } from '../../traning/pass'
+import { misstanktGenomfort, PASSTYP_TEXT, passdetaljer, sorteraPass } from '../../traning/pass'
 import type { Dagslogg, Dagstagg } from '../../db/typer'
 import { Kvalitetspunkt } from '../../komponenter/Kvalitetspunkt'
 import { formateraKcal, formateraProtein } from '../../lib/tal'
@@ -330,7 +330,7 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
       {pass && (
         <Passblad
           db={db}
-          lage={{ sort: 'befintligt', pass }}
+          lage={{ sort: 'befintligt', pass, idag }}
           onStang={() => setPass(null)}
           onSparad={(text, andringar) => {
             setPass(null)
@@ -468,7 +468,10 @@ function Dag({
           {passmarkor(p)}
           <span className={`planrad-innehall${p.status === 'planerad' ? ' planerat' : p.status === 'ej_genomford' ? ' ej-aten' : ''}`}>
             {p.namn}
-            <small className="siffror">{p.status === 'ej_genomford' ? 'blev inte av' : passdetaljer(p).join(' · ') || PASSTYP_TEXT[p.typ]}</small>
+            <small className="siffror">
+              {p.status === 'ej_genomford' ? 'blev inte av' : passdetaljer(p).join(' · ') || PASSTYP_TEXT[p.typ]}
+              {misstanktGenomfort(p) && <span className="varningstext"> · granska</span>}
+            </small>
           </span>
         </button>
       ))}
