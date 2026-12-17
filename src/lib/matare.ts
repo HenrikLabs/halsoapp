@@ -1,6 +1,8 @@
 /**
  * Mätarens geometri (designrunda 2): var den fyllda, den planerade och målets del hamnar, i procent av bredden.
  * Ren funktion så att skalan kan testas. Saknat värde (null) ritas inte – det är okänt, inte 0.
+ * D3: utan mål och utan max finns ingen meningsfull skala (värdet skulle mätas mot sig självt och alltid
+ * fylla 87 %). Då finns ingen mätare alls (`null`).
  */
 
 export type Matarvarden = {
@@ -30,7 +32,9 @@ export function matarMax({ fyll, plan, mal }: Matarvarden): number {
   return hogst > 0 ? hogst * 1.15 : 1
 }
 
-export function matarlage(v: Matarvarden): Matarlage {
+export function matarlage(v: Matarvarden): Matarlage | null {
+  const harMal = Array.isArray(v.mal) ? v.mal[0] != null || v.mal[1] != null : typeof v.mal === 'number'
+  if (!harMal && !(v.max && v.max > 0)) return null
   const max = v.max && v.max > 0 ? v.max : matarMax(v)
   const fyll = v.fyll != null && v.fyll > 0 ? procent(v.fyll, max) : 0
   // Det planerade ritas bara där det går längre än det kända.

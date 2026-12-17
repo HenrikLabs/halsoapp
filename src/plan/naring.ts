@@ -9,7 +9,7 @@
  * Portioner och egna måltider räknas med portionsstorleken. Rena funktioner.
  */
 import { laggTillDagar, type Datum } from '../lib/datum'
-import type { Extra, Maltid, Naring } from '../db/typer'
+import type { Extra, Maltid, Maltidstyp, Naring } from '../db/typer'
 import type { Planlage } from './andringar'
 import { summeraExtra, type Extrasumma } from './extra'
 
@@ -175,4 +175,29 @@ export function atetSumma(s: Naringssumma): { kcal: number; protein: number; ant
 /** Näringen räknas som saknad när energin är okänd – samma regel som i dags- och veckosumman. */
 export function saknarNaring(n: Pick<Naring, 'kcal'> | null | undefined): boolean {
   return !n || n.kcal === null
+}
+
+/* ---------- D3: registrerat men näringen okänd ---------- */
+
+const TYPORDNING: readonly Maltidstyp[] = ['frukost', 'lunch', 'middag', 'mellanmal']
+const TYPNAMN: Record<Maltidstyp, string> = { frukost: 'frukost', lunch: 'lunch', middag: 'middag', mellanmal: 'mellanmål' }
+
+/**
+ * Måltidstyper som är bekräftade (äten) en dag men saknar känd energi. De räknas aldrig som 0 i summan,
+ * och de får inte heller döljas: en registrerad lunch är inte ”inget ätet”. Åts inte räknas inte hit.
+ */
+export function registreratUtanNaring(lage: Planlage, datum: Datum): Maltidstyp[] {
+  const typer = new Set(
+    lage.maltider.filter((m) => m.datum === datum && m.status === 'genomford' && maltidsnaring(m, lage).grupp === 'saknas').map((m) => m.typ),
+  )
+  return TYPORDNING.filter((t) => typer.has(t))
+}
+
+/** ”Lunch registrerad. Näring okänd.”, ”Frukost och lunch registrerade. Näring okänd.” – null när inget saknas. */
+export function registreratUtanNaringText(typer: readonly Maltidstyp[]): string | null {
+  if (typer.length === 0) return null
+  const namn = typer.map((t) => TYPNAMN[t])
+  const lista = namn.length === 1 ? namn[0]! : `${namn.slice(0, -1).join(', ')} och ${namn.at(-1)!}`
+  const verb = typer.length > 1 ? 'registrerade' : typer[0] === 'mellanmal' ? 'registrerat' : 'registrerad'
+  return `${lista.charAt(0).toUpperCase()}${lista.slice(1)} ${verb}. Näring okänd.`
 }
