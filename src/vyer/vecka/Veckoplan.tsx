@@ -28,6 +28,7 @@ import { formateraDatum, isoVecka, laggTillDagar, veckansMandag, veckointervall,
 import type { Planlage } from '../../plan/andringar'
 import { MALTIDSNAMN, fyllStandardvecka, kopieraVecka, kopieringstext, maltidPa, type Plats } from '../../plan/maltider'
 import { atetSumma, dagsnaring, harPortionsstorlek, maltidsnaring, portionsstorlekText } from '../../plan/naring'
+import { veckansInkopsperiod } from '../../plan/inkopslista'
 import { inventering } from '../../plan/portioner'
 import { remsdag, veckosnitt, type Remsdag } from '../../plan/veckoremsa'
 import { LaggTill } from './LaggTill'
@@ -112,6 +113,8 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
   const varit = dagar.filter((d) => d < idag)
   const kommande = dagar.filter((d) => d >= idag)
   const rubrikUnder = veckointervall(mandag, idag)
+  // V2: inköpslistan för vald vecka, från i dag om veckan har börjat. Visas inte för veckor som har gått.
+  const inkop = veckansInkopsperiod(mandag, idag)
 
   function hoppaTill(d: Datum) {
     if (d < idag) setUtfallda((u) => new Set(u).add(d))
@@ -259,6 +262,11 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
         <Pill ikon="frys" antal={iKylFrys.kyl + iKylFrys.frys} href={hashForVy('vecka', 'kyl')}>
           Kyl och frys
         </Pill>
+        {inkop && (
+          <Pill ikon="handla" href={hashForVy('handla', inkop.fran, inkop.till)}>
+            Inköpslista
+          </Pill>
+        )}
         {mandag <= veckansMandag(idag) && (
           <Pill ikon="rapport" href={hashForVy('rapport', mandag)}>
             Veckorapport

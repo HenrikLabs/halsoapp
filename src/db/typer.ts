@@ -299,10 +299,32 @@ export interface Inkopsperiod extends Spara {
   till: Datum
 }
 
+/** Inköpslistans enhetsgrupper: g, ml, st och mängd utan enhet. Olika grupper slås aldrig ihop. */
+export type Enhetsgrupp = 'vikt' | 'volym' | 'st' | 'utan'
+
+/** Ett behov på inköpslistan från en källa: mängd per enhetsgrupp, och om något är ”efter behov”. */
+export interface Inkopsbehov {
+  mangder: Partial<Record<Enhetsgrupp, number>>
+  efterBehov: boolean
+}
+
+/** Det som bekräftades för en källa: behovet då, och om varan fanns hemma eller köptes (V3). */
+export interface Inkopsbekraftelse extends Inkopsbehov {
+  hemma: boolean
+}
+
 export interface Inkopsstatus extends Spara {
   nyckel: string
+  /** Avbockad för någon källa. Hålls i takt med `bekraftat` för äldre appversioner. */
   avbockad: boolean
+  /** Finns hemma för någon källa. Hålls i takt med `bekraftat` för äldre appversioner. */
   finnsHemma: boolean
+  /**
+   * Mängden som bekräftades, per källa: tillagningens id, eller `aterkommande:<måndag>` för
+   * återkommande varor. Saknas (eller null) i poster från före 0.16.0 – då är mängden okänd och
+   * varan frågas på nytt. Inget index, så ingen ny databasversion (V3).
+   */
+  bekraftat?: Record<string, Inkopsbekraftelse> | null
 }
 
 export interface EgenVara extends Spara {
