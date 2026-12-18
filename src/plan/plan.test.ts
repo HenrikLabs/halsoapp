@@ -6,6 +6,7 @@ import { Arbetskopia, TOMT_PLANLAGE, angra, korPlanandring, lasPlanlage, slaIhop
 import {
   atNagotAnnat,
   bekraftaDag,
+  bekraftaMaltid,
   fyllStandardvecka,
   flyttaMaltid,
   kopieraVecka,
@@ -427,3 +428,52 @@ describe('scenario: gratäng på söndag, fyra portioner, tre äts och en fryses
   })
 })
 
+
+describe('P3: en minskning som går ut över bokade eller ätna portioner stoppas', () => {
+  /** Lagad gratäng: söndag och måndag uppätna, tisdag bokad, en ledig i frysen. */
+  function lagadSats(kopia: Arbetskopia) {
+    const id = raknare()
+    const tillagning = planeraTillagning(kopia, GRATANG, SONDAG, 4, foreslaFordelning(kopia.lage(), SONDAG, 4, 3), id)
+    markeraLagad(kopia, tillagning.id, SONDAG)
+    for (const datum of [SONDAG, MANDAG]) bekraftaMaltid(kopia, maltidPa(kopia.lage(), { datum, typ: 'middag' })!.id, datum)
+    return { tillagning, id }
+  }
+
+  it('lagad sats: under 3 portioner stoppas och ingenting ändras, till 3 tas den lediga bort', () => {
+    const kopia = new Arbetskopia(TOMT_PLANLAGE, NU)
+    const { tillagning, id } = lagadSats(kopia)
+    expect(kopia.alla('portion').map((p) => p.status).sort()).toEqual(['tillganglig', 'tillganglig', 'uppaten', 'uppaten'])
+    const fore = structuredClone(kopia.lage())
+
+    for (const antal of [2, 1]) {
+      expect(andraPortioner(kopia, tillagning.id, antal, id)).toBe('3 portioner är redan bokade på måltider eller uppätna. Ta bort dem från måltiderna först.')
+      expect(kopia.lage()).toEqual(fore)
+    }
+
+    expect(andraPortioner(kopia, tillagning.id, 3, id)).toBeNull()
+    const kvar = kopia.alla('portion')
+    expect(kvar).toHaveLength(3)
+    expect(kvar.some((p) => p.plats === 'frys')).toBe(false)
+    expect(kvar.filter((p) => p.status === 'uppaten')).toHaveLength(2)
+    expect(kopia.hamta('tillagning', tillagning.id)?.portioner).toBe(3)
+  })
+
+  it('en stoppad minskning skriver ingenting i databasen', async () => {
+    const db = await oppnaDatabas(uniktNamn())
+    let tillagningId = ''
+    await korPlanandring(db, NU, (kopia) => {
+      tillagningId = lagadSats(kopia).tillagning.id
+    })
+    const fore = await lasAllaTabeller(db)
+    // Samma väg som knappen Färre portioner (kor i vecka/stod.tsx): fel → ångra det som ändrats.
+    let fel: string | null = null
+    const andringar = await korPlanandring(db, '2027-01-12T07:00:00+01:00', (kopia) => {
+      fel = andraPortioner(kopia, tillagningId, 2, raknare('ny'))
+    })
+    if (fel && andringar.length > 0) await angra(db, andringar)
+    expect(fel).toContain('bokade på måltider eller uppätna')
+    expect(andringar).toEqual([])
+    expect(await lasAllaTabeller(db)).toEqual(fore)
+    db.close()
+  })
+})

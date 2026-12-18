@@ -26,6 +26,7 @@ export function Tillagningsblad({
   startdatum,
   startplats,
   receptId,
+  portioner,
   kor,
   onStang,
 }: {
@@ -37,6 +38,8 @@ export function Tillagningsblad({
   /** Måltiden som valdes i veckan, om någon. Den första portionen hamnar där. */
   startplats?: Plats
   receptId?: string
+  /** Antalet portioner som valts på receptsidan (P1). Annars receptets eget antal. */
+  portioner?: number
   kor: Kor
   onStang: () => void
 }) {
@@ -60,6 +63,7 @@ export function Tillagningsblad({
       <Fordelningsval
         key={aktuellt.id}
         recept={aktuellt}
+        startportioner={aktuellt.id === receptId ? portioner : undefined}
         lage={lage}
         kylDagar={profil?.kylHallbarhetDagar ?? 3}
         mall={mall}
@@ -119,6 +123,7 @@ function Receptval({ recept, onValj }: { recept: Recept[]; onValj: (r: Recept) =
 
 function Fordelningsval({
   recept,
+  startportioner,
   lage,
   kylDagar,
   mall,
@@ -129,6 +134,7 @@ function Fordelningsval({
   onGodkann,
 }: {
   recept: Recept
+  startportioner?: number
   lage: Planlage
   kylDagar: number
   mall: Veckomall
@@ -139,7 +145,9 @@ function Fordelningsval({
   onGodkann: (datum: Datum, portioner: number, maltider: Plats[], frys: number) => Promise<void>
 }) {
   const [datum, setDatum] = useState(startdatum < idag ? idag : startdatum)
-  const [portioner, setPortioner] = useState(recept.portioner)
+  const [portioner, setPortioner] = useState(() =>
+    startportioner !== undefined && startportioner >= 1 && startportioner <= 50 ? Math.round(startportioner) : recept.portioner,
+  )
   const forslag = useCallback(
     (d: Datum, antal: number) => {
       const f = foreslaFordelning(lage, d, antal, kylDagar, mall)

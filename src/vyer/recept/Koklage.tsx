@@ -18,7 +18,7 @@ import { korPlanandring } from '../../plan/andringar'
 import { markeraLagad } from '../../plan/tillagning'
 import { useIdag } from '../../app/hooks'
 import type { Tillagning } from '../../db/typer'
-import { ingredienserISteg } from '../../recept/steg'
+import { stegetsIngredienser } from '../../recept/steg'
 import { BetygBlad } from './BetygBlad'
 
 export function Koklage({ db, id, portioner, tillagningId }: { db: StadigDatabas; id: string; portioner: number | null; tillagningId: string | null }) {
@@ -90,7 +90,11 @@ function Steg({
     else stang()
   }
   const forra = () => setSteg(Math.max(0, steg - 1))
-  const visade = steg === 0 ? ingredienser : ingredienserISteg(r.instruktioner[steg - 1] ?? '', ingredienser)
+  // K2: en ingrediens som nämns i flera steg visas som ”Totalt i receptet”, inte som stegets mängd.
+  const stegen = stegetsIngredienser(r, portioner)
+  const aktuellt = steg > 0 ? stegen[steg - 1] : undefined
+  const visade = aktuellt ? aktuellt.ingredienser : ingredienser.map((ingrediens) => ({ ingrediens, totalt: false }))
+  const grund = formateraDecimal(r.portioner, r.portioner % 1 === 0 ? 0 : 1)
 
   return (
     <div className="koklage" role="dialog" aria-modal="true" aria-label={`Kokläge: ${r.namn}`}>
@@ -115,7 +119,8 @@ function Steg({
       </div>
 
       <div className="koklage-innehall" onClick={(e) => (e.clientX > window.innerWidth / 2 ? steg < antal && nasta() : forra())}>
-        {steg > 0 && <p className="koklage-steg">{r.instruktioner[steg - 1]}</p>}
+        {aktuellt && <p className="koklage-steg">{aktuellt.text}</p>}
+        {aktuellt?.gallerGrundrecept && <p className="fotnot">Mängderna i texten gäller grundreceptet, {grund} portioner.</p>}
         {visade.length > 0 && (
           <>
             <h2 className="koklage-rubrik">
@@ -123,15 +128,19 @@ function Steg({
               <span className="antal">{visade.length}</span>
             </h2>
             <ul className="ingredienslista koklage-ingredienser">
-              {visade.map((i, index) => (
-                <li key={index}>
-                  <span className="mangd">{formateraMangd(i.mangd, i.enhet)}</span>
-                  <span>
-                    {i.namn}
-                    {steg === 0 && i.anteckning ? <span className="svag">, {i.anteckning}</span> : null}
-                  </span>
-                </li>
-              ))}
+              {visade.map(({ ingrediens: i, totalt }, index) => {
+                const mangd = formateraMangd(i.mangd, i.enhet)
+                return (
+                  <li key={index}>
+                    <span className="mangd">{totalt ? '' : mangd}</span>
+                    <span>
+                      {i.namn}
+                      {steg === 0 && i.anteckning ? <span className="svag">, {i.anteckning}</span> : null}
+                      {totalt && mangd ? <span className="svag"> · Totalt i receptet: {mangd}</span> : null}
+                    </span>
+                  </li>
+                )
+              })}
             </ul>
           </>
         )}

@@ -32,6 +32,7 @@ import { taggnamn } from '../../recept/taggar'
 import { NARINGSSTATUSTEXT } from '../../recept/status'
 import { rimlighetskontroll, rimlighetstext } from '../../recept/naring'
 import { formateraMangd, skalaIngredienser } from '../../recept/skalning'
+import { harMangdITexten } from '../../recept/steg'
 import { Tillagningsblad } from '../vecka/Tillagningsblad'
 import { nyttId, useAngra, usePlanlage, useProfil } from '../vecka/stod'
 import { EgenMaltidFormular } from '../vecka/EgenMaltidFormular'
@@ -270,6 +271,9 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
               Gör så här<span className="antal">{r.instruktioner.length} steg</span>
             </h2>
           </div>
+          {portioner !== r.portioner && r.instruktioner.some(harMangdITexten) && (
+            <p className="fotnot fotnot-over">Mängderna i stegen gäller grundreceptet, {formateraDecimal(r.portioner, r.portioner % 1 === 0 ? 0 : 1)} portioner.</p>
+          )}
           <ol className="steglista">
             {r.instruktioner.map((st, i) => (
               <li key={i}>{st}</li>
@@ -395,6 +399,7 @@ function Innehall({ db, recept: r, bild }: { db: StadigDatabas; recept: Recept; 
           idag={idag}
           startdatum={idag}
           receptId={r.id}
+          portioner={portioner}
           kor={kor}
           onStang={() => setPlanera(false)}
         />

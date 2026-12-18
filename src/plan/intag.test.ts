@@ -34,7 +34,7 @@ import {
 import { atetSumma, dagsnaring, portionsstorlekText } from './naring'
 import { STANDARD_TAGGREGLER, arBortraknad, sattTagg, taBortTaggPaDag, taggarPa, taggdagar, taggperiodtext, tolkaTaggregler } from './taggar'
 import { betygAttFraga, betygForTillagning, foreslaFordelning, planeraTillagning } from './tillagning'
-import { FIKTIV_PROFIL } from '../test/fiktivdata'
+import { FIKTIV_PROFIL, FIKTIV_TESTGRYTA } from '../test/fiktivdata'
 
 const NU = '2027-01-10T18:00:00+01:00'
 // Påhittad vecka: måndag 11 januari 2027 – söndag 17 januari 2027.
@@ -393,4 +393,24 @@ it('extra kan ångras som andra planändringar', () => {
   laggTillExtra(kopia, MANDAG, 'dryck', 'liten', null, STANDARD_EXTRAVARDEN, raknare())
   const andringar = slaIhop(kopia.andringar())
   expect(andringar).toEqual([expect.objectContaining({ tabell: 'extra', fore: undefined })])
+})
+
+describe('P3: loggad portionsstorlek justerar näringen men inte lådorna', () => {
+  it('en loggad 1,5 portion av grundreceptet (600 kcal) ger 900 kcal och förbrukar bara en låda', () => {
+    const kopia = new Arbetskopia(TOMT_PLANLAGE, NU)
+    const id = raknare()
+    planeraTillagning(kopia, FIKTIV_TESTGRYTA, SONDAG, 4, foreslaFordelning(kopia.lage(), SONDAG, 4, 3), id)
+    const lador = kopia.lage().portioner.map((p) => p.id)
+    const m = maltidPa(kopia.lage(), { datum: MANDAG, typ: 'middag' })!
+    sattPortionsstorlek(kopia, m.id, 1.5)
+    bekraftaMaltid(kopia, m.id, MANDAG)
+
+    expect(dagsnaring(kopia.lage(), MANDAG).kant.kcal).toBe(900)
+    expect(dagsnaring(kopia.lage(), MANDAG).kant.protein).toBe(60)
+    // Samma fyra lådor som förut, ingen ny, och bara den ätna är förbrukad.
+    const efter = kopia.lage().portioner
+    expect(efter.map((p) => p.id)).toEqual(lador)
+    expect(efter.filter((p) => p.status === 'uppaten')).toHaveLength(1)
+    expect(efter.filter((p) => p.status === 'uppaten')[0]?.id).toBe(m.innehall.sort === 'portion' ? m.innehall.portionId : null)
+  })
 })

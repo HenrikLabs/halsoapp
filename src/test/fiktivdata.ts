@@ -125,3 +125,26 @@ export function uniktNamn(prefix = 'test'): string {
   raknare += 1
   return `${prefix}-${raknare}-${Math.random().toString(36).slice(2)}`
 }
+
+/**
+ * E3 (P1, P3, K2): påhittad gryta för 4 portioner med 600 g testkött och 600 kcal per portion.
+ * Oljan (20 g) nämns i två steg med mängder i texten (17 g och 3 g), som i uppdragets fynd.
+ */
+export const FIKTIV_TESTGRYTA: T.Recept = fiktivtRecept({
+  id: 'recept-testgryta',
+  namn: 'Testgryta',
+  portioner: 4,
+  ingredienser: [
+    { namn: 'testkött', mangd: 600, enhet: 'g', kategori: 'Kött och chark', basvara: false, anteckning: null },
+    { namn: 'olja', mangd: 20, enhet: 'g', kategori: 'Skafferi', basvara: true, anteckning: null },
+    { namn: 'gul lök', mangd: 1, enhet: 'st', kategori: 'Frukt och grönt', basvara: false, anteckning: null },
+    { namn: 'tomatpuré', mangd: 2, enhet: 'msk', kategori: 'Skafferi', basvara: false, anteckning: null },
+    { namn: 'krossade tomater', mangd: 400, enhet: 'g', kategori: 'Skafferi', basvara: false, anteckning: null },
+  ],
+  instruktioner: [
+    'Fräs löken i 17 g olja.',
+    'Bryn testköttet. Tillsätt tomatpurén och de krossade tomaterna.',
+    'Ringla över 3 g olja. Grädda i 225 grader i 20 minuter.',
+  ],
+  naringPerPortion: { kcal: 600, protein: 40, kolhydrater: 30, fett: 30, fiber: 5 },
+})

@@ -690,3 +690,23 @@ Listan står i `AI-INSTRUKTION.md`, `IMPORTFORMAT.md` och schemat.
 
 **Beslut:** En bekräftad måltid utan känd energi visas på Idag som ”Lunch registrerad. Näring okänd.” (flera: ”Frukost och lunch registrerade. Näring okänd.”), i stället för ”inget ätet”. Finns känd energi samma dag står summan kvar, och raden visar att den är en delsumma. Skärmläsaren får samma text. En mätare utan mål och utan max har ingen meningsfull skala och ritas inte (`matarlage` ger `null`); talet och texten står kvar. Det gäller Steg i går utan stegmål, protein utan mål, Energi-ringen utan energimål och söndagens veckosnitt utan mål.
 **Varför:** Skalan räknades från värdet självt, så 1 000, 6 500 och 10 000 steg fyllde alla 87 %. En registrerad lunch utan näring såg ut som att inget ätits. Okänt är inte noll och inte inget.
+
+### 2026-12-17 – E3: Planera tar med valt antal portioner (P1)
+
+**Beslut:** Antalet som väljs med plus och minus på receptsidan följer med till *Planera* (och som förut till *Börja laga*). Planera startar med det antalet och fördelar portionerna direkt. Tillagningen sparar antalet, och Vecka, inköpslistan och kokläget från Vecka räknar med det. Valet på receptsidan är tillfälligt: det skrivs aldrig till receptet, och receptet visar sitt eget antal nästa gång det öppnas. Att ändra grundreceptet görs bara i *Redigera*. Ingen schemaändring.
+**Varför:** Receptsidan visade 6 portioner, men Planera öppnades med receptets 4 och inköpslistan räknade 600 g i stället för 900 g.
+
+### 2026-12-17 – E3: portioner och historik skyddas med tester (P3)
+
+**Beslut:** Ingen kodändring. Det som redan fungerade skyddas nu med tester: en loggad portion på 1½ av ett recept med 600 kcal per portion ger 900 kcal och förbrukar bara en låda; en minskning av antalet portioner som skulle ta bort uppätna eller bokade portioner stoppas, och ingenting skrivs; en lagad sats behåller sin näring när receptet ändras, även i dagssumman för en uppäten måltid.
+**Varför:** Kraven var uppfyllda i koden men saknade tester för just de fallen.
+
+### 2026-12-17 – E3: mängder och kopplingar i kokläget (K2)
+
+**Beslut:**
+- Nämns en ingrediens i flera steg visas den i varje sådant steg som **”Totalt i receptet: 30 g”**, inte som stegets mängd. Nämns den i ett enda steg visas mängden som förut. Ägarens val.
+- Stegtexten ändras aldrig, inte heller siffror för temperatur och tid. När antalet portioner är ändrat och texten anger en mängd med enhet (till exempel ”17 g”, ”1,5 dl”) står det *Mängderna i texten gäller grundreceptet, 4 portioner* under steget i kokläget och under *Gör så här* på receptet. Temperatur (”225 grader”, ”200 °C”) och tid räknas inte som mängder.
+- Kopplingen mellan steg och ingrediens tar ett namn med flera ord i följd först (”de krossade tomaterna”), sedan samma ord och sedan samma ord böjt (”tomaten”, ”tomaterna”, ”salta”). En del av ett ord (”kycklingen” → kycklingfilé, ”grädden” → matlagningsgrädde) används bara när inget helt ord passar och bara en ingrediens är möjlig. Ägarens val.
+- Exakta mängder per steg (till exempel 25,5 g och 4,5 g olja) kräver mängder kopplade till stegen i receptet. Det finns inte i datamodellen eller importformatet och väntar till senare.
+
+**Varför:** När 20 g olja skalades till 30 g stod 30 g i båda stegen medan texten sa 17 g och 3 g. Ordet ”tomat” kopplade in både tomatpuré och krossade tomater.

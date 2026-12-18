@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Ingrediens, Kategori, Tillagning } from '../db/typer'
-import { fiktivtRecept } from '../test/fiktivdata'
+import { FIKTIV_TESTGRYTA, fiktivtRecept } from '../test/fiktivdata'
 import { Arbetskopia, TOMT_PLANLAGE } from './andringar'
 import { byggInkopslista, forvaldPeriod, handlaforlopp, mangdtext, normaliseraMangd, visaMangd, type Inkopsindata } from './inkopslista'
 import { bekraftaDag } from './maltider'
@@ -247,5 +247,23 @@ describe('handlaforlopp', () => {
   })
   it('tom lista ger noll av noll', () => {
     expect(handlaforlopp({ kvar: 0, kollaHemma: [], iKorgen: [] })).toEqual({ kvar: 0, av: 0, iKorgen: 0 })
+  })
+})
+
+describe('P1: valt antal portioner följer med till inköpslistan', () => {
+  it('receptet är för 4 med 600 g, 6 planerade portioner ger 900 g – och receptet ändras inte', () => {
+    const fore = structuredClone(FIKTIV_TESTGRYTA)
+    const kopia = new Arbetskopia(TOMT_PLANLAGE, NU)
+    let n = 0
+    const id = () => `id-${++n}`
+    planeraTillagning(kopia, FIKTIV_TESTGRYTA, '2027-01-10', 6, foreslaFordelning(kopia.lage(), '2027-01-10', 6, 3), id)
+    const lage = kopia.lage()
+    expect(lage.tillagningar[0]?.portioner).toBe(6)
+    expect(lage.portioner).toHaveLength(6)
+
+    const l = byggInkopslista(indata({ tillagningar: lage.tillagningar, recept: [FIKTIV_TESTGRYTA] }))
+    expect(rad(l, 'testkött')?.mangdtext).toBe('900 g')
+    expect(rad(l, 'krossade tomater')?.mangdtext).toBe('600 g')
+    expect(FIKTIV_TESTGRYTA).toEqual(fore)
   })
 })
