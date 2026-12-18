@@ -15,7 +15,7 @@ import { SparaSakerhetskopia, useSenasteSakerhetskopia } from '../../komponenter
 import { formateraDatum, laggTillDagar, type Datum } from '../../lib/datum'
 import { formateraDecimal } from '../../lib/tal'
 import { byggInkopslista } from '../../plan/inkopslista'
-import { kopieraVecka } from '../../plan/maltider'
+import { kopieraVecka, kopieringstext } from '../../plan/maltider'
 import { veckonaring } from '../../plan/naring'
 import {
   ANTAL_STEG,
@@ -209,10 +209,19 @@ function StegPlanera({ db, flode }: { db: StadigDatabas; flode: Sondagsflode }) 
   const tillagningar = lage.tillagningar.filter((t) => t.datum >= mandag && t.datum <= sondag && t.status !== 'struken').length
 
   async function kopiera() {
-    await kor('Veckan kopierad', (k) => {
-      const r = kopieraVecka(k, flode.vecka, mandag, profil ?? undefined, nyttId)
-      if (r.maltider === 0 && r.tillagningar === 0) return r.hoppadeOver > 0 ? 'Nästa vecka är redan planerad – inget kopierades.' : 'Veckan som gått har ingen plan att kopiera.'
-    })
+    let kvitto = ''
+    await kor(
+      () => kvitto,
+      (k) => {
+        const r = kopieringstext(kopieraVecka(k, flode.vecka, mandag, profil ?? undefined, nyttId), {
+          klar: 'Veckan kopierad',
+          redanPlanerad: 'Nästa vecka är redan planerad – inget kopierades.',
+          ingenPlan: 'Veckan som gått har ingen plan att kopiera.',
+        })
+        kvitto = r.text
+        if (!r.kopierat) return r.text
+      },
+    )
   }
 
   const huvud = planeradeHuvudmaltider(lage.maltider, mandag)

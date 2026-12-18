@@ -26,7 +26,7 @@ import { Litentopp } from '../../komponenter/Litentopp'
 import { Markor, type Markorstatus } from '../../komponenter/Markor'
 import { formateraDatum, isoVecka, laggTillDagar, veckansMandag, veckointervall, type Datum } from '../../lib/datum'
 import type { Planlage } from '../../plan/andringar'
-import { MALTIDSNAMN, fyllStandardvecka, kopieraVecka, maltidPa, type Plats } from '../../plan/maltider'
+import { MALTIDSNAMN, fyllStandardvecka, kopieraVecka, kopieringstext, maltidPa, type Plats } from '../../plan/maltider'
 import { atetSumma, dagsnaring, harPortionsstorlek, maltidsnaring, portionsstorlekText } from '../../plan/naring'
 import { inventering } from '../../plan/portioner'
 import { remsdag, veckosnitt, type Remsdag } from '../../plan/veckoremsa'
@@ -128,10 +128,19 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
   async function kopieraForra() {
     setMeny(false)
     const fran = laggTillDagar(mandag, -7)
-    await kor('Förra veckan kopierad', (k) => {
-      const r = kopieraVecka(k, fran, mandag, profil ?? undefined, nyttId)
-      if (r.maltider === 0 && r.tillagningar === 0) return r.hoppadeOver > 0 ? 'Veckan är redan planerad – inget kopierades.' : 'Förra veckan har ingen plan att kopiera.'
-    })
+    let kvitto = ''
+    await kor(
+      () => kvitto,
+      (k) => {
+        const r = kopieringstext(kopieraVecka(k, fran, mandag, profil ?? undefined, nyttId), {
+          klar: 'Förra veckan kopierad',
+          redanPlanerad: 'Veckan är redan planerad – inget kopierades.',
+          ingenPlan: 'Förra veckan har ingen plan att kopiera.',
+        })
+        kvitto = r.text
+        if (!r.kopierat) return r.text
+      },
+    )
   }
 
   async function fyllStandard() {

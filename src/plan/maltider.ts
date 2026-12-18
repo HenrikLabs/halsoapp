@@ -6,7 +6,7 @@
  * En portion hör till högst en måltid som är planerad eller genomförd.
  */
 import type { Datum } from '../lib/datum'
-import { dagarMellan, laggTillDagar, veckodag } from '../lib/datum'
+import { dagarMellan, formateraDatum, laggTillDagar, veckodag } from '../lib/datum'
 import type { Maltid, Maltidsinnehall, Maltidstyp, Naring, Profil, Standardmaltid } from '../db/typer'
 import type { Arbetskopia, Planlage } from './andringar'
 import { harPortionsstorlek, maltidsnaring, PORTIONSSTORLEKAR } from './naring'
@@ -289,13 +289,28 @@ export function markeraLagadIKopia(kopia: Arbetskopia, tillagningId: string, dat
 export interface Kopieringsresultat {
   tillagningar: number
   maltider: number
-  /** Måltider som inte kopierades: platsen var upptagen, eller portionen kom från en tidigare vecka. */
-  hoppadeOver: number
+  /** Måltider som inte kopierades eftersom platsen redan var upptagen. */
+  upptagna: number
+  /** Tillagningar som inte kopierades eftersom samma recept redan finns samma dag. */
+  finnsRedan: number
+  /** Platser som var fyllda i källveckan men står tomma efter kopieringen (V1). */
+  saknarMat: Plats[]
+  /** Tillagningar utan måltider och utan frysportioner, som därför inte kopierades. */
+  ejKopierade: string[]
 }
 
+const sorteraPlatser = (a: Plats, b: Plats) => a.datum.localeCompare(b.datum) || MALTIDSTYPER.indexOf(a.typ) - MALTIDSTYPER.indexOf(b.typ)
+
 /**
- * Kopierar en vecka (från måndag till måndag). Tillagningar kopieras som planerade med lika många
- * portioner på samma veckodag; måltider får motsvarande nya portioner. Bara tomma platser fylls.
+ * Kopierar en vecka (från måndag till måndag) till samma veckodagar. Bara tomma platser fylls (V1):
+ * 1. Måltiderna som faktiskt kan fyllas tas först. Det som var planerat räknas, inte ett avsteg.
+ * 2. En tillagning i källveckan kopieras (planerad, lika många portioner) bara om minst en av dess
+ *    måltider får plats eller den hade lediga frysportioner. Finns samma recept redan samma dag i
+ *    målveckan hoppas den över med sina måltider, som vid import av veckomeny. Därför ger en ny
+ *    körning aldrig dubbla satser eller dubbla inköp.
+ * 3. En måltid med en portion från en tillagning före veckan (matlådor från söndagen före) kan inte
+ *    kopieras. Platsen lämnas tom och står i `saknarMat`, liksom platser vars tillagning hoppades över.
+ * 4. En tillagning utan måltider och utan frysportioner kopieras inte, men nämns i `ejKopierade`.
  * Matsal får dagens värden från inställningarna.
  */
 export function kopieraVecka(
@@ -309,70 +324,110 @@ export function kopieraVecka(
   const franSondag = laggTillDagar(franMandag, 6)
   const iVeckan = (d: Datum) => d >= franMandag && d <= franSondag
   const lage = kopia.lage()
-  const resultat: Kopieringsresultat = { tillagningar: 0, maltider: 0, hoppadeOver: 0 }
-
-  // Gamla portion-id → nya portioner, per tillagning i den ordning de behövs.
-  const nyaPortioner = new Map<string, string[]>()
+  const resultat: Kopieringsresultat = { tillagningar: 0, maltider: 0, upptagna: 0, finnsRedan: 0, saknarMat: [], ejKopierade: [] }
+  const tillagningPerId = new Map(lage.tillagningar.map((t) => [t.id, t]))
   const portionTillTillagning = new Map(lage.portioner.map((p) => [p.id, p.tillagningId]))
-  for (const t of lage.tillagningar) {
-    if (!iVeckan(t.datum) || t.status === 'struken') continue
+
+  // 1. Måltiderna i källveckan och om deras platser är lediga.
+  const kallor = lage.maltider.filter((m) => iVeckan(m.datum) && m.status !== 'ej_aten').sort(sorteraPlatser)
+  const perTillagning = new Map<string, Plats[]>()
+  const ovriga: { plats: Plats; innehall: Maltidsinnehall }[] = []
+  for (const m of kallor) {
+    const plats: Plats = { datum: laggTillDagar(m.datum, forskjut), typ: m.typ }
+    if (maltidPa(lage, plats)) {
+      resultat.upptagna++
+      continue
+    }
+    const kalla = m.planerat ?? m.innehall
+    if (kalla.sort !== 'portion') {
+      ovriga.push({ plats, innehall: kalla.sort === 'matsal' ? matsalsinnehall(profil, kalla.storlek, kalla.beskrivning) : kalla })
+      continue
+    }
+    const tillagningId = portionTillTillagning.get(kalla.portionId)
+    const t = tillagningId ? tillagningPerId.get(tillagningId) : undefined
+    if (!t || !iVeckan(t.datum) || t.status === 'struken') {
+      resultat.saknarMat.push(plats)
+      continue
+    }
+    perTillagning.set(t.id, [...(perTillagning.get(t.id) ?? []), plats])
+  }
+
+  // 2. Tillagningarna som behövs, med sina portioner.
+  for (const t of lage.tillagningar.filter((x) => iVeckan(x.datum) && x.status !== 'struken').sort((a, b) => a.datum.localeCompare(b.datum))) {
+    const platser = perTillagning.get(t.id) ?? []
+    const gamla = lage.portioner.filter((p) => p.tillagningId === t.id)
+    const frysAntal = gamla.filter((p) => p.plats === 'frys' && !portionensMaltid(lage, p.id)).length
+    const bokade = gamla.filter((p) => portionensMaltid(lage, p.id)).length
+    if (platser.length === 0 && frysAntal === 0) {
+      // Måltider som inte fick plats räknas redan som upptagna. Utan några alls nämns tillagningen.
+      if (bokade === 0) resultat.ejKopierade.push(t.receptNamn)
+      continue
+    }
+    const datum = laggTillDagar(t.datum, forskjut)
+    if (kopia.alla('tillagning').some((f) => f.receptId === t.receptId && f.datum === datum && f.status !== 'struken')) {
+      resultat.finnsRedan++
+      resultat.saknarMat.push(...platser)
+      continue
+    }
     const ny = kopia.satt('tillagning', {
       id: nyttId(),
       receptId: t.receptId,
       receptNamn: t.receptNamn,
       naringPerPortion: t.naringPerPortion,
-      datum: laggTillDagar(t.datum, forskjut),
+      datum,
       portioner: t.portioner,
       status: 'planerad',
       lagadDatum: null,
       betyg: null,
       betygAnteckning: null,
     })
-    const gamla = lage.portioner.filter((p) => p.tillagningId === t.id)
     const antal = Math.max(t.portioner, gamla.length)
-    const frysAntal = gamla.filter((p) => p.plats === 'frys' && !portionensMaltid(lage, p.id)).length
-    const idn: string[] = []
+    // Måltiderna får de första portionerna, lediga frysportioner i originalet blir frysportioner (de sista).
     for (let i = 0; i < antal; i++) {
-      const id = nyttId()
-      idn.push(id)
-      kopia.satt('portion', { id, tillagningId: ny.id, plats: 'kyl', status: 'kommande', frystDatum: null, tinadDatum: null })
+      const portion = kopia.satt('portion', { id: nyttId(), tillagningId: ny.id, plats: i >= antal - frysAntal ? 'frys' : 'kyl', status: 'kommande', frystDatum: null, tinadDatum: null })
+      const plats = i < antal - frysAntal ? platser[i] : undefined
+      if (plats) {
+        kopia.satt('maltid', { id: nyttId(), ...plats, innehall: { sort: 'portion', portionId: portion.id }, status: 'planerad', planerat: null, portionsstorlek: 1 })
+        resultat.maltider++
+      } else if (i < platser.length) {
+        resultat.saknarMat.push(platser[i]!)
+      }
     }
-    // Lediga frysportioner i originalet blir frysportioner även i kopian (de sista).
-    for (const id of idn.slice(antal - frysAntal)) kopia.andra('portion', id, { plats: 'frys' })
-    nyaPortioner.set(t.id, idn)
+    for (const plats of platser.slice(antal)) resultat.saknarMat.push(plats)
     resultat.tillagningar++
   }
 
-  const kallor = lage.maltider
-    .filter((m) => iVeckan(m.datum) && m.status !== 'ej_aten')
-    .sort((a, b) => a.datum.localeCompare(b.datum) || MALTIDSTYPER.indexOf(a.typ) - MALTIDSTYPER.indexOf(b.typ))
-  for (const m of kallor) {
-    const plats = { datum: laggTillDagar(m.datum, forskjut), typ: m.typ }
-    if (maltidPa(kopia.lage(), plats)) {
-      resultat.hoppadeOver++
-      continue
-    }
-    // Det som var planerat räknas – inte ett avsteg.
-    const kalla = m.planerat ?? m.innehall
-    let innehall: Maltidsinnehall
-    if (kalla.sort === 'portion') {
-      const tillagningId = portionTillTillagning.get(kalla.portionId)
-      const lediga = tillagningId ? nyaPortioner.get(tillagningId) : undefined
-      const portionId = lediga?.find((id) => !portionensMaltid(kopia.lage(), id) && kopia.hamta('portion', id)?.plats === 'kyl') ?? lediga?.find((id) => !portionensMaltid(kopia.lage(), id))
-      if (!portionId) {
-        resultat.hoppadeOver++
-        continue
-      }
-      innehall = { sort: 'portion', portionId }
-    } else if (kalla.sort === 'matsal') {
-      innehall = matsalsinnehall(profil, kalla.storlek, kalla.beskrivning)
-    } else {
-      innehall = kalla
-    }
+  // 3. Övriga måltider: egna, matsal, ute och okänt.
+  for (const { plats, innehall } of ovriga) {
     kopia.satt('maltid', { id: nyttId(), ...plats, innehall, status: 'planerad', planerat: null, portionsstorlek: 1 })
     resultat.maltider++
   }
+  resultat.saknarMat.sort(sorteraPlatser)
   return resultat
+}
+
+/** Platserna som saknar mat, per dag: ”mån 18 jan (middag), tis 19 jan (lunch, middag)”. */
+function saknarMatText(platser: readonly Plats[]): string {
+  const perDag = new Map<Datum, Maltidstyp[]>()
+  for (const p of [...platser].sort(sorteraPlatser)) perDag.set(p.datum, [...(perDag.get(p.datum) ?? []), p.typ])
+  return [...perDag].map(([d, typer]) => `${formateraDatum(d, 'kort')} (${typer.map((t) => MALTIDSNAMN[t].toLocaleLowerCase('sv')).join(', ')})`).join(', ')
+}
+
+/**
+ * Kvittot efter ”Kopiera vecka” i Vecka och i söndagsflödet (V1). `kopierat` är falskt när inget
+ * kopierades; då visas texten utan Ångra.
+ */
+export function kopieringstext(
+  r: Kopieringsresultat,
+  ord: { klar: string; redanPlanerad: string; ingenPlan: string },
+): { kopierat: boolean; text: string } {
+  const saknar = r.saknarMat.length > 0 ? `Saknar mat: ${saknarMatText(r.saknarMat)}.` : null
+  if (r.tillagningar + r.maltider > 0) {
+    const ej = r.ejKopierade.length > 0 ? `Kopierades inte, saknar måltider: ${r.ejKopierade.join(', ')}.` : null
+    return { kopierat: true, text: [`${ord.klar}.`, saknar, ej].filter(Boolean).join(' ') }
+  }
+  if (saknar) return { kopierat: false, text: `Inget kunde kopieras. ${saknar}` }
+  return { kopierat: false, text: r.upptagna + r.finnsRedan > 0 ? ord.redanPlanerad : ord.ingenPlan }
 }
 
 /** Veckomallen: standardfrukost varje dag, matsalslunch och rester som lunch vissa veckodagar. Sparas i meta. */

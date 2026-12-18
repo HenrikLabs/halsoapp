@@ -198,6 +198,14 @@ describe('V1: dubbeltryck och Ångra i databasen', () => {
     expect(inkop(await lasPlanlage(db), 'testkött')).toBe('600 g')
   })
 
+  it('en asynkron ändring stoppas innan något skrivs, så att transaktionen aldrig väntar utanför databasen', async () => {
+    const db = await databasMedVecka()
+    const fore = sorterat(await lasPlanlage(db))
+    const asynkron = (async (k: Arbetskopia) => void kopieraVecka(k, MAN, NASTA_MAN, FIKTIV_PROFIL, raknare('async'))) as unknown as (k: Arbetskopia) => void
+    await expect(korPlanandring(db, NU, asynkron)).rejects.toThrow('En planändring får inte vara asynkron.')
+    expect(sorterat(await lasPlanlage(db))).toEqual(fore)
+  })
+
   it('en ny körning efter att den första sparats ändrar ingenting', async () => {
     const db = await databasMedVecka()
     const id = raknare('ny')
