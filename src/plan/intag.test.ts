@@ -374,7 +374,7 @@ describe('dela inköpslistan', () => {
     })
     const kopia = new Arbetskopia(TOMT_PLANLAGE, NU)
     const t = planeraTillagning(kopia, recept, MANDAG, 4, { maltider: [], frys: 0 }, raknare())
-    const status: Inkopsstatus[] = [{ nyckel: 'gul lök', avbockad: true, finnsHemma: false, skapad: NU, andrad: NU }]
+    const status: Inkopsstatus[] = [{ nyckel: 'gul lök', avbockad: true, finnsHemma: false, bekraftat: { [t.id]: { mangder: { st: 2 }, efterBehov: false, hemma: false } }, skapad: NU, andrad: NU }]
     const lista = byggInkopslista({
       fran: MANDAG, till: '2027-01-17', tillagningar: [t], recept: [recept], aterkommande: [], egna: [], basvaror: ['salt'],
       kategorier: [], varukategorier: new Map(), status,

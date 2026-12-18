@@ -8,14 +8,17 @@
  *    ihop – de visas på samma rad: ”2 st + 150 g”. Okänd mängd blir ”efter behov”, aldrig 0.
  * 5. Återkommande varor läggs till, egna varor visas för sig.
  * 6. Basvaror hamnar under ”Kolla hemma”. Kategorier i butikens ordning.
+ * 7. Avbockat och ”finns hemma” gäller den mängd som bekräftades, per källa (tillagning eller
+ *    återkommande vecka). Ett större behov kommer tillbaka med ”Behovet har ökat med …”, och en bock
+ *    för en annan tillagning kvitterar ingenting (V2, V3).
  */
-import { laggTillDagar, veckodag, type Datum } from '../lib/datum'
-import type { AterkommandeVara, EgenVara, Enhet, Inkopsstatus, Kategori, Recept, Tillagning } from '../db/typer'
+import { laggTillDagar, veckansMandag, veckodag, type Datum } from '../lib/datum'
+import type { AterkommandeVara, EgenVara, Enhet, Enhetsgrupp, Inkopsbehov, Inkopsbekraftelse, Inkopsstatus, Kategori, Recept, Tidpunkt, Tillagning } from '../db/typer'
 import { avrundaSked, skalaIngredienser, formateraMangd } from '../recept/skalning'
 import { formateraDecimal } from '../lib/tal'
 import { normaliseraNamn } from '../recept/sok'
 
-export type Enhetsgrupp = 'vikt' | 'volym' | 'st' | 'utan'
+export type { Enhetsgrupp } from '../db/typer'
 
 const ML: Partial<Record<Enhet, number>> = { ml: 1, dl: 100, l: 1000, msk: 15, tsk: 5, krm: 1 }
 
@@ -83,6 +86,10 @@ export interface Varurad {
   recept: string[]
   avbockad: boolean
   finnsHemma: boolean
+  /** Behovet per källa (tillagningens id eller `aterkommande:<måndag>`). Tomt för egna varor. */
+  behov: Record<string, Inkopsbehov>
+  /** Varför en bekräftad vara frågas på nytt: ”Behovet har ökat med 300 g”. Annars null. */
+  andring: string | null
 }
 
 export interface Inkopssektion {
@@ -127,6 +134,7 @@ interface Samling {
   basvara: boolean
   aterkommande: boolean
   recept: Set<string>
+  kallor: Map<string, { mangder: Map<Enhetsgrupp, number>; efterBehov: boolean }>
 }
 
 /** Matchar en kategori från ett recept (namn) eller en egen vara (id) mot butikens kategorier. */
@@ -155,7 +163,7 @@ export function byggInkopslista(d: Inkopsindata): Inkopslista {
     enhet: Enhet | null,
     kategori: string | null,
     basvara: boolean,
-    kalla: { recept?: string; aterkommande?: boolean },
+    kalla: { id: string; recept?: string; aterkommande?: boolean },
   ) => {
     const nyckel = normaliseraNamn(namn)
     if (nyckel === '') return
@@ -167,11 +175,17 @@ export function byggInkopslista(d: Inkopsindata): Inkopslista {
       basvara: false,
       aterkommande: false,
       recept: new Set(),
+      kallor: new Map(),
     }
-    if (mangd === null || !Number.isFinite(mangd)) s.efterBehov = true
-    else {
+    const k = s.kallor.get(kalla.id) ?? { mangder: new Map<Enhetsgrupp, number>(), efterBehov: false }
+    s.kallor.set(kalla.id, k)
+    if (mangd === null || !Number.isFinite(mangd)) {
+      s.efterBehov = true
+      k.efterBehov = true
+    } else {
       const n = normaliseraMangd(mangd, enhet)
       s.mangder.set(n.grupp, (s.mangder.get(n.grupp) ?? 0) + n.mangd)
+      k.mangder.set(n.grupp, (k.mangder.get(n.grupp) ?? 0) + n.mangd)
     }
     s.kategori ??= kategori
     s.basvara ||= basvara
@@ -188,16 +202,19 @@ export function byggInkopslista(d: Inkopsindata): Inkopslista {
       continue
     }
     for (const i of skalaIngredienser(r.ingredienser, r.portioner, t.portioner)) {
-      lagg(i.namn, i.mangd, i.enhet, i.kategori, i.basvara, { recept: t.receptNamn })
+      lagg(i.namn, i.mangd, i.enhet, i.kategori, i.basvara, { id: t.id, recept: t.receptNamn })
     }
   }
+  const aterkommandeId = aterkommandeKalla(d.till)
   for (const a of d.aterkommande) {
-    if (a.aktiv) lagg(a.namn, a.mangd, a.enhet, a.kategori, false, { aterkommande: true })
+    if (a.aktiv) lagg(a.namn, a.mangd, a.enhet, a.kategori, false, { id: aterkommandeId, aterkommande: true })
   }
 
   const rader: Varurad[] = []
   for (const [nyckel, s] of samlingar) {
-    const st = status.get(nyckel)
+    const behov: Record<string, Inkopsbehov> = {}
+    for (const [id, k] of s.kallor) behov[id] = { mangder: Object.fromEntries(k.mangder), efterBehov: k.efterBehov }
+    const bedomning = bedomStatus(status.get(nyckel), behov)
     const flyttad = d.varukategorier.get(nyckel)
     rader.push({
       nyckel,
@@ -208,8 +225,8 @@ export function byggInkopslista(d: Inkopsindata): Inkopslista {
       aterkommande: s.aterkommande,
       egenVaraId: null,
       recept: [...s.recept].sort((a, b) => a.localeCompare(b, 'sv')),
-      avbockad: st?.avbockad ?? false,
-      finnsHemma: st?.finnsHemma ?? false,
+      ...bedomning,
+      behov,
     })
   }
   for (const e of d.egna) {
@@ -224,6 +241,8 @@ export function byggInkopslista(d: Inkopsindata): Inkopslista {
       recept: [],
       avbockad: e.avbockad,
       finnsHemma: false,
+      behov: {},
+      andring: null,
     })
   }
 
@@ -252,6 +271,115 @@ export function byggInkopslista(d: Inkopsindata): Inkopslista {
     tillagningar: valda.length,
     saknarRecept,
   }
+}
+
+/* ---------- Bekräftade mängder (V3) och perioder (V2) ---------- */
+
+/** Källan för återkommande varor: veckan som perioden slutar i, så att den inte byts varje dag. */
+export function aterkommandeKalla(till: Datum): string {
+  return `aterkommande:${veckansMandag(till)}`
+}
+
+const GRUPPER: readonly Enhetsgrupp[] = ['st', 'vikt', 'volym', 'utan']
+/** Mer än avrundningsfel: ett behov som är större än det bekräftade. */
+const storre = (behov: number, bekraftat: number) => behov - bekraftat > 1e-6 * Math.max(1, Math.abs(bekraftat))
+
+export const KONTROLLERA_IGEN_OKAND = 'Kontrollera igen – mängden sparades inte förut'
+export const KONTROLLERA_IGEN_EFTER_BEHOV = 'Ny mängd: efter behov – kontrollera igen'
+
+/**
+ * Om en vara är bekräftad (avbockad eller hemma) för det behov den har nu (V2, V3):
+ * - Ingen källa bekräftad (t.ex. förra veckans bock och en ny tillagning) → inte bekräftad, ingen text.
+ * - Någon källa bekräftad men behovet större, en ny enhet eller en ny tillagning i samma lista →
+ *   inte bekräftad, ”Behovet har ökat med 300 g”. Nytt ”efter behov” frågas på nytt med egen text.
+ * - En bekräftelse från före 0.16.0, utan mängd → okänd mängd, frågas på nytt.
+ * - Allt bekräftat och inget har ökat → hemma om alla källor fanns hemma, annars avbockad.
+ */
+export function bedomStatus(
+  st: Inkopsstatus | undefined,
+  behov: Readonly<Record<string, Inkopsbehov>>,
+): { avbockad: boolean; finnsHemma: boolean; andring: string | null } {
+  const ingen = { avbockad: false, finnsHemma: false, andring: null }
+  if (!st || (!st.avbockad && !st.finnsHemma && !st.bekraftat)) return ingen
+  if (!st.bekraftat) return { ...ingen, andring: KONTROLLERA_IGEN_OKAND }
+  const kallor = Object.entries(behov)
+  const bekraftat = st.bekraftat
+  if (!kallor.some(([id]) => bekraftat[id])) return ingen
+  const okning = new Map<Enhetsgrupp, number>()
+  let nyttEfterBehov = false
+  for (const [id, b] of kallor) {
+    const fore = bekraftat[id]
+    for (const g of GRUPPER) {
+      const nu = b.mangder[g] ?? 0
+      const da = fore?.mangder[g] ?? 0
+      if (storre(nu, da)) okning.set(g, (okning.get(g) ?? 0) + nu - da)
+    }
+    if (b.efterBehov && !fore?.efterBehov) nyttEfterBehov = true
+  }
+  if (okning.size > 0) return { ...ingen, andring: `Behovet har ökat med ${mangdtext(okning, false)}` }
+  if (nyttEfterBehov) return { ...ingen, andring: KONTROLLERA_IGEN_EFTER_BEHOV }
+  const hemma = kallor.every(([id]) => bekraftat[id]?.hemma)
+  return { avbockad: !hemma, finnsHemma: hemma, andring: null }
+}
+
+/**
+ * Den nya statusen när en vara bockas av, markeras hemma eller bocken tas bort (V3). Radens källor
+ * får behovet som visas nu; andra källor (en annan periods inköp) står kvar. Att ta bort bocken tar
+ * bara bort radens källor. Källor för tillagningar som har raderats städas bort, men inte för lagade:
+ * en ångrad lagning ska inte ta tillbaka redan köpta varor. Återkommande varor från veckor som har
+ * gått städas också bort. Utan källor kvar tas posten bort (undefined).
+ */
+export function nyStatus(
+  fore: Inkopsstatus | undefined,
+  rad: Pick<Varurad, 'nyckel' | 'avbockad' | 'finnsHemma' | 'behov'>,
+  falt: { avbockad?: boolean; finnsHemma?: boolean },
+  finns: { tillagningar: ReadonlySet<string>; idag: Datum },
+  nu: Tidpunkt,
+): Inkopsstatus | undefined {
+  const hemma = falt.finnsHemma ?? rad.finnsHemma
+  const avbockad = falt.avbockad ?? rad.avbockad
+  const denhaVeckan = veckansMandag(finns.idag)
+  const bekraftat: Record<string, Inkopsbekraftelse> = {}
+  for (const [id, b] of Object.entries(fore?.bekraftat ?? {})) {
+    const kvar = id.startsWith('aterkommande:') ? id.slice('aterkommande:'.length) >= denhaVeckan : finns.tillagningar.has(id)
+    if (kvar) bekraftat[id] = b
+  }
+  for (const [id, b] of Object.entries(rad.behov)) {
+    if (hemma || avbockad) bekraftat[id] = { mangder: { ...b.mangder }, efterBehov: b.efterBehov, hemma }
+    else delete bekraftat[id]
+  }
+  const varden = Object.values(bekraftat)
+  if (varden.length === 0) return undefined
+  return {
+    nyckel: rad.nyckel,
+    avbockad: varden.some((b) => !b.hemma),
+    finnsHemma: varden.some((b) => b.hemma),
+    bekraftat,
+    skapad: fore?.skapad ?? nu,
+    andrad: nu,
+  }
+}
+
+/**
+ * Nästa planerade tillagning efter perioden, med veckan att visa: från dagen efter perioden (eller
+ * tillagningsveckans måndag om den kommer senare) till och med veckans söndag. null om ingen finns.
+ */
+export function nastaEfterPerioden(tillagningar: readonly Pick<Tillagning, 'datum' | 'status'>[], till: Datum): { datum: Datum; fran: Datum; till: Datum } | null {
+  const forsta = tillagningar
+    .filter((t) => t.status === 'planerad' && t.datum > till)
+    .map((t) => t.datum)
+    .sort()[0]
+  if (!forsta) return null
+  const mandag = veckansMandag(forsta)
+  const dagenEfter = laggTillDagar(till, 1)
+  return { datum: forsta, fran: mandag > dagenEfter ? mandag : dagenEfter, till: laggTillDagar(mandag, 6) }
+}
+
+/** Inköpsperioden för en vecka i Vecka: från i dag om veckan har börjat, till och med söndag. null om veckan har gått. */
+export function veckansInkopsperiod(mandag: Datum, idag: Datum): { fran: Datum; till: Datum } | null {
+  const sondag = laggTillDagar(mandag, 6)
+  if (sondag < idag) return null
+  return { fran: mandag > idag ? mandag : idag, till: sondag }
 }
 
 /** Förvald period: i dag till och med nästa söndag (på en söndag: söndagen veckan efter). */

@@ -2,7 +2,7 @@
  * Söndagsgenomgången (#/sondag): veckan som gått → rapport till coachen → planera nästa vecka →
  * inköpslista → säkerhetskopia. Varje steg sparas, så att den kan pausas och återupptas från Idag.
  */
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useFraga, useIdag } from '../../app/hooks'
 import { gaTill } from '../../app/navigering'
 import type { StadigDatabas } from '../../db/databas'
@@ -15,7 +15,7 @@ import { SparaSakerhetskopia, useSenasteSakerhetskopia } from '../../komponenter
 import { formateraDatum, laggTillDagar, type Datum } from '../../lib/datum'
 import { formateraDecimal } from '../../lib/tal'
 import { byggInkopslista } from '../../plan/inkopslista'
-import { kopieraVecka } from '../../plan/maltider'
+import { kopieraVecka, kopieringstext } from '../../plan/maltider'
 import { veckonaring } from '../../plan/naring'
 import {
   ANTAL_STEG,
@@ -202,6 +202,7 @@ function StegPlanera({ db, flode }: { db: StadigDatabas; flode: Sondagsflode }) 
   const lage = usePlanlage(db)
   const profil = useProfil(db)
   const { kor, kvitto } = useAngra(db)
+  const kopierar = useRef(false)
   if (!lage) return null
   const mandag = planeringsvecka(flode)
   const sondag = laggTillDagar(mandag, 6)
@@ -209,9 +210,23 @@ function StegPlanera({ db, flode }: { db: StadigDatabas; flode: Sondagsflode }) 
   const tillagningar = lage.tillagningar.filter((t) => t.datum >= mandag && t.datum <= sondag && t.status !== 'struken').length
 
   async function kopiera() {
-    await kor('Veckan kopierad', (k) => {
-      const r = kopieraVecka(k, flode.vecka, mandag, profil ?? undefined, nyttId)
-      if (r.maltider === 0 && r.tillagningar === 0) return r.hoppadeOver > 0 ? 'Nästa vecka är redan planerad – inget kopierades.' : 'Veckan som gått har ingen plan att kopiera.'
+    // Ett andra tryck medan kopieringen pågår ignoreras, så att kvittot med Ångra står kvar (V1).
+    if (kopierar.current) return
+    kopierar.current = true
+    let kvitto = ''
+    await kor(
+      () => kvitto,
+      (k) => {
+        const r = kopieringstext(kopieraVecka(k, flode.vecka, mandag, profil ?? undefined, nyttId), {
+          klar: 'Veckan kopierad',
+          redanPlanerad: 'Nästa vecka är redan planerad – inget kopierades.',
+          ingenPlan: 'Veckan som gått har ingen plan att kopiera.',
+        })
+        kvitto = r.text
+        if (!r.kopierat) return r.text
+      },
+    ).finally(() => {
+      kopierar.current = false
     })
   }
 

@@ -216,7 +216,7 @@ describe('måltider', () => {
 
     const nastaMandag = '2027-01-18'
     const r = kopieraVecka(kopia, MANDAG, nastaMandag, { matsal: { ...FIKTIV_PROFIL.matsal, latt: { kcal: 450, protein: 25 } } }, id)
-    expect(r).toEqual({ tillagningar: 1, maltider: 4, hoppadeOver: 0 })
+    expect(r).toEqual({ tillagningar: 1, maltider: 4, upptagna: 0, finnsRedan: 0, saknarMat: [], ejKopierade: [] })
     const nya = kopia.alla('tillagning').filter((t) => t.datum === nastaMandag)
     expect(nya).toHaveLength(1)
     expect(nya[0]).toMatchObject({ status: 'planerad', portioner: 4, lagadDatum: null })
@@ -233,8 +233,9 @@ describe('måltider', () => {
       ['kyl', 'kommande'],
       ['frys', 'kommande'],
     ])
-    // En andra kopiering till samma vecka fyller inga upptagna platser.
-    expect(kopieraVecka(kopia, MANDAG, nastaMandag, FIKTIV_PROFIL, id).hoppadeOver).toBe(4)
+    // En andra kopiering till samma vecka fyller inga upptagna platser och skapar ingen ny tillagning (V1).
+    expect(kopieraVecka(kopia, MANDAG, nastaMandag, FIKTIV_PROFIL, id)).toMatchObject({ tillagningar: 0, maltider: 0, upptagna: 4 })
+    expect(kopia.alla('tillagning').filter((t) => t.datum === nastaMandag)).toHaveLength(1)
   })
 
   it('fyller standardveckan bara på tomma platser', () => {
