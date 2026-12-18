@@ -75,6 +75,7 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
     useCallback(() => db.dagslogg.where('datum').between(mandag, laggTillDagar(mandag, 6), true, true).toArray(), [db, mandag]),
   )
   const huvud = useRef<HTMLElement>(null)
+  const kopierar = useRef(false)
 
   const setMandag = (m: Datum) => {
     sparadMandag = m
@@ -130,6 +131,9 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
 
   async function kopieraForra() {
     setMeny(false)
+    // Ett andra tryck medan kopieringen pågår ignoreras, så att kvittot med Ångra står kvar (V1).
+    if (kopierar.current) return
+    kopierar.current = true
     const fran = laggTillDagar(mandag, -7)
     let kvitto = ''
     await kor(
@@ -143,7 +147,9 @@ export function Veckoplan({ db }: { db: StadigDatabas }) {
         kvitto = r.text
         if (!r.kopierat) return r.text
       },
-    )
+    ).finally(() => {
+      kopierar.current = false
+    })
   }
 
   async function fyllStandard() {

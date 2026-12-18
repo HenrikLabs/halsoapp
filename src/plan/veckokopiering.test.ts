@@ -155,6 +155,11 @@ describe('V1: kvittot efter kopiering', () => {
   it('en andra kopiering säger att veckan redan är planerad', () => {
     expect(kopieringstext({ ...tomt, upptagna: 7 }, ord)).toEqual({ kopierat: false, text: ord.redanPlanerad })
     expect(kopieringstext({ ...tomt, finnsRedan: 1 }, ord)).toEqual({ kopierat: false, text: ord.redanPlanerad })
+    // Matlådor från veckan före saknas fortfarande: det nämns också vid en ny körning.
+    expect(kopieringstext({ ...tomt, upptagna: 5, saknarMat: [middag(NASTA_MAN)] }, ord)).toEqual({
+      kopierat: false,
+      text: 'Veckan är redan planerad – inget kopierades. Saknar mat: mån 18 jan (middag).',
+    })
   })
 
   it('ingen plan, eller bara matlådor från veckan före', () => {

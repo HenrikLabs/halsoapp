@@ -2,7 +2,7 @@
  * Söndagsgenomgången (#/sondag): veckan som gått → rapport till coachen → planera nästa vecka →
  * inköpslista → säkerhetskopia. Varje steg sparas, så att den kan pausas och återupptas från Idag.
  */
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useFraga, useIdag } from '../../app/hooks'
 import { gaTill } from '../../app/navigering'
 import type { StadigDatabas } from '../../db/databas'
@@ -202,6 +202,7 @@ function StegPlanera({ db, flode }: { db: StadigDatabas; flode: Sondagsflode }) 
   const lage = usePlanlage(db)
   const profil = useProfil(db)
   const { kor, kvitto } = useAngra(db)
+  const kopierar = useRef(false)
   if (!lage) return null
   const mandag = planeringsvecka(flode)
   const sondag = laggTillDagar(mandag, 6)
@@ -209,6 +210,9 @@ function StegPlanera({ db, flode }: { db: StadigDatabas; flode: Sondagsflode }) 
   const tillagningar = lage.tillagningar.filter((t) => t.datum >= mandag && t.datum <= sondag && t.status !== 'struken').length
 
   async function kopiera() {
+    // Ett andra tryck medan kopieringen pågår ignoreras, så att kvittot med Ångra står kvar (V1).
+    if (kopierar.current) return
+    kopierar.current = true
     let kvitto = ''
     await kor(
       () => kvitto,
@@ -221,7 +225,9 @@ function StegPlanera({ db, flode }: { db: StadigDatabas; flode: Sondagsflode }) 
         kvitto = r.text
         if (!r.kopierat) return r.text
       },
-    )
+    ).finally(() => {
+      kopierar.current = false
+    })
   }
 
   const huvud = planeradeHuvudmaltider(lage.maltider, mandag)

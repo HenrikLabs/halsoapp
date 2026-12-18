@@ -426,8 +426,9 @@ export function kopieringstext(
     const ej = r.ejKopierade.length > 0 ? `Kopierades inte, saknar måltider: ${r.ejKopierade.join(', ')}.` : null
     return { kopierat: true, text: [`${ord.klar}.`, saknar, ej].filter(Boolean).join(' ') }
   }
-  if (saknar) return { kopierat: false, text: `Inget kunde kopieras. ${saknar}` }
-  return { kopierat: false, text: r.upptagna + r.finnsRedan > 0 ? ord.redanPlanerad : ord.ingenPlan }
+  // En ny körning: platserna är redan fyllda. Det som fortfarande saknar mat nämns ändå.
+  if (r.upptagna + r.finnsRedan > 0) return { kopierat: false, text: [ord.redanPlanerad, saknar].filter(Boolean).join(' ') }
+  return { kopierat: false, text: saknar ? `Inget kunde kopieras. ${saknar}` : ord.ingenPlan }
 }
 
 /** Veckomallen: standardfrukost varje dag, matsalslunch och rester som lunch vissa veckodagar. Sparas i meta. */
