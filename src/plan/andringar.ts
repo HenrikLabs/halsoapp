@@ -167,15 +167,25 @@ export async function lasPlanlage(db: StadigDatabas): Promise<Planlage> {
   return { tillagningar, portioner, maltider, standardmaltider, extra }
 }
 
-/** Kör en ren planändring mot databasen och returnerar ändringarna (för Ångra). */
+/**
+ * Kör en ren planändring mot databasen och returnerar ändringarna (för Ångra).
+ * Läsning, beräkning och skrivning sker i en och samma transaktion över planens tabeller. Två
+ * ändringar samtidigt (t.ex. ett dubbeltryck på Kopiera vecka) körs då efter varandra, och den andra
+ * bygger på det den första skrev (V1). Ändringen är synkron och väntar aldrig på något utanför
+ * databasen, så transaktionen kan inte avslutas i förtid.
+ */
 export async function korPlanandring(
   db: StadigDatabas,
   nu: Tidpunkt,
   andring: (kopia: Arbetskopia) => void,
 ): Promise<Andring[]> {
-  const kopia = new Arbetskopia(await lasPlanlage(db), nu)
-  andring(kopia)
-  const andringar = kopia.andringar()
-  await tillampa(db, andringar)
-  return andringar
+  return db.transaction('rw', [db.tillagning, db.portion, db.maltid, db.standardmaltid, db.extra], async () => {
+    const kopia = new Arbetskopia(await lasPlanlage(db), nu)
+    const svar: unknown = andring(kopia)
+    // Att vänta på något utanför databasen skulle avsluta transaktionen i förtid.
+    if (typeof (svar as { then?: unknown } | null)?.then === 'function') throw new Error('En planändring får inte vara asynkron.')
+    const andringar = kopia.andringar()
+    await tillampa(db, andringar)
+    return andringar
+  })
 }

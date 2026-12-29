@@ -5,9 +5,9 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { useFraga, useIdag } from '../app/hooks'
-import { hashForVy } from '../app/navigering'
+import { ersattMed, hashForVy, undervagFranHash, useHash } from '../app/navigering'
 import type { StadigDatabas } from '../db/databas'
-import { andraVarustatus, borjaOm, flyttaVara, laggTillEgenVara, laggTillInkopsstartdata, lasInkopsindata, sattPeriod } from '../db/inkop'
+import { andraVarustatus, borjaOm, flyttaVara, laggTillEgenVara, laggTillInkopsstartdata, lasInkopsindata, sattPeriod, tolkaVisadPeriod } from '../db/inkop'
 import { Blad } from '../komponenter/Blad'
 import { Ikon, IkonPlus } from '../komponenter/Ikoner'
 import { GlidandeTal } from '../komponenter/GlidandeTal'
@@ -15,7 +15,7 @@ import { vibrera } from '../lib/vibration'
 import { Matare, Radlank } from '../komponenter/Byggstenar'
 import { Tomt } from '../komponenter/Tomt'
 import { arGiltigtDatum, formateraDatum } from '../lib/datum'
-import { byggInkopslista, forvaldPeriod, handlaforlopp, inkopslistaSomText, type Varurad } from '../plan/inkopslista'
+import { byggInkopslista, forvaldPeriod, handlaforlopp, inkopslistaSomText, nastaEfterPerioden, type Varurad } from '../plan/inkopslista'
 import { delaText, kopieraText } from '../sakerhetskopia/dela'
 import { useAngra } from './vecka/stod'
 import { SondagRad } from './sondag/stod'
@@ -24,7 +24,13 @@ type Lage = 'handla' | 'hemma' | 'ordna'
 
 export function Handla({ db }: { db: StadigDatabas }) {
   const idag = useIdag()
-  const indata = useFraga(useCallback(() => lasInkopsindata(db, idag), [db, idag]))
+  // #/handla/<från>/<till> visar en period utan att ändra den aktiva listan (V2).
+  const visadPeriod = tolkaVisadPeriod(undervagFranHash(useHash()))
+  const visaFran = visadPeriod?.fran
+  const visaTill = visadPeriod?.till
+  const indata = useFraga(
+    useCallback(() => lasInkopsindata(db, idag, visaFran && visaTill ? { fran: visaFran, till: visaTill } : null), [db, idag, visaFran, visaTill]),
+  )
   const { visa, kvitto } = useAngra(db)
   const [lage, setLage] = useState<Lage>('handla')
   const [meny, setMeny] = useState(false)
@@ -44,6 +50,9 @@ export function Handla({ db }: { db: StadigDatabas }) {
   if (!indata) return null
   const lista = byggInkopslista(indata)
   const tom = lista.kvar + lista.kollaHemma.length + lista.iKorgen.length + lista.finnsHemma.length === 0
+  const periodtext = (p: { fran: string; till: string }) => `${formateraDatum(p.fran, 'kort')} – ${formateraDatum(p.till, 'kort')}`
+  const annanPeriod = indata.fran !== indata.aktiv.fran || indata.till !== indata.aktiv.till
+  const nasta = annanPeriod ? null : nastaEfterPerioden(indata.tillagningar, indata.till)
 
   async function dela() {
     if (!indata) return
@@ -92,6 +101,7 @@ export function Handla({ db }: { db: StadigDatabas }) {
           <span className="varurad-namn">
             {r.namn}
             {varutext(r, visaRatter) && <small>{varutext(r, visaRatter)}</small>}
+            {r.andring && <small className="varningstext">{r.andring}</small>}
           </span>
           <span className="varurad-mangd siffror">{r.mangdtext}</span>
         </button>
@@ -163,6 +173,30 @@ export function Handla({ db }: { db: StadigDatabas }) {
           </div>
           <Matare tunn fyll={forlopp.iKorgen} max={forlopp.av} etikett={`${forlopp.iKorgen} av ${forlopp.av} i korgen`} />
         </div>
+      )}
+
+      {annanPeriod && (
+        <div className="ruta ruta-info" role="status">
+          <p>
+            Du tittar på {periodtext(indata)}. Aktiv lista: {periodtext(indata.aktiv)}.
+          </p>
+          <div className="knapprad">
+            <button type="button" className="knapp knapp-tonal knapp-liten" onClick={() => void sattPeriod(db, indata.fran, indata.till).then(() => ersattMed('handla'))}>
+              Gör till aktiv lista
+            </button>
+            <button type="button" className="knapp knapp-text knapp-liten" onClick={() => ersattMed('handla')}>
+              Behåll aktiv lista
+            </button>
+          </div>
+        </div>
+      )}
+      {nasta && (
+        <p className="fotnot siffror">
+          Nästa planerade rätt lagas {formateraDatum(nasta.datum, 'kort')}, efter perioden.{' '}
+          <a className="lank" href={hashForVy('handla', nasta.fran, nasta.till)}>
+            Visa {periodtext(nasta)}
+          </a>
+        </p>
       )}
 
       {lage !== 'handla' && (
@@ -240,7 +274,21 @@ export function Handla({ db }: { db: StadigDatabas }) {
         </Blad>
       )}
 
-      {period && <Periodblad fran={indata.fran} till={indata.till} idag={idag} onStang={() => setPeriod(false)} onSpara={(f, t) => void sattPeriod(db, f, t).then(() => setPeriod(false))} />}
+      {period && (
+        <Periodblad
+          fran={indata.fran}
+          till={indata.till}
+          idag={idag}
+          onStang={() => setPeriod(false)}
+          onSpara={(f, t) =>
+            void sattPeriod(db, f, t).then(() => {
+              setPeriod(false)
+              // Den nya perioden blir den aktiva listan, så den visas i stället för den visade perioden.
+              if (annanPeriod) ersattMed('handla')
+            })
+          }
+        />
+      )}
 
       {ny && (
         <NyVara

@@ -36,7 +36,8 @@ export function useExtravarden(db: StadigDatabas) {
 export const nyttId = () => crypto.randomUUID()
 
 /**
- * Ändringar med ett kvitto och Ångra. `kor` kör en planändring och visar kvittot.
+ * Ändringar med ett kvitto och Ångra. `kor` kör en planändring och visar kvittot. Kvittots text kan
+ * vara en funktion, som anropas när ändringen är gjord.
  * `visa` visar ett kvitto för ändringar som redan gjorts.
  */
 export function useAngra(db: StadigDatabas) {
@@ -46,7 +47,7 @@ export function useAngra(db: StadigDatabas) {
     setKvitto({ text, andringar })
   }, [])
   const kor = useCallback(
-    async (text: string, andring: (kopia: Arbetskopia) => string | null | void): Promise<string | null> => {
+    async (text: string | (() => string), andring: (kopia: Arbetskopia) => string | null | void): Promise<string | null> => {
       let fel: string | null = null
       const andringar = await korPlanandring(db, tidpunkt(), (k) => {
         fel = andring(k) ?? null
@@ -56,7 +57,8 @@ export function useAngra(db: StadigDatabas) {
         setKvitto({ text: fel, andringar: [] })
         return fel
       }
-      setKvitto({ text, andringar })
+      // Texten kan räknas fram av ändringen (t.ex. vilka dagar som saknar mat efter en kopiering).
+      setKvitto({ text: typeof text === 'function' ? text() : text, andringar })
       return null
     },
     [db],

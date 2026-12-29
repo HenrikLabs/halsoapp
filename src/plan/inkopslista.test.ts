@@ -175,8 +175,8 @@ describe('inköpslistan', () => {
       indata({
         tillagningar: [tillagning('t1', GRATANG.id, GRATANG.namn, '2027-01-10', 4)],
         status: [
-          { nyckel: 'potatis', avbockad: true, finnsHemma: false, skapad: NU, andrad: NU },
-          { nyckel: 'matlagningsgrädde', avbockad: false, finnsHemma: true, skapad: NU, andrad: NU },
+          { nyckel: 'potatis', avbockad: true, finnsHemma: false, bekraftat: { t1: { mangder: { vikt: 800 }, efterBehov: false, hemma: false } }, skapad: NU, andrad: NU },
+          { nyckel: 'matlagningsgrädde', avbockad: false, finnsHemma: true, bekraftat: { t1: { mangder: { volym: 200 }, efterBehov: false, hemma: true } }, skapad: NU, andrad: NU },
         ],
       }),
     )

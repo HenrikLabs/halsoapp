@@ -2,9 +2,9 @@
  * Inköpslistans data i databasen: startdata, period, avbockning, egna varor och kategorier.
  * Själva listan räknas fram i src/plan/inkopslista.ts. Ändringarna ges i ångra-formatet.
  */
-import { tidpunkt, type Datum } from '../lib/datum'
+import { arGiltigtDatum, idag as dagensDatum, tidpunkt, type Datum } from '../lib/datum'
 import { tillampa, type Andring } from '../plan/andringar'
-import { STANDARDBASVAROR, STANDARDKATEGORIER, flyttaIOrdning, forvaldPeriod, type Inkopsindata, type Varurad } from '../plan/inkopslista'
+import { STANDARDBASVAROR, STANDARDKATEGORIER, flyttaIOrdning, forvaldPeriod, nyStatus, type Inkopsindata, type Varurad } from '../plan/inkopslista'
 import { normaliseraNamn } from '../recept/sok'
 import { lasMeta, sattMeta, type StadigDatabas } from './databas'
 import type { AterkommandeVara, Inkopsperiod, Inkopsstatus } from './typer'
@@ -33,7 +33,22 @@ export function aktuellPeriod(sparad: Inkopsperiod | undefined, idag: Datum): { 
   return { ...forvaldPeriod(idag), sparad: false }
 }
 
-export async function lasInkopsindata(db: StadigDatabas, idag: Datum): Promise<Inkopsindata> {
+export interface Period {
+  fran: Datum
+  till: Datum
+}
+
+/** En period att visa från en adress (`#/handla/<från>/<till>`), eller null om datumen inte är giltiga. */
+export function tolkaVisadPeriod(delar: readonly string[]): Period | null {
+  const [fran, till] = delar
+  return fran && till && arGiltigtDatum(fran) && arGiltigtDatum(till) && fran <= till ? { fran, till } : null
+}
+
+/**
+ * Underlaget för inköpslistan. Med `visa` räknas listan för den perioden, utan att den aktiva
+ * (sparade) perioden ändras (V2). `aktiv` är alltid den aktiva listans period.
+ */
+export async function lasInkopsindata(db: StadigDatabas, idag: Datum, visa?: Period | null): Promise<Inkopsindata & { aktiv: Period }> {
   const [period, tillagningar, recept, aterkommande, egna, basvaror, kategorier, varukategorier, status] = await Promise.all([
     db.inkopsperiod.get('inkopsperiod'),
     db.tillagning.where('status').equals('planerad').toArray(),
@@ -45,10 +60,11 @@ export async function lasInkopsindata(db: StadigDatabas, idag: Datum): Promise<I
     db.varukategori.toArray(),
     db.inkopsstatus.toArray(),
   ])
-  const { fran, till } = aktuellPeriod(period, idag)
+  const aktiv = aktuellPeriod(period, idag)
   return {
-    fran,
-    till,
+    fran: visa?.fran ?? aktiv.fran,
+    till: visa?.till ?? aktiv.till,
+    aktiv: { fran: aktiv.fran, till: aktiv.till },
     tillagningar,
     recept,
     aterkommande,
@@ -65,32 +81,35 @@ export async function sattPeriod(db: StadigDatabas, fran: Datum, till: Datum, nu
   await db.inkopsperiod.put({ id: 'inkopsperiod', fran, till, skapad: fore?.skapad ?? nu, andrad: nu })
 }
 
-/** Ändrar en varas status (avbockad eller finns hemma). Ger ändringen för ångra. */
+/**
+ * Ändrar en varas status (avbockad eller finns hemma). Ger ändringen för ångra. Mängden som visas
+ * sparas per källa (V3), så att ett större behov senare frågas på nytt och en bock bara gäller det
+ * inköp den gjordes för (V2). Läsning och skrivning sker i en transaktion.
+ */
 export async function andraVarustatus(
   db: StadigDatabas,
   rad: Varurad,
   falt: Partial<Pick<Inkopsstatus, 'avbockad' | 'finnsHemma'>>,
   nu: string = tidpunkt(),
+  idag: Datum = dagensDatum(),
 ): Promise<Andring[]> {
-  let andringar: Andring[]
-  if (rad.egenVaraId) {
-    const fore = await db.egenVara.get(rad.egenVaraId)
-    if (!fore) return []
-    andringar = [{ tabell: 'egenVara', nyckel: fore.id, fore, efter: { ...fore, avbockad: falt.avbockad ?? fore.avbockad, andrad: nu } }]
-  } else {
-    const fore = await db.inkopsstatus.get(rad.nyckel)
-    const efter: Inkopsstatus = {
-      nyckel: rad.nyckel,
-      avbockad: falt.avbockad ?? fore?.avbockad ?? false,
-      finnsHemma: falt.finnsHemma ?? fore?.finnsHemma ?? false,
-      skapad: fore?.skapad ?? nu,
-      andrad: nu,
+  return db.transaction('rw', [db.egenVara, db.inkopsstatus, db.tillagning], async () => {
+    let andringar: Andring[]
+    if (rad.egenVaraId) {
+      const fore = await db.egenVara.get(rad.egenVaraId)
+      if (!fore) return []
+      andringar = [{ tabell: 'egenVara', nyckel: fore.id, fore, efter: { ...fore, avbockad: falt.avbockad ?? fore.avbockad, andrad: nu } }]
+    } else {
+      const fore = await db.inkopsstatus.get(rad.nyckel)
+      // Alla tillagningar som finns, även lagade: bara en raderad tillagnings bekräftelse städas bort.
+      const tillagningar = new Set((await db.tillagning.toCollection().primaryKeys()) as string[])
+      const efter = nyStatus(fore, rad, falt, { tillagningar, idag }, nu)
+      if (fore === undefined && efter === undefined) return []
+      andringar = [{ tabell: 'inkopsstatus', nyckel: rad.nyckel, fore, efter }]
     }
-    const tom = !efter.avbockad && !efter.finnsHemma
-    andringar = [{ tabell: 'inkopsstatus', nyckel: rad.nyckel, fore, efter: tom ? undefined : efter }]
-  }
-  await tillampa(db, andringar)
-  return andringar
+    await tillampa(db, andringar)
+    return andringar
+  })
 }
 
 export async function laggTillEgenVara(db: StadigDatabas, text: string, kategoriId: string | null, nu: string = tidpunkt()): Promise<void> {

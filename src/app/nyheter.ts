@@ -11,6 +11,16 @@ export interface Nyhet {
 
 export const NYHETER: readonly Nyhet[] = [
   {
+    version: '0.16.0',
+    datum: '2026-12-18',
+    punkter: [
+      'Kopiera förra veckan skapar inga dubbla rätter längre, inte heller om du trycker två gånger. Inköpslistan blir densamma.',
+      'Dagar som inte kunde fyllas, till exempel matlådor från söndagen före, står i kvittot: ”Saknar mat: mån 21 dec (middag)”.',
+      'Vecka har knappen Inköpslista för den vecka du tittar på. Listan säger vilken period den gäller, och du väljer själv om den ska bli din aktiva lista.',
+      'En avbockad vara kommer tillbaka om det behövs mer, med till exempel ”Behovet har ökat med 300 g”. Förra veckans bock gäller inte nästa veckas inköp.',
+    ],
+  },
+  {
     version: '0.15.0',
     datum: '2026-12-17',
     punkter: [

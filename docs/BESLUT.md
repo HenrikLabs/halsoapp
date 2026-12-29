@@ -710,3 +710,18 @@ Listan står i `AI-INSTRUKTION.md`, `IMPORTFORMAT.md` och schemat.
 - Exakta mängder per steg (till exempel 25,5 g och 4,5 g olja) kräver mängder kopplade till stegen i receptet. Det finns inte i datamodellen eller importformatet och väntar till senare.
 
 **Varför:** När 20 g olja skalades till 30 g stod 30 g i båda stegen medan texten sa 17 g och 3 g. Ordet ”tomat” kopplade in både tomatpuré och krossade tomater.
+
+### 2026-12-18 – E4: kopiera vecka fyller bara lediga platser (V1)
+
+**Beslut:** Kopiera vecka tar först de måltider som får plats och skapar sedan bara de tillagningar som behövs: minst en måltid får plats, eller originalet hade lediga frysportioner. Samma recept samma dag hoppas över, som vid import av veckomeny. Matlådor från en tillagning före veckan (söndagen före) lämnas tomma, och kvittot säger vilka dagar som saknar mat: ”Saknar mat: mån 21 dec (middag), tis 22 dec (middag).” En tillagning utan måltider och utan frys kopieras inte, och kvittot nämner den. Ägarens val. Alla planändringar läser, räknar och skriver nu i en transaktion, och ett andra tryck på Kopiera medan kopieringen pågår ignoreras. Kvittot och Ångra är desamma i Vecka och i söndagsflödet.
+**Varför:** Två kopieringar gav två identiska tillagningar, och inköpet gick från 600 g till 1 200 g. Matlådorna från söndagen före försvann utan att det syntes.
+
+### 2026-12-18 – E4: inköpslistan visar sin period (V2)
+
+**Beslut:** `#/handla/<från>/<till>` visar en annan period än den aktiva utan att ändra den. Rutan ”Du tittar på … Aktiv lista: …” har *Gör till aktiv lista* och *Behåll aktiv lista*. Vecka har pillret **Inköpslista** för vald vecka, från i dag om veckan har börjat. Den aktiva listan säger när nästa planerade rätt lagas efter perioden, med en länk till den veckan. Idag och Handla-fliken öppnar som förut den aktiva listan.
+**Varför:** Från 17 december planerades en rätt den 21 december, och Handla stod tom för 17–20 december utan förklaring. Att titta på en annan vecka fick inte tyst byta den lista man handlar efter.
+
+### 2026-12-18 – E4: avbockning sparar mängden per tillagning (V3)
+
+**Beslut:** En bock eller ”finns hemma” sparar mängden per källa (tillagning, eller återkommande vara per vecka) i det nya fältet `inkopsstatus.bekraftat`. Fältet har inget index, så ingen ny databasversion och ingen migrering behövs. Säkerhetskopian kontrollerar bara nycklar och tar med fältet. Ett större behov ger ”Behovet har ökat med 300 g”. En ny enhet eller ”efter behov” frågas på nytt, och en bock från före uppdateringen, utan mängd, frågas på nytt (ägarens val). Bara bekräftelser för raderade tillagningar städas bort, så att en ångrad lagning inte tar tillbaka redan köpta varor (ägarens tillägg). Egna varor är oförändrade.
+**Varför:** Bocken sparades per varunamn utan mängd. En ökning från 600 g till 900 g syntes inte, och förra veckans bock kvitterade nästa veckas behov.

@@ -3,7 +3,7 @@
  * serverinställningar, även när en undersida laddas om.
  * Undersidor: #/recept/<id>, #/recept/<id>/laga/<portioner>/<tillagning>, #/recept/ny, #/recept/bilder, #/importera,
  * #/vecka/kyl, #/vecka/tillagning/<id>, #/installningar/mat, #/installningar/mal, #/installningar/inkop,
- * #/rapport/<måndag> (veckorapporten), #/sondag (söndagsgenomgången) och #/nytt (vad är nytt).
+ * #/handla/<från>/<till> (inköpslistan för en annan period än den aktiva), #/rapport/<måndag> (veckorapporten), #/sondag (söndagsgenomgången) och #/nytt (vad är nytt).
  */
 import { useSyncExternalStore } from 'react'
 
